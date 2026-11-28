@@ -37,3 +37,16 @@ artifact bytes. No native Rust source changed in this increment; fresh native
 and complete comparative/composite checks remain CI gates. The local producer
 hashes encoded bytes; semantic BAM validation remains the subsequent decoder's
 responsibility.
+
+## Observed Linux/macOS exit
+
+Source `7b4f0471882937ff37912ab0f0b25f35f1dedafa` passed
+[run 46201449129](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129)
+on both observed targets: each 47 Rust and 136 Python/native tests, repeated
+88-case job subset, no skips. All ten composite gates and 192 actual installed-
+wheel comparative observations per runner passed. Twenty exact reports, four
+GitHub ZIP digests and eight candidate files match 63 historical source inputs.
+[Permanent evidence](evidence/ci-46201449129/summary.json) includes actual Rust 1.93.0
+metadata/embedded std revision and annotations: no warnings, only macOS capacity
+notice. M9 is complete in its D027 scope. Candidate 0.2.0a1 remains unpublished;
+M10 changes are a separate later qualification and cannot inherit these results.

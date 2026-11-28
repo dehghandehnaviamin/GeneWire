@@ -73,6 +73,12 @@ bytes; do not assume absent registry/account authentication. Continue independen
 engineering if an external account connection is missing. M11/CRAM and M12/beta
 are outside this instruction. No production deployment or private genomic data.
 
+On 2026-11-29 the owner additionally instructed autonomous milestone replanning
+and continued implementation after M10, focused on measurable efficiency and
+multiple competitive benefits. Keep GitHub current where needed. Finish the
+current gates first, then record the next concrete evidence-based cycle before
+implementation; retain negative results and tradeoffs rather than assuming wins.
+
 Read `docs/project/STATUS.md`, `docs/project/TASKS.md`,
 `docs/project/DECISIONS.md`, `CONTRIBUTING.md`, and `SECURITY.md` before work.
 Keep status, roadmap, architecture diagrams, and contributor instructions aligned

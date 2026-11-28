@@ -221,9 +221,9 @@ M1's broader contract and preserved next-cycle items need new planning.
   predeclared repeated matrix, retain raw observations and publish honest findings.
 - [x] M7: publish exact qualified 0.1.0a1 GitHub/PyPI artifacts and verify installed
   public bytes; record any actual authentication dependency without claiming done.
-- [ ] M8: bounded private batch plans, independent-job failure/cancellation/retry,
+- [x] M8: bounded private batch plans, independent-job failure/cancellation/retry,
   complete reference workflow, installed command and fault checks.
-- [ ] M9: strict private trusted manifests/producer, query/version/length/digest/
+- [x] M9: strict private trusted manifests/producer, query/version/length/digest/
   chunk identity and pre-effect mismatch/metadata checks.
 - [ ] M10: native immutable-object validated ranges and synced verified chunk
   cache; actual crash/storage/corruption/expiry/cancellation/retry checks.

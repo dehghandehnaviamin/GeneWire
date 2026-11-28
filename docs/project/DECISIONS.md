@@ -732,3 +732,28 @@ Decisions record rationale and limits, not implementation claims.
   [63-input evidence](evidence/2026-11-29-m9/summary.json) includes 12 manifest
   observations. Trust is external and operator-controlled. Native immutable
   ranges/cache remain explicit Unsupported at this increment until M10.
+
+## D028 — Continue with evidence-led efficiency milestones after M10
+
+- **Authorization:** 2026-11-29, owner explicitly instructed defining the next
+  milestone list after completing the current cycle, then proceeding
+  autonomously with efficiency and multiple competitive benefits as the focus.
+  Keep GitHub milestones/status/publication evidence aligned as needed.
+- **Sequence:** Finish M10's native/cache/failure/installed/CI gates first. Then
+  inspect the measured bottlenecks and existing tool baselines, define concrete
+  next-cycle acceptance criteria and implement them without repeated permission.
+- **Integrity:** Seek measured latency, RSS, network, logical storage and recovery
+  benefits across disclosed workloads. Preserve failures, losses and tradeoffs;
+  never turn a chosen Rust implementation or a desired benefit into evidence of
+  superiority. Further format/platform expansion requires its own contract and
+  truth fixtures. Production deployment and private genomic data remain outside
+  this engineering authorization.
+
+- **M8/M9 observed exits:** 6fbcac2/46200650409 and 7b4f047/46201449129
+  both passed Linux/macOS: each 47 Rust, respectively 122/136 Python tests,
+  repeated 74/88-case subsets and 192 comparative observations. All ten gates,
+  actual pinned compilers, eight candidate files and four ZIP digests per run
+  passed. [M8](evidence/ci-46200650409/summary.json) and
+  [M9](evidence/ci-46201449129/summary.json) preserve 20 raw reports per run,
+  bound to 60/63 distinct snapshot inputs. Scoped M8/M9 are complete; M10 remains
+  separately in development. No public 0.2.0a1 release is implied.

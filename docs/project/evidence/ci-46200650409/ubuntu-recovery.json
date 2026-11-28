@@ -1,0 +1,2459 @@
+{
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.14.10",
+  "implementation_file_sha256": {
+    "Cargo.lock": "3686424fbe9970054ce246de19bf017bd4762ba98bea2235e7f3e34f3816bbe3",
+    "Cargo.toml": "e6f882b793ecdbae56e9055007a473856184bfd9bc662a5487ab37485ad285f8",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+    "README.md": "7553cc2d8d680a41c0707b1df424981dbcb7a4fba0ca69f465ba490474e4909e",
+    "THIRD-PARTY-NOTICES.txt": "bf7071aed9d5df8c21c42cbbadf825a22142ec13edd8acd964843821b9fc5613",
+    "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+    "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+    "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+    "crates/genewire-core/src/model.rs": "11410892db931f6dfb58f3e9ab6459819b73d108a3f779e8ac5fc0d93572880b",
+    "crates/genewire-core/src/network.rs": "bafeb1ab2635a0a18483dcb58af2379f606077b4a0df58cb2f41e046cc470d85",
+    "crates/genewire-core/src/stream.rs": "065632185a8357b99144b74ff3597d005e829dfd964f6e240a3313265148b157",
+    "crates/genewire-core/src/ticket.rs": "bab65f2b5fd1035ca95f5115c7f2fa0cb5e412f46da56a3af77efb57ef72690f",
+    "crates/genewire-core/tests/streaming.rs": "dcae04c77d5053fe907007e7bf23ee9421d7d9c143a173795891b04f1bc8503a",
+    "crates/genewire-python/Cargo.toml": "ff4d51ec9cbb2ed3d7f66e53c0b43a96b559dc914dedce8783f768f41d410683",
+    "crates/genewire-python/src/lib.rs": "51575b3a61f0b207b0a90a2a6a9c45642952a06ebbfb11fb9fe70d9ae0b8805a",
+    "docs/project/SECURITY-REVIEW-ALPHA.md": "a80e5355e4d1a1a1b6d8f7367c518031bb9502158b598670ed03f8d4033ec7c9",
+    "docs/spec/bam-operational-contract.md": "21b2d75548b2b81349bfd9d18bf2da7fc7c5373f7dd55008e8a5501e437f1651",
+    "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+    "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+    "pyproject.toml": "f38cac038257ecad677df3272abae7558ad1fbb93e27c6cd874a98b0b64f14a7",
+    "python/genewire/__init__.py": "be46f9c14b2dd2c23035eb2881a0ea882741e7d588af55a23e6754a5ff848cd1",
+    "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+    "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+    "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+    "python/genewire/_demo.py": "64350a673bce00ae987cea981c0538c70e4047f0964afd5dbcb2f3339ef8bd0c",
+    "python/genewire/analysis.py": "429e349e2260466a072046fd9179cee59f15f3abba5d45717fc43eb11b64ddee",
+    "python/genewire/batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+    "python/genewire/cli.py": "b43f1cc9b233b32c603068d83de3cbd68affb502b081fa4ee48a3e2b9af25027",
+    "python/genewire/jobs.py": "95da7246d8503acc42816566ad0ba6c7ee7c5d9221faf81a15f14a064f8b12af",
+    "python/genewire/recovery.py": "7a5deec0944bfa3fd675456cd5cff36710b4c9f76104061678d2acc8597ab66b",
+    "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+    "tests/test_analysis.py": "cdb1910aed3574036c1de76f6bbfbf458c63bf96bc2a3b66bf91515193fb06a3",
+    "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+    "tests/test_batch.py": "174f7ad32d56e5d114500315fed235f360663f07828321d218c577c76e184330",
+    "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+    "tests/test_cli.py": "e2062bd02f0d0d6884836d09890022327cff58fed3e0bc34777a39a437712699",
+    "tests/test_competitive.py": "4984c4c55d3360fc35b8c57669fe87b69f8648bff022accc227f59b9f6bc758b",
+    "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+    "tests/test_publication.py": "a0946af7b60cbe00ad37943eece79b380988636381a914fcad61434927b1584d",
+    "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+    "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+    "tests/test_release_tools.py": "318fd09fcb5d4451ff764a60cdc1ae6bfe7eec5d6876480355957dba945a5c3b",
+    "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+    "tools/_competitive_support.py": "fc8ac913aef0ea30ce3ac53dfe763b72c83d73c03e007254e0ce8f8afea669da",
+    "tools/_competitive_worker.py": "98eaf6d3a4e8e216897d658569146ab1264a12ae3c78f4090f93d9d08847b8d2",
+    "tools/_evidence.py": "e0df5b08c039a8c808352c05b256f514721c6acbdd24f43835f677f0192e7cd3",
+    "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+    "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+    "tools/check_competitive.py": "e16a52cac3a3cc5a68f9eed7ceafe5692c0646c1e3c2c7e565f158842d9335d6",
+    "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+    "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+    "tools/check_package.py": "404293760e0f00e610b0ac7749321a7277d71867952735383c860fd2246c512c",
+    "tools/check_recovery.py": "93c4e03e20313b0e90321fd9dbf35e00026200871c885aeb05b2b60931c3be7d",
+    "tools/check_release.py": "9261c3e945d94f6259ebb6677f032cee2cde30da578285270cb11a43e25738bb",
+    "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+    "tools/generate_notices.py": "5fce5bfea179ccb3cd8c481db75aa3af8967f59d5a426b02a89589b5969991b9",
+    "tools/prepare_publication.py": "21bbcd19c3e66e636b839e85d4c5cc0f9699a33bfb45d7dc12866af6bb3910b6",
+    "tools/verify_publication.py": "553851d9c662d349288c5c4dfe8af4b11044c10582e0a6c6c26a937dc88acdf2",
+    "uv.lock": "46259f7a52e22a73d014be0340bd6455bdd41b8fbd33e0a006354ce3a924565a"
+  },
+  "method": "synthetic loopback BAM; actual SIGKILL and explicit cancellation boundaries; injected filesystem errors; one local run",
+  "limits": "process-crash recovery only; no byte-offset resume, power-loss or broad platform qualification; expected digest supplied by fixture",
+  "tests_run": 74,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "successful": true,
+  "observations": [
+    {
+      "test": "test_recovery.RecoveryTests.test_changed_or_truncated_verified_source_is_rejected_without_network",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_decodable_source_pin_is_not_a_decode_success_claim",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_disk_full_and_prepublication_sync_failure_do_not_publish",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_input_and_output_budgets_leave_no_published_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_interrupted_or_failed_download_is_discarded_on_next_attempt",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_invalid_parameters_do_not_touch_disk_or_network",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_killed_supervisor_during_decode_restarts_from_verified_source",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Decoding",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_lock_contention_between_processes_is_nonblocking_and_network_free",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_malformed_oversized_duplicate_and_unknown_version_receipts_fail_closed",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_postlink_sync_failure_reports_visible_output_and_recovers_receipt",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Ready",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_ready_result_corruption_and_unrelated_output_are_rejected",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Ready",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Ready",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Ready",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Ready",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_receipt_write_failure_after_decode_keeps_verified_source_recoverable",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_sigkill_boundaries_recover_without_splicing_or_double_publication",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Downloading",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Partial",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Decoded",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Ready",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Linked",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Committed",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_stale_query_digest_target_or_limits_preserve_original_receipt",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_success_receipt_retry_is_network_free_and_preserves_output_inode",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_symlink_workspace_and_source_never_follow_or_modify_target",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        }
+      ],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_unknown_workspace_content_and_removed_committed_output_fail_closed",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_verified_source_recovery_matches_all_five_tiny_truth_cases",
+      "outcome": "passed",
+      "crashes": [
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        },
+        {
+          "boundary": "Verified",
+          "exit_code": -9
+        }
+      ],
+      "truth": [
+        {
+          "case": "Q1",
+          "expected": [
+            "A"
+          ],
+          "observed": [
+            "A"
+          ],
+          "new_network_requests": 0
+        },
+        {
+          "case": "Q2",
+          "expected": [
+            "B",
+            "D"
+          ],
+          "observed": [
+            "B",
+            "D"
+          ],
+          "new_network_requests": 0
+        },
+        {
+          "case": "Q3",
+          "expected": [
+            "C",
+            "D"
+          ],
+          "observed": [
+            "C",
+            "D"
+          ],
+          "new_network_requests": 0
+        },
+        {
+          "case": "Q4",
+          "expected": [],
+          "observed": [],
+          "new_network_requests": 0
+        },
+        {
+          "case": "Q5",
+          "expected": [
+            "B",
+            "C",
+            "D"
+          ],
+          "observed": [
+            "B",
+            "C",
+            "D"
+          ],
+          "new_network_requests": 0
+        }
+      ],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_recovery.RecoveryTests.test_wrong_expected_digest_never_reaches_decode_or_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancellation_after_publication_does_not_retract_valid_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "AfterPublicationAdmission",
+          "state": "Complete",
+          "error": null,
+          "phase": "Committed",
+          "output_committed": true,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancellation_after_verified_receipt_reuses_source_on_next_call",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "VerifiedReceipt",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Verified",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancellation_before_publication_admission_preserves_ready_receipt",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "BeforePublicationAdmission",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Ready",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancellation_during_rehash_stops_before_decoder",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "SourceHashRead",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Verified",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancellation_interrupts_blocked_native_data_read_then_restarts_cleanly",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "BlockedNativeRead",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Downloading",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancelled_job_preserves_incomplete_supervisor_cleanup_status",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "IncompleteSupervisorCleanup",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Verified",
+          "output_committed": false,
+          "cleanup_complete": false
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_cancelled_stalled_decoder_is_reaped_and_verified_input_is_retained",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "StalledDecoder",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Verified",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_child_that_closes_pipes_but_stays_alive_can_still_be_cancelled",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "ChildWaitAfterPipesClosed",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Analysis",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_completed_operations_release_native_cancellation_subscriptions",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_invalid_cancellation_does_not_alter_stream_or_workspace",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_precancelled_direct_filter_closes_native_stream_without_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "BeforeDirectFilterStart",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "Analysis",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cancellation.CancellationTests.test_precancelled_job_does_not_touch_disk_or_network",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [
+        {
+          "point": "BeforeStart",
+          "state": "Failed",
+          "error": "Cancelled",
+          "phase": "New",
+          "output_committed": false,
+          "cleanup_complete": true
+        }
+      ],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_active_download_blocks_inspection_and_cleanup",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_cleanup_preflight_rejects_foreign_or_unsafe_entries_without_deletion",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_cleanup_preserves_verified_source_and_ready_result",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [
+        {
+          "point": "PreservedDownloading",
+          "state": "Cleaned",
+          "error": null,
+          "phase": "Downloading",
+          "retained_source_bytes": 0,
+          "output_verified": false,
+          "removed_files": [
+            ".genewire-abandoned.partial",
+            "result.bam",
+            "source.partial"
+          ]
+        },
+        {
+          "point": "PreservedVerified",
+          "state": "Cleaned",
+          "error": null,
+          "phase": "Verified",
+          "retained_source_bytes": 215,
+          "output_verified": false,
+          "removed_files": [
+            ".genewire-abandoned.partial",
+            "result.bam",
+            "source.partial"
+          ]
+        },
+        {
+          "point": "PreservedReady",
+          "state": "Cleaned",
+          "error": null,
+          "phase": "Ready",
+          "retained_source_bytes": 215,
+          "output_verified": false,
+          "removed_files": [
+            ".genewire-abandoned.partial",
+            "source.partial"
+          ]
+        }
+      ],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_cleanup_releases_source_but_keeps_output_lock_and_idempotent_receipt",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [
+        {
+          "point": "ReleasedOutputPreserved",
+          "state": "Cleaned",
+          "error": null,
+          "phase": "Released",
+          "retained_source_bytes": 0,
+          "output_verified": true,
+          "removed_files": [
+            "source.bam"
+          ]
+        }
+      ],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_committed_cleanup_does_not_require_redundant_source_content",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_committed_recovery_needs_only_the_accepted_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [
+        {
+          "point": "CommittedWithoutRedundantInput",
+          "state": "Inspected",
+          "error": null,
+          "phase": "Committed",
+          "retained_source_bytes": 8,
+          "output_verified": true,
+          "removed_files": []
+        },
+        {
+          "point": "CommittedWithoutRedundantInput",
+          "state": "Inspected",
+          "error": null,
+          "phase": "Committed",
+          "retained_source_bytes": 0,
+          "output_verified": true,
+          "removed_files": []
+        }
+      ],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_committed_recovery_still_rejects_unsafe_redundant_source",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_dot_object_ids_fail_before_workspace_or_network",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_initialized_job_never_recreates_a_deleted_lock_inode",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_inspection_is_read_only_and_network_free",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [
+        {
+          "point": "ReadOnlyInspection",
+          "state": "Inspected",
+          "error": null,
+          "phase": "Committed",
+          "retained_source_bytes": 215,
+          "output_verified": true,
+          "removed_files": []
+        }
+      ],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_interrupted_or_failed_release_is_completed_by_recovery",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [
+        {
+          "point": "RetriedCancelRelease",
+          "state": "Inspected",
+          "error": null,
+          "phase": "Released",
+          "retained_source_bytes": 0,
+          "output_verified": true,
+          "removed_files": []
+        },
+        {
+          "point": "RetriedSyncRelease",
+          "state": "Inspected",
+          "error": null,
+          "phase": "Released",
+          "retained_source_bytes": 0,
+          "output_verified": true,
+          "removed_files": []
+        }
+      ],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_mismatched_or_invalid_receipt_and_conflicting_output_never_clean",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_missing_or_empty_workspace_is_not_created_by_management",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_precancelled_management_and_invalid_configuration_do_no_work",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_ready_published_alias_is_preserved_without_advancing_the_receipt",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_jobs.WorkspaceTests.test_two_cleanup_owners_share_the_original_lock",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_storage.StorageTests.test_eio_storage_boundaries_recover_in_a_fresh_process",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [
+        {
+          "boundary": "source.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.rename.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.rename.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.replace.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.replace.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.replace.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.replace.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.replace.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.replace.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.replace.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.replace.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.file_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.file_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.replace.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.replace.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Released",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Released",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Released",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.link.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.link.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.parent_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.parent_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.unlink.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.unlink.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.dir_sync.before",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.dir_sync.after",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        }
+      ],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_storage.StorageTests.test_short_write_enospc_flush_and_close_never_publish_partial_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [
+        {
+          "boundary": "receipt.write",
+          "mode": "short",
+          "exit_code": 2,
+          "recovered_from": "New",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "receipt.write",
+          "mode": "enospc",
+          "exit_code": 2,
+          "recovered_from": "New",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "receipt.flush",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "New",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "receipt.close",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "New",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "source.write",
+          "mode": "short",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "source.write",
+          "mode": "enospc",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "source.flush",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "source.close",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "decoder.write",
+          "mode": "short",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "decoder.write",
+          "mode": "enospc",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "decoder.flush",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        },
+        {
+          "boundary": "decoder.close",
+          "mode": "error",
+          "exit_code": 2,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "incomplete_output_rejected": true
+        }
+      ],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_storage.StorageTests.test_sigkill_storage_boundaries_recover_in_a_fresh_process",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [
+        {
+          "boundary": "source.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.rename.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.rename.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "source.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "result.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.replace.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Downloading",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.replace.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Verified.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.replace.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Verified",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.replace.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Ready.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.replace.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.replace.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Committed.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.replace.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Committed",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.replace.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Releasing.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.file_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.file_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.replace.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.replace.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Released",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Released",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "receipt.Released.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Released",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.link.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.link.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.parent_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "publication.parent_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Ready",
+          "recovered_to": "Committed",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.unlink.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.unlink.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.dir_sync.before",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        },
+        {
+          "boundary": "release.dir_sync.after",
+          "mode": "kill",
+          "exit_code": -9,
+          "recovered_from": "Releasing",
+          "recovered_to": "Released",
+          "output_identity_preserved": true
+        }
+      ],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_bam_semantics.BamSemanticsTests.test_a_missing_duplicate_is_detected_by_the_oracle_not_transport",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [
+        {
+          "case": "B14",
+          "analysis": "AnalysisComplete",
+          "oracle": "Mismatch",
+          "duplicate_omission_detected": true
+        }
+      ],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_bam_semantics.BamSemanticsTests.test_explicit_span_flag_multiplicity_and_field_truth_against_indexed_samtools",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [
+        {
+          "case": "B01",
+          "expected": [
+            "duplicate",
+            "duplicate",
+            "left",
+            "marked_duplicate",
+            "qc_fail",
+            "secondary",
+            "supplementary"
+          ],
+          "observed": [
+            "duplicate",
+            "duplicate",
+            "left",
+            "marked_duplicate",
+            "qc_fail",
+            "secondary",
+            "supplementary"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B02",
+          "expected": [
+            "duplicate",
+            "duplicate",
+            "marked_duplicate",
+            "qc_fail",
+            "right",
+            "secondary",
+            "supplementary"
+          ],
+          "observed": [
+            "duplicate",
+            "duplicate",
+            "marked_duplicate",
+            "qc_fail",
+            "right",
+            "secondary",
+            "supplementary"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B03",
+          "expected": [
+            "right"
+          ],
+          "observed": [
+            "right"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B04",
+          "expected": [
+            "skip"
+          ],
+          "observed": [
+            "skip"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B05",
+          "expected": [
+            "deletion"
+          ],
+          "observed": [
+            "deletion"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B06",
+          "expected": [],
+          "observed": [],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B07",
+          "expected": [
+            "clipped"
+          ],
+          "observed": [
+            "clipped"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B08",
+          "expected": [
+            "inserted"
+          ],
+          "observed": [
+            "inserted"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B09",
+          "expected": [],
+          "observed": [],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B10",
+          "expected": [
+            "zero_reference"
+          ],
+          "observed": [
+            "zero_reference"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B11",
+          "expected": [
+            "other_reference"
+          ],
+          "observed": [
+            "other_reference"
+          ],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        },
+        {
+          "case": "B12",
+          "expected": [],
+          "observed": [],
+          "full_fields_preserved": true,
+          "indexed_samtools_matched": true
+        }
+      ],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_bam_semantics.BamSemanticsTests.test_large_multiblock_source_and_recovered_result_preserve_all_records",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [
+        {
+          "case": "B13",
+          "source_bytes": 236498,
+          "records": 6000,
+          "new_network_requests": 0,
+          "full_fields_preserved": true
+        }
+      ],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_bam_semantics.BamSemanticsTests.test_truncated_source_and_unknown_reference_never_publish",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [
+        {
+          "case": "B15",
+          "incomplete_output_rejected": true
+        },
+        {
+          "case": "B16",
+          "incomplete_output_rejected": true
+        }
+      ],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_bad_configurations_fail_without_network_or_workspace",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_config_file_limits_duplicates_permissions_links_and_fifo_fail_closed",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_decoder_failure_and_missing_token_do_not_publish_or_leak",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_fetch_uses_environment_credentials_and_sanitizes_report",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [
+        {
+          "point": "CredentialAndReportPrivacy",
+          "secret_echoed": false
+        }
+      ],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_invalid_arguments_are_sanitized_and_demo_is_reproducible",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [
+        {
+          "point": "SyntheticDemo",
+          "records": [
+            "B",
+            "C",
+            "D"
+          ],
+          "fresh_process_steps": 6
+        }
+      ],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_missing_analysis_dependency_is_explicit_and_management_stays_available",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_missing_digest_is_allowed_only_for_fetch_and_existing_destination_is_preserved",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_real_subprocess_lifecycle_relative_paths_and_no_network_after_release",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [
+        {
+          "point": "InstalledStyleLifecycle",
+          "released": true,
+          "requests_after_commit": 0
+        }
+      ],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_sigint_and_sigterm_interrupt_native_wait_and_allow_fresh_recovery",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [
+        {
+          "point": "SignalDuringNativeRead",
+          "signal": 2,
+          "recovered": true
+        },
+        {
+          "point": "SignalDuringNativeRead",
+          "signal": 15,
+          "recovered": true
+        }
+      ],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_signal_context_restores_handlers_and_closes_fds_on_exception",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_cli.CliTests.test_signal_inside_publication_does_not_deadlock_or_retract_accepted_output",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [
+        {
+          "point": "SignalDuringPublication",
+          "accepted_output_preserved": true
+        }
+      ],
+      "batch": []
+    },
+    {
+      "test": "test_batch.BatchTests.test_bad_later_config_or_credentials_prevent_all_effects",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "AllConfigPreflight",
+          "bad_later_configs": 3,
+          "network_requests": 0
+        }
+      ]
+    },
+    {
+      "test": "test_batch.BatchTests.test_collisions_aliases_ancestors_and_input_files_fail_preflight",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "PathPreflight",
+          "collision_cases": 6,
+          "network_requests": 0
+        }
+      ]
+    },
+    {
+      "test": "test_batch.BatchTests.test_concurrency_bound_and_no_new_admission_after_cancel",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "ConcurrentCancellation",
+          "peak_active": 2,
+          "not_started": 4
+        }
+      ]
+    },
+    {
+      "test": "test_batch.BatchTests.test_one_failure_preserves_independent_success_and_retry",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "FailureIsolation",
+          "successful_jobs_preserved": 2,
+          "failing_jobs": 1
+        }
+      ]
+    },
+    {
+      "test": "test_batch.BatchTests.test_plan_schema_private_bounds_and_duplicates",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_batch.BatchTests.test_pre_cancelled_and_manual_invalid_plan_do_not_start",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": []
+    },
+    {
+      "test": "test_batch.BatchTests.test_real_batch_order_truth_and_network_free_retry",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "IndependentRecovery",
+          "jobs": 3,
+          "requests_on_retry": 0,
+          "output_inodes_preserved": true
+        }
+      ]
+    },
+    {
+      "test": "test_batch.BatchTests.test_real_sigint_sigterm_cancel_active_jobs_and_stop_admission",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "SignalCancellation",
+          "signal": 2,
+          "recovered": true,
+          "maximum_started": 2
+        },
+        {
+          "point": "SignalCancellation",
+          "signal": 15,
+          "recovered": true,
+          "maximum_started": 2
+        }
+      ]
+    },
+    {
+      "test": "test_batch.BatchTests.test_synthetic_complete_analysis_and_partial_batch_refusal",
+      "outcome": "passed",
+      "crashes": [],
+      "truth": [],
+      "cancellation": [],
+      "workspace": [],
+      "storage": [],
+      "semantics": [],
+      "cli": [],
+      "batch": [
+        {
+          "point": "CompleteAnalysis",
+          "intended_counts": [
+            3,
+            1
+          ],
+          "incomplete_refused": true
+        }
+      ]
+    }
+  ]
+}

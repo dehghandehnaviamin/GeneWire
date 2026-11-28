@@ -18,11 +18,11 @@ Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
 | M2 reference implementation | Narrow engineering gate complete | Rust/Python byte reader and supervised BAM adapter; [exit evidence and limits](CI-VALIDATION.md) |
 | M3 recovery | Scoped BAM operational contract adopted under D026 | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts; broader recovery deferred |
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
-| Testing and CI | Compiler-pinned candidate qualified on observed Linux/macOS runners | Each passed 47 Rust and 107 Python/native tests without skips, plus the repeated 65-case subset harness; [workflow 46177630775](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46177630775); no warnings, one macOS capacity notice |
+| Testing and CI | Compiler-pinned candidate qualified on observed Linux/macOS runners | M9 source 7b4f047 passed 47 Rust and 136 Python/native tests per runner, no skips, plus the repeated 88-case subset and 192 comparative observations; [workflow 46201449129](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129); no warnings, one macOS capacity notice |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Current engineering cycle | Scoped M3–M6 complete under D026 | CLI, isolated source-derived artifacts, focused review/advisories/licenses and repeated workloads; [qualification ledger](ALPHA-QUALIFICATION.md). Next-cycle contracts need planning |
+| Current engineering cycle | D027 M7–M9 scoped gates complete; M10 in development | Public alpha, bounded batches and trusted manifests; [M8](M8-QUALIFICATION.md), [M9](M9-QUALIFICATION.md). D028 authorizes efficiency-focused replanning after M10 |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
-| Release and security support | Alpha candidate preparation; no software release | CPython 3.14 on observed Linux x86_64/macOS arm64; no production readiness |
+| Release and security support | Public experimental 0.1.0a1; development 0.2.0a1 | [M7 exact public bytes/install evidence](M7-QUALIFICATION.md); observed CPython 3.14 targets only; no production readiness |
 
 Diagrams show the design target and partial local components. Only the behavior
 in the M2/M3 ledgers has evidence; broader format support remains prospective.
@@ -258,3 +258,11 @@ length/full/chunk binding pass 136 Python/native tests and repeated 88-case job
 checks without skips. Twelve manifest observations and the installed producer/
 workflow pass; [reports](evidence/2026-11-29-m9/summary.json) match 63 source inputs.
 Native immutable-object ranges/cache remain M10 work; final CI is pending.
+
+**D027 M8/M9 CI exits verified:** M8 6fbcac2 passed 46200650409 (47 Rust/122
+Python, repeated 74) and M9 7b4f047 passed 46201449129 (47 Rust/136 Python,
+repeated 88) on both targets. Each passed the full 192-observation installed-
+artifact comparison and all ten gates; no skips/warnings. Both sets of 20 raw
+reports/four ZIPs/eight files are archived against their own 60/63 source inputs.
+M8 and M9 are complete; M10 native range/cache work is local and unqualified.
+D028 authorizes defining and executing efficiency-focused milestones after M10.

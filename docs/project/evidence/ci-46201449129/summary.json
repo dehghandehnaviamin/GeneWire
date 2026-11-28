@@ -1,0 +1,343 @@
+{
+  "source_commit": "7b4f0471882937ff37912ab0f0b25f35f1dedafa",
+  "workflow_run_id": 46201449129,
+  "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129",
+  "workflow_conclusion": "success",
+  "scope": "D027 M9 trusted-manifest and independent-batch qualification; development candidate 0.2.0a1; no new registry publication or general production support",
+  "rust_toolchain": "1.93.0",
+  "uv": "0.13.10",
+  "implementation_file_sha256": {
+    "Cargo.lock": "3686424fbe9970054ce246de19bf017bd4762ba98bea2235e7f3e34f3816bbe3",
+    "Cargo.toml": "e6f882b793ecdbae56e9055007a473856184bfd9bc662a5487ab37485ad285f8",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+    "README.md": "66d925e47cc68b29af4f8bd68adc77327745c042a41bf101a1564fec0d3a5775",
+    "THIRD-PARTY-NOTICES.txt": "bf7071aed9d5df8c21c42cbbadf825a22142ec13edd8acd964843821b9fc5613",
+    "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+    "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+    "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+    "crates/genewire-core/src/model.rs": "11410892db931f6dfb58f3e9ab6459819b73d108a3f779e8ac5fc0d93572880b",
+    "crates/genewire-core/src/network.rs": "bafeb1ab2635a0a18483dcb58af2379f606077b4a0df58cb2f41e046cc470d85",
+    "crates/genewire-core/src/stream.rs": "065632185a8357b99144b74ff3597d005e829dfd964f6e240a3313265148b157",
+    "crates/genewire-core/src/ticket.rs": "bab65f2b5fd1035ca95f5115c7f2fa0cb5e412f46da56a3af77efb57ef72690f",
+    "crates/genewire-core/tests/streaming.rs": "dcae04c77d5053fe907007e7bf23ee9421d7d9c143a173795891b04f1bc8503a",
+    "crates/genewire-python/Cargo.toml": "ff4d51ec9cbb2ed3d7f66e53c0b43a96b559dc914dedce8783f768f41d410683",
+    "crates/genewire-python/src/lib.rs": "51575b3a61f0b207b0a90a2a6a9c45642952a06ebbfb11fb9fe70d9ae0b8805a",
+    "docs/project/SECURITY-REVIEW-ALPHA.md": "a80e5355e4d1a1a1b6d8f7367c518031bb9502158b598670ed03f8d4033ec7c9",
+    "docs/spec/bam-operational-contract.md": "21b2d75548b2b81349bfd9d18bf2da7fc7c5373f7dd55008e8a5501e437f1651",
+    "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+    "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+    "pyproject.toml": "f38cac038257ecad677df3272abae7558ad1fbb93e27c6cd874a98b0b64f14a7",
+    "python/genewire/__init__.py": "be46f9c14b2dd2c23035eb2881a0ea882741e7d588af55a23e6754a5ff848cd1",
+    "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+    "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+    "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+    "python/genewire/_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+    "python/genewire/_manifest_client.py": "cf6ce6f65050eda36d6228cd479c7dcc31898ec0d7eecca4d39b79d173e6ad7d",
+    "python/genewire/analysis.py": "429e349e2260466a072046fd9179cee59f15f3abba5d45717fc43eb11b64ddee",
+    "python/genewire/batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+    "python/genewire/cli.py": "c85f2d4a54e10e8dea82bf129a492c7a65da2bae96ab3df7fb7d61d6b96ea794",
+    "python/genewire/jobs.py": "95da7246d8503acc42816566ad0ba6c7ee7c5d9221faf81a15f14a064f8b12af",
+    "python/genewire/manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+    "python/genewire/recovery.py": "7a5deec0944bfa3fd675456cd5cff36710b4c9f76104061678d2acc8597ab66b",
+    "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+    "tests/test_analysis.py": "cdb1910aed3574036c1de76f6bbfbf458c63bf96bc2a3b66bf91515193fb06a3",
+    "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+    "tests/test_batch.py": "174f7ad32d56e5d114500315fed235f360663f07828321d218c577c76e184330",
+    "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+    "tests/test_cli.py": "2a7cfe2e59f1002e3987dad058fd744084c39891d78bcd691e0044396723c642",
+    "tests/test_competitive.py": "4984c4c55d3360fc35b8c57669fe87b69f8648bff022accc227f59b9f6bc758b",
+    "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+    "tests/test_manifests.py": "81c7723d1013a2f7d7ee383298b6dd8fa8972eee9c665e268e0fb6f231a486d8",
+    "tests/test_publication.py": "a0946af7b60cbe00ad37943eece79b380988636381a914fcad61434927b1584d",
+    "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+    "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+    "tests/test_release_tools.py": "318fd09fcb5d4451ff764a60cdc1ae6bfe7eec5d6876480355957dba945a5c3b",
+    "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+    "tools/_competitive_support.py": "fc8ac913aef0ea30ce3ac53dfe763b72c83d73c03e007254e0ce8f8afea669da",
+    "tools/_competitive_worker.py": "98eaf6d3a4e8e216897d658569146ab1264a12ae3c78f4090f93d9d08847b8d2",
+    "tools/_evidence.py": "e0df5b08c039a8c808352c05b256f514721c6acbdd24f43835f677f0192e7cd3",
+    "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+    "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+    "tools/check_competitive.py": "e16a52cac3a3cc5a68f9eed7ceafe5692c0646c1e3c2c7e565f158842d9335d6",
+    "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+    "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+    "tools/check_package.py": "07bded25b7992d4da1b5cf62d010862b98f25bc5f6de13c05bad51363b9f0668",
+    "tools/check_recovery.py": "70bd41438dba5114b4fc6334fbda09976b87e5666f8ef2073cd3fba9943c107e",
+    "tools/check_release.py": "1276dde9e10edb0cbae4cdafe21ed0051136fbf9a9735a57d0e65310fae5f267",
+    "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+    "tools/generate_notices.py": "5fce5bfea179ccb3cd8c481db75aa3af8967f59d5a426b02a89589b5969991b9",
+    "tools/prepare_publication.py": "21bbcd19c3e66e636b839e85d4c5cc0f9699a33bfb45d7dc12866af6bb3910b6",
+    "tools/verify_publication.py": "0850c061a3eadd636414e82e41b5080e1ab5395936a91dc9569bdf3d8a60f76b",
+    "uv.lock": "46259f7a52e22a73d014be0340bd6455bdd41b8fbd33e0a006354ce3a924565a"
+  },
+  "workflow_file_sha256": "5aedcfccc98e9e8e1119e97b442b772dd36ddb8394776a2c4dc31700c3f38a73",
+  "asset_sha256": {
+    "assets/branding/social-preview.svg": "18db0550709a8f3bde584e4253c034c5d24c1ff71b2d37f32042fc4bcae36df6",
+    "assets/branding/banner.png": "01f56babf853395900575abe1cc367f04af3e45a18c769b2c7da5c5f8916c458",
+    "assets/branding/banner.svg": "02081bf14460c6220f6aad8666b3b998484b72740a4ef3aba894ce850ba0eec5",
+    "assets/branding/social-preview.png": "350ef27f264da52cee55370e45dac6ac87c976b5c84300aec45c137885875503",
+    "assets/branding/icon.svg": "3bf1b9778ac9e54b987cfa8cd6ed7271440e6b40889ffbcde1967c2500389872",
+    "assets/branding/logo-dark.svg": "c1c6ed1379d547699137cf41d067b2d157a6153f156e58b91cb56b80bca07111",
+    "assets/branding/README.md": "7f3b525c868de1aa6fb72120a937e027eea5cb3a80e5584a9668a4f89bd47b08",
+    "assets/branding/logo-light.svg": "24f36f0b7f2efec43e4a6735c1845b90bd35d10532555126c120fa8f9b6853cd",
+    "assets/branding/logo.svg": "24f36f0b7f2efec43e4a6735c1845b90bd35d10532555126c120fa8f9b6853cd",
+    "assets/diagrams/architecture.svg": "398674dc9f8cd14f416b3f1953c6c8d01aa5523943f19c4a357cf709c04291c9",
+    "assets/diagrams/transfer-lifecycle.svg": "0db1b0b2a4364a7f5eb6037586b458af902905c88923d6f0dd7e7e4427659a4e",
+    "assets/diagrams/protocol-overview.png": "94f66baca376841cfa6e753cdd532c4f4629ca56b372b9df2c7cf80f37624692",
+    "assets/diagrams/protocol-overview.svg": "6f14e5880600a706b4ee1b24eee8d9dbd32fc385b384663733e9de00aa1411f9",
+    "assets/diagrams/transfer-lifecycle.png": "8403bc213f5cd746d3a08cc1d24b15e818db84587d7848ac42b0c0d69aa7c327",
+    "assets/diagrams/architecture.png": "2dfdd6362713c5e78e8b67383917f9392897083e84dffc0ce2ed1ece27f0c0cd"
+  },
+  "jobs": [
+    {
+      "runner": "ubuntu",
+      "job_id": 141154332530,
+      "job_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129/job/141154332530",
+      "conclusion": "success",
+      "rust_tests_passed": 47,
+      "python_tests_passed": 136,
+      "job_harness_tests_passed": 88,
+      "skips": 0,
+      "log_summary": {
+        "rust": [
+          {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "passed": 40,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "python": [
+          {
+            "tests": 136,
+            "seconds": 40.12
+          },
+          {
+            "tests": 88,
+            "seconds": 35.719
+          }
+        ],
+        "node20warning": false
+      },
+      "annotations": [],
+      "artifacts": [
+        {
+          "id": 15285444352,
+          "name": "evaluation-ubuntu-latest",
+          "url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129/artifacts/15285444352",
+          "github_archive_sha256": "faf5903d69935fe6dd16cf6bfecc470ae8b7b63f83e50dab566e87c141ff2ff5",
+          "downloaded_archive_sha256": "faf5903d69935fe6dd16cf6bfecc470ae8b7b63f83e50dab566e87c141ff2ff5"
+        },
+        {
+          "id": 15286675057,
+          "name": "alpha-candidate-ubuntu-latest",
+          "url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129/artifacts/15286675057",
+          "github_archive_sha256": "3042dc2adfd9a17b5520e6c21a9826057c5ac426b78ac716c26c7f44559faa36",
+          "downloaded_archive_sha256": "3042dc2adfd9a17b5520e6c21a9826057c5ac426b78ac716c26c7f44559faa36"
+        }
+      ],
+      "archived_report_sha256": {
+        "ubuntu-advisories.json": "6daf87f7a3e17cc0f5f8e8c6bb5a5d4b46ef2331cb4e5c4c8a7ca6f8910ba927",
+        "ubuntu-benchmark.json": "d9f3ce847ba0a1fd37ab55316ea8504f3827d1a2e42a1a5681fe36887d5c3665",
+        "ubuntu-interop.json": "43c98e95ae6fb0c5fc3ecdc46c64ca2d33bdfd6a1eb98f9e775e36e17e9648e2",
+        "ubuntu-contract-index.json": "fb9ed620451dc3306e3b1314b5100dd87c923b6739714db17cc823632a52592a",
+        "ubuntu-resources.json": "1d3950f01081e810dcd327dfa73b7d811352a656e47023345c4e1c5042c531a5",
+        "ubuntu-release.json": "619bdfc2359b6e3d4ee384352f764ade1eec86aef61342d1097e7567b1ac9438",
+        "ubuntu-licenses.json": "17b12cdac6afeafb53e0d2d86c7f525fc0c7d5dccfea88077486ddfad6ff929d",
+        "ubuntu-package.json": "1d2ee50ac00ddbedc796fe50fe9269d077c8e118337381a84e8f54637f52b0fb",
+        "ubuntu-competitive.json": "78f8a810515fcf3b8bd8a03de7c6aa617e4aadcdd5d7f1f26ef2b91cba5e2301",
+        "ubuntu-recovery.json": "a1dce2dc1b23ecebc481fc20a7ad32cc040b3ca79bd6a55be2fb6ed09f5305fc"
+      },
+      "raw_reports_byte_identical": true,
+      "artifact_files": [
+        {
+          "name": "genewire-0.2.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+          "sha256": "a9e4a906bad24dd210031a75e4e18ea245c75bb5cc0e375a3c95ba66bc4f2b81",
+          "bytes": 3924227
+        },
+        {
+          "name": "genewire-0.2.0a1.tar.gz",
+          "sha256": "057ea8dc07b3988df96133238b80061f805e00cb60520b810bf74d6d99612dc0",
+          "bytes": 122429
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "SHA256SUMS",
+          "sha256": "0e0361b9646b69bcf5341b8503667f4073a9fe5c0c12af6fca0297e9397f3731",
+          "bytes": 302
+        }
+      ],
+      "source_inputs": 63,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+      "python": "3.14.10",
+      "harness_repeats_subset": true,
+      "rustc": {
+        "binary": "rustc",
+        "commit-hash": "254b59607d4417e9dffbc307138ae5c86280fe4c",
+        "commit-date": "2026-01-19",
+        "host": "x86_64-unknown-linux-gnu",
+        "release": "1.93.0",
+        "LLVM version": "21.1.8"
+      },
+      "embedded_rust_std_revisions": [
+        "254b59607d4417e9dffbc307138ae5c86280fe4c"
+      ],
+      "competitive_observations": 192,
+      "batch_observations": 8,
+      "manifest_observations": 12,
+      "observations": {
+        "storage": 108,
+        "semantics": 16,
+        "workspace": 9,
+        "cli": 6
+      },
+      "advisories": 175,
+      "licenses": 129
+    },
+    {
+      "runner": "macos",
+      "job_id": 141154332376,
+      "job_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129/job/141154332376",
+      "conclusion": "success",
+      "rust_tests_passed": 47,
+      "python_tests_passed": 136,
+      "job_harness_tests_passed": 88,
+      "skips": 0,
+      "log_summary": {
+        "rust": [
+          {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "passed": 40,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "python": [
+          {
+            "tests": 136,
+            "seconds": 181.882
+          },
+          {
+            "tests": 88,
+            "seconds": 143.904
+          }
+        ],
+        "node20warning": false
+      },
+      "annotations": [
+        {
+          "path": ".github",
+          "blob_href": "https://github.com/dehghandehnaviamin/GeneWire/blob/7b4f0471882937ff37912ab0f0b25f35f1dedafa/.github",
+          "start_line": 1,
+          "start_column": null,
+          "end_line": 1,
+          "end_column": null,
+          "annotation_level": "notice",
+          "title": "",
+          "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+          "raw_details": ""
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15286860995,
+          "name": "evaluation-macos-latest",
+          "url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129/artifacts/15286860995",
+          "github_archive_sha256": "69df7eee97c3783fdfc9a92b03e0ce5b505fab686e80e4fd402de9582ce88c2d",
+          "downloaded_archive_sha256": "69df7eee97c3783fdfc9a92b03e0ce5b505fab686e80e4fd402de9582ce88c2d"
+        },
+        {
+          "id": 15286885820,
+          "name": "alpha-candidate-macos-latest",
+          "url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129/artifacts/15286885820",
+          "github_archive_sha256": "ba62a6e09ab0589dfdb44b4a36c7da225c536a8c3ed5fd902f46b28fc050007d",
+          "downloaded_archive_sha256": "ba62a6e09ab0589dfdb44b4a36c7da225c536a8c3ed5fd902f46b28fc050007d"
+        }
+      ],
+      "archived_report_sha256": {
+        "macos-advisories.json": "c52edc1f3d9e08e161d581972de834993beb486eca34e0eb97d6ff6145815e48",
+        "macos-benchmark.json": "c6337a6439a3d769dba25ba8ed6bdcf6f2b1d1b80a4bff417b279b73a0a0051b",
+        "macos-interop.json": "fb24422466610dff35438422483fdee4ddb1b3ba083ae9e448b820178d34eb61",
+        "macos-contract-index.json": "fb9ed620451dc3306e3b1314b5100dd87c923b6739714db17cc823632a52592a",
+        "macos-resources.json": "1c24adbad1bda228c3331feb6a2e7e37233006062df51d28ada0128634eb5bc5",
+        "macos-release.json": "0b696e0454ecccbe021675ea98ad03fd732e76868a41de1cf6e3b7f328912c0d",
+        "macos-licenses.json": "17b12cdac6afeafb53e0d2d86c7f525fc0c7d5dccfea88077486ddfad6ff929d",
+        "macos-package.json": "ba3c6cb616346fea53b452ab4250bf2469f769e13f27af8d05af92c76c14e1a8",
+        "macos-competitive.json": "758c5f8492a0e3fdc97b349b6fc161e112143629d6d2d6311333224239ffc447",
+        "macos-recovery.json": "87472e5bc2de1ee7c40eb68acca561f604fe43173d4a6bd81f8609a5be519f72"
+      },
+      "raw_reports_byte_identical": true,
+      "artifact_files": [
+        {
+          "name": "genewire-0.2.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+          "sha256": "1e90580a93272fc26969224eeb9dd64c21e1e5ba5dae9129e73b36db57e0fb6a",
+          "bytes": 2671431
+        },
+        {
+          "name": "genewire-0.2.0a1.tar.gz",
+          "sha256": "057ea8dc07b3988df96133238b80061f805e00cb60520b810bf74d6d99612dc0",
+          "bytes": 122429
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "SHA256SUMS",
+          "sha256": "1f53d5c51aef0e0b8ef01e744cfac1b029051c2944535d5c4ac3641baa537c8a",
+          "bytes": 298
+        }
+      ],
+      "source_inputs": 63,
+      "platform": "macOS-26.7.2-arm64-arm-64bit-Mach-O",
+      "python": "3.14.10",
+      "harness_repeats_subset": true,
+      "rustc": {
+        "binary": "rustc",
+        "commit-hash": "254b59607d4417e9dffbc307138ae5c86280fe4c",
+        "commit-date": "2026-01-19",
+        "host": "aarch64-apple-darwin",
+        "release": "1.93.0",
+        "LLVM version": "21.1.8"
+      },
+      "embedded_rust_std_revisions": [
+        "254b59607d4417e9dffbc307138ae5c86280fe4c"
+      ],
+      "competitive_observations": 192,
+      "batch_observations": 8,
+      "manifest_observations": 12,
+      "observations": {
+        "storage": 108,
+        "semantics": 16,
+        "workspace": 9,
+        "cli": 6
+      },
+      "advisories": 175,
+      "licenses": 129
+    }
+  ]
+}

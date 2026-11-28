@@ -34,3 +34,16 @@ hashes. The initial full run had one historical-version negative-control failure
 its in-memory fixture version was corrected, the six guard tests and fresh full
 122-case suite passed. Final Linux/macOS CI and complete comparative/composite
 gates remain pending; no new candidate release is claimed.
+
+## Observed Linux/macOS exit
+
+Source `6fbcac24c52c1b7d763597928c4f98f34368bd12` passed
+[run 46200650409](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46200650409)
+on both observed targets: each 47 Rust and 122 Python/native tests, repeated
+74-case job subset, no skips. All ten composite gates and 192 actual installed-
+wheel comparative observations per runner passed. Twenty exact reports, four
+GitHub ZIP digests and eight candidate files match 60 historical source inputs.
+[Permanent evidence](evidence/ci-46200650409/summary.json) includes actual Rust 1.93.0
+metadata/embedded std revision and annotations: no warnings, only macOS capacity
+notice. M8 is complete in its D027 scope. Candidate 0.2.0a1 remains unpublished;
+M10 changes are a separate later qualification and cannot inherit these results.
