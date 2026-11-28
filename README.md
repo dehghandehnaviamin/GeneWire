@@ -71,7 +71,9 @@ JSON configuration and operator-approved service/IP pins. Recovery requires an
 externally trusted digest; the tool does not invent source authenticity.
 
 Development candidate 0.2.0a1 adds bounded independent `batch` jobs and a
-`batch-demo` complete-analysis example; see the [CLI guide](docs/cli.md#independent-batches-020a1-development). These are absent from public 0.1.0a1.
+`batch-demo` complete-analysis example; see the [CLI guide](docs/cli.md#independent-batches-020a1-development). These are absent from public 0.1.0a1. Trusted source manifests and a local
+producer in this candidate bind query/version/length/full and chunk hashes;
+partial immutable-object recovery remains under M10 development.
 
 The [controlled BAM comparison](docs/benchmarks/bam-alpha.md) retains complete
 results, including higher GeneWire process-tree RSS and no general latency lead

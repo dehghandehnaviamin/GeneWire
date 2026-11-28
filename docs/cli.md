@@ -155,3 +155,49 @@ and only then atomically admits private `analysis.json` with per-query record
 counts. A partial batch cannot produce a complete analysis. Counts do not merge
 regions or deduplicate records. The temporary service stops on return; generated
 files remain. This demonstrates integration, not an actual production adopter.
+
+## Trusted source manifests (0.2.0a1 development)
+
+A job can supply `source_manifest` (path relative to its configuration) and an
+explicit `source_version`. Both are required together. The owner-private regular
+single-link manifest is bounded to 128 KiB. Its version-1 schema binds the exact
+service/object/region, operator-selected version, encoded byte count, full
+SHA-256, chunk size and ordered chunk digests. The job inherits its expected
+full hash from the manifest; an explicitly supplied different hash is rejected.
+Query/version/budget mismatch fails before requests or workspace creation.
+
+Trust must come from your authenticated external provenance. Generating a
+manifest from an untrusted downloaded file does not authenticate that file.
+The exercised producer uses a trusted private local source and a private JSON
+descriptor; it does not contact the server:
+
+```bash
+genewire manifest --config /path/to/private-job.json --source /path/to/trusted.bam --descriptor /path/to/private-descriptor.json --output /path/to/new-manifest.json
+```
+
+Example descriptor schema (operator-supplied version, not a live source):
+
+```json
+{"version":1,"profile":"HtsgetBamRegional","source_version":"operator-selected-version","chunk_bytes":4194304}
+```
+
+Chunks are 64 KiB–16 MiB in 64 KiB multiples, at most 1024. The producer verifies
+file size/modification stability while hashing, writes/syncs a private temporary
+file and atomically admits a new manifest without overwriting a destination.
+A configured expected hash must also match the local source. Report acceptance,
+sync and cleanup separately; a post-link sync failure can leave a visible valid
+manifest. Reports omit source versions, locators and private paths.
+
+For htsget, the native stream is additionally checked for exact full length,
+full hash and each chunk hash before analysis can accept output. Changed source
+identity/version binds a different job fingerprint and cannot reuse an old
+receipt. Complete retained sources keep the existing M3 integrity/recovery gate;
+partial htsget responses still restart. `demo` now exercises the actual local
+producer, bound recover/inspect/clean and network-free accepted retry.
+
+The manifest schema also defines `ImmutableBamObject`, adding a strong quoted
+ETag and object URL. That opt-in transport remains an explicit M10 gate; the M9
+increment rejects it as Unsupported rather than interpreting it as htsget.
+Locators may contain credentials; keep the manifest private. A locator cannot
+authorize a destination absent from the native policy. URL/ETag refresh alone
+preserves identity only for otherwise identical trusted encoded source metadata.

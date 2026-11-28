@@ -725,3 +725,10 @@ Decisions record rationale and limits, not implementation claims.
   exact isolated package and license gates passed. [Evidence](evidence/2026-11-29-m8/summary.json)
   binds 60 inputs. Mandatory comparative and installed-batch composite gates
   cannot be omitted. Final Linux/macOS qualification remains pending.
+
+- **M9 local implementation:** RFC 0003 identity/producer and htsget stream
+  integrity gates are implemented in 0.2.0a1. Fresh 136 Python/native tests,
+  repeated 88-case job checks and isolated installed producer/lifecycle passed;
+  [63-input evidence](evidence/2026-11-29-m9/summary.json) includes 12 manifest
+  observations. Trust is external and operator-controlled. Native immutable
+  ranges/cache remain explicit Unsupported at this increment until M10.

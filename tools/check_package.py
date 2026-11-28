@@ -65,7 +65,7 @@ def run(artifacts):
             entry = next((n for n in names if n.endswith(".dist-info/licenses/" + name)), None)
             if entry is None or archive.read(entry) != (root / name).read_bytes():
                 raise RuntimeError("missing/changed wheel license material")
-        if not all(name in names for name in ("genewire/cli.py", "genewire/_demo.py", "genewire/jobs.py", "genewire/batch.py")):
+        if not all(name in names for name in ("genewire/cli.py", "genewire/_demo.py", "genewire/jobs.py", "genewire/batch.py", "genewire/manifests.py", "genewire/_manifest_client.py")):
             raise RuntimeError("missing wheel modules")
     with TemporaryDirectory(prefix="genewire-clean-install-") as directory:
         clean = Path(directory); venv_path = clean / "environment"
@@ -95,8 +95,8 @@ print(json.dumps({"version":importlib.metadata.version("genewire"),"installed_ou
             raise RuntimeError("locked analysis requirement export failed")
         execute([uv, "pip", "install", "--python", str(python), "--require-hashes", "-r", str(requirements)])
         shutil.copyfile(requirements, artifacts / "analysis-requirements.txt")
-        demo = json.loads(execute([str(command), "demo", "--directory", str(clean / "demo")], timeout=210))
-        if not demo["ok"] or demo["report"]["records"] != ["B", "C", "D"]:
+        demo = json.loads(execute([str(command), "demo", "--directory", str(clean / "demo")], timeout=260))
+        if not demo["ok"] or demo["report"]["records"] != ["B", "C", "D"] or not demo['report']['manifest_verified']:
             raise RuntimeError("installed console lifecycle failed")
         batch_demo = json.loads(execute([str(command), "batch-demo", "--directory", str(clean / "batch-demo")], timeout=210))
         if not batch_demo['ok'] or not batch_demo['report']['complete_analysis'] or batch_demo['report']['new_requests_on_retry'] != 0:

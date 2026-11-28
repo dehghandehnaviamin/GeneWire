@@ -64,7 +64,7 @@ def run(provenance_path,requirements):
         subprocess.run([str(python),'-c',code],cwd=base,env=clean,check=True,capture_output=True,timeout=15)
         displayed=subprocess.check_output([str(command),'--version'],cwd=base,env=clean,text=True,timeout=15).strip()
         require(displayed==version,'public installed version mismatch')
-        result=subprocess.run([str(command),'demo','--directory',str(base/'synthetic')],cwd=base,env=clean,capture_output=True,timeout=240)
+        result=subprocess.run([str(command),'demo','--directory',str(base/'synthetic')],cwd=base,env=clean,capture_output=True,timeout=300)
         require(result.returncode==0,'public installed lifecycle failed')
         demo=json.loads(result.stdout)
         require(demo['ok'] and demo['report']['records']==['B','C','D'] and demo['report']['new_requests_after_release']==0,'public installed truth/recovery mismatch')

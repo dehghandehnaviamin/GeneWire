@@ -118,18 +118,27 @@ def run_demo(root, *, batch=False):
                       expected_sha256=hashlib.sha256(data).hexdigest(), loopback_http_for_tests=True)
         if batch:
             return _batch_example(root, config, seen)
-        _write_config(root / "job.json", config)
         _write_config(root / "fetch.json", dict(config, destination="stream.bam", workspace="stream.job"))
-        def command(operation, path="job.json"):
+        def command(operation, path="job.json", extra=()):
             completed = subprocess.run([sys.executable, "-m", "genewire", operation,
-                                        "--config", str(root / path)], capture_output=True, timeout=30)
+                                        "--config", str(root / path), *extra], capture_output=True, timeout=30)
             result = json.loads(completed.stdout)
             if completed.returncode or not result["ok"]:
                 raise RuntimeError("synthetic command failed")
             steps.append(result)
             return result
+        _write_config(root / 'base.json', config)
+        _write_config(root / 'descriptor.json', dict(version=1,profile='HtsgetBamRegional',
+                                                   source_version='original-synthetic-v1',chunk_bytes=65536))
+        command('manifest', 'base.json', ('--source', str(source), '--descriptor', str(root/'descriptor.json'),
+                                        '--output', str(root/'manifest.json')))
+        if seen:
+            raise RuntimeError('local producer unexpectedly requested network')
+        _write_config(root / 'job.json', dict(config,source_manifest='manifest.json',source_version='original-synthetic-v1'))
         command("fetch", "fetch.json")
-        command("recover")
+        first_recovery=command("recover")
+        if first_recovery['report']['transport']['integrity'] != 'Sha256AndChunksVerified':
+            raise RuntimeError('installed manifest integrity missing')
         inode = (root / "result.bam").stat().st_ino
         command("inspect")
         command("clean")
@@ -146,7 +155,8 @@ def run_demo(root, *, batch=False):
             "fixture": "original synthetic A/B/C/D; loopback test mode only",
             "records": ["B", "C", "D"], "source_bytes": len(data),
             "new_requests_after_release": 0, "output_identity_preserved": True,
-            "steps": steps, "files": ["job.json", "fetch.json", "result.bam", "stream.bam", "synthetic.bam"],
+            "manifest_verified": True,
+            "steps": steps, "files": ["job.json", "fetch.json", "base.json", "descriptor.json", "manifest.json", "result.bam", "stream.bam", "synthetic.bam"],
         }}, 0
     finally:
         server.shutdown()

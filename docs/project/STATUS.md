@@ -252,3 +252,9 @@ batches and a complete synthetic analysis example. Fresh 122 Python/native,
 47 Rust and repeated 74-case job checks passed without skips; final source-bound
 package/install and license checks passed. [Local evidence](evidence/2026-11-29-m8/summary.json)
 binds 60 inputs. Fresh Linux/macOS/composite qualification remains pending.
+
+**D027 M9 local gate:** Strict trusted manifests/producer and CLI query/version/
+length/full/chunk binding pass 136 Python/native tests and repeated 88-case job
+checks without skips. Twelve manifest observations and the installed producer/
+workflow pass; [reports](evidence/2026-11-29-m9/summary.json) match 63 source inputs.
+Native immutable-object ranges/cache remain M10 work; final CI is pending.

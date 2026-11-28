@@ -43,6 +43,7 @@ def check(directory,artifacts):
     require(reports['competitive']['implementation_file_sha256']==hashes, 'evidence source mismatch: competitive')
     require(package["observations"]["installed"]["installed_outside_checkout"] and package["observations"]["analysis_installed_with_locked_hashes"],"isolated install missing")
     require(package["observations"]["demo"]["new_requests_after_release"]==0,"installed released job refetched input")
+    require(package['observations']['demo']['manifest_verified'], 'installed manifest integrity missing')
     require(package['observations']['batch_demo']['complete_analysis']
             and package['observations']['batch_demo']['new_requests_on_retry']==0,
             'installed batch workflow missing/incorrect')
@@ -74,9 +75,9 @@ def check(directory,artifacts):
     return dict(successful=True,version=version,implementation_file_sha256=hashes,
                 input_report_sha256={name+".json":hashlib.sha256((directory/(name+".json")).read_bytes()).hexdigest() for name in names},
                 security_review_sha256=hashlib.sha256(review.read_bytes()).hexdigest(),
-                scope="scoped BAM candidate including M8 batch on this observed runner; no registry publication/deployment or general production support",
+                scope="scoped BAM candidate including M8 batch and M9 manifests on this observed runner; no registry publication/deployment or general production support",
                 gates=["source_bound_reports","job_failures_and_correctness","independent_server","resource_copies",
-                       "contract_reference_index","sdist_wheel_isolated_install","installed_batch_analysis","competitive_matrix","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
+                       "contract_reference_index","sdist_wheel_isolated_install","installed_batch_analysis","installed_manifest_integrity","competitive_matrix","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
                 limits="advisory absence is time-bound and not proof of security; review is not an independent audit; repeated timings are observations, not a cross-platform or language speed ranking")
 
 

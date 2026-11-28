@@ -13,6 +13,10 @@ import re
 import signal
 import stat
 import threading
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .manifests import SourceManifest
 
 from . import Cancellation, Client, Destination, GeneWireError
 from .analysis import filter_bam
@@ -59,6 +63,8 @@ class Job:
     loopback_http_for_tests: bool
     control_token_env: str | None
     additional_ca_pem: bytes | None
+    manifest: SourceManifest | None = None
+    manifest_path: Path | None = None
 
 
 def _read(path, limit, *, private):
@@ -90,7 +96,7 @@ def load_job(path, operation):
         required = {"version", "service", "destinations", "object_id", "reference", "start", "end", "destination"}
         optional = {"workspace", "expected_sha256", "max_source_bytes", "max_output_bytes",
                     "timeout_s", "cleanup_timeout_s", "timeout_ms", "loopback_http_for_tests",
-                    "control_token_env", "additional_ca_file"}
+                    "control_token_env", "additional_ca_file", "source_manifest", "source_version"}
         if type(data) is not dict or not required <= data.keys() or data.keys() - required - optional:
             raise ConfigError()
         if type(data["version"]) is not int or data["version"] != 1:
@@ -150,6 +156,24 @@ def load_job(path, operation):
         target = local(data["destination"], "destination")
         workspace = local(data.get("workspace", str(target.with_name(target.name + ".job"))), "workspace")
         digest = data.get("expected_sha256")
+        if 'source_manifest' in data:
+            from .manifests import load_manifest
+            if not store._valid_text(data.get('source_version')):
+                raise ConfigError('source_version')
+            manifest_path=local(data['source_manifest'],'source_manifest')
+            manifest_path=manifest_path.parent.resolve(strict=True)/manifest_path.name
+            try:
+                manifest=load_manifest(manifest_path,expected_version=data['source_version'])
+            except GeneWireError:
+                raise ConfigError('source_manifest') from None
+            if (manifest.query != (data['service'],data['object_id'],data['reference'],data['start'],data['end'])
+                    or manifest.source_bytes > values['max_source_bytes']
+                    or (digest is not None and digest != manifest.sha256)):
+                raise ConfigError('source_manifest')
+            digest=manifest.sha256
+            values.update(manifest=manifest,manifest_path=manifest_path)
+        elif 'source_version' in data:
+            raise ConfigError('source_manifest')
         if (digest is not None and not store._digest(digest)) or (operation != "fetch" and digest is None):
             raise ConfigError("expected_sha256")
         if "additional_ca_file" in data:
@@ -221,7 +245,15 @@ def _client_for(job):
         secret = os.environ.get(job.control_token_env)
         if not secret or len(secret.encode()) > 65536:
             raise ConfigError("control_token_env")
-    return Client(job.service, job.destinations, control_token=secret,
+    factory=Client
+    options={}
+    if job.manifest is not None:
+        from ._manifest_client import ManifestClient
+        factory=ManifestClient
+        options['manifest']=job.manifest
+    else:
+        options['service']=job.service
+    return factory(destinations=job.destinations, **options, control_token=secret,
                     loopback_http_for_tests=job.loopback_http_for_tests,
                     timeout_ms=job.timeout_ms, result_bytes=job.max_source_bytes,
                     additional_ca_pem=job.additional_ca_pem)
@@ -278,6 +310,9 @@ def main(argv=None):
     batch_demo.add_argument("--directory", required=True, help="New private example directory")
     batch = commands.add_parser("batch", help="Run bounded independent recoverable BAM jobs")
     batch.add_argument("--plan", required=True, help="Private version-1 JSON batch plan")
+    manifest = commands.add_parser('manifest', help='Produce a private manifest from an externally trusted local BAM source')
+    for argument in ('config','source','descriptor','output'):
+        manifest.add_argument('--'+argument, required=True)
     operation = "arguments"
     try:
         args = parser.parse_args(argv)
@@ -290,10 +325,21 @@ def main(argv=None):
                 from .batch import load_plan, run_batch
                 job = load_plan(args.plan)
             else:
-                job = load_job(args.config, operation)
+                job = load_job(args.config, 'fetch' if operation == 'manifest' else operation)
             token = Cancellation()
             with _signals(token) as signals:
-                result, code = run_batch(job, cancellation=token) if operation == "batch" else execute(operation, job, token)
+                if operation == 'manifest':
+                    from .manifests import private_json, produce_manifest
+                    client=_client_for(job)
+                    client.close()
+                    report=produce_manifest(args.source,args.output,service=job.service,
+                        object_id=job.object_id,reference=job.reference,start=job.start,end=job.end,
+                        descriptor=private_json(args.descriptor,16384),max_source_bytes=job.max_source_bytes,
+                        expected_sha256=job.expected_sha256,cancellation=token)
+                    result={'operation':'manifest','ok':report['error'] is None,'report':report}
+                    code=0 if result['ok'] else 1
+                else:
+                    result, code = run_batch(job, cancellation=token) if operation == "batch" else execute(operation, job, token)
                 if result.get("report", {}).get("error") == "Cancelled":
                     code = 128 + (signals["received"][0] if signals["received"] else signal.SIGINT)
             result["signal_cleanup_complete"] = signals["cleanup_complete"]
