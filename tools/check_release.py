@@ -15,6 +15,7 @@ def require(condition,message):
 def check(directory,artifacts):
     root=Path(__file__).resolve().parents[1]
     names=("recovery","interop","resources","contract-index","package","benchmark","advisories","licenses")
+    if (directory/'competitive.json').exists():names+=('competitive',)
     reports={name:json.loads((directory/(name+".json")).read_text()) for name in names}
     hashes=source_hashes()
     for name,report in reports.items():
@@ -42,6 +43,13 @@ def check(directory,artifacts):
         require(Path(name).name==name,"unsafe artifact filename")
         require(hashlib.sha256((artifacts/name).read_bytes()).hexdigest()==artifact["sha256"],"artifact hash mismatch")
     require(len(package["artifacts"])==4,"incomplete artifact bundle")
+    if 'competitive' in reports:
+        competitive=reports['competitive']
+        require(competitive['successful'] and competitive['qualifying_matrix'],'competitive matrix incomplete/incorrect')
+        require(competitive['qualified_client']['installed']['version']==package['version'],'competitive artifact version mismatch')
+        require(competitive['qualified_client']['qualification_inputs']==hashes,'competitive client source mismatch')
+        require(competitive['repetitions']>=10 and competitive['warmups']>=2 and len(competitive['observations'])>=192,'competitive repetitions missing')
+        require(all(row['ok'] and row['rss_samples']>0 and row['sampled_client_tree_peak_rss_bytes']>0 for row in competitive['observations']),'competitive failure or missing measurement')
     benchmark=reports["benchmark"]
     require(benchmark["successful"] and benchmark["repetitions"]>=3,"repeated measurement failed")
     require(len(benchmark["opaque"])==3*benchmark["repetitions"] and len(benchmark["bam"])==benchmark["repetitions"],"measurement repetitions missing")

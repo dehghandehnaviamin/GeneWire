@@ -1,6 +1,6 @@
 # Project status
 
-**Experimental — BAM alpha candidate 0.1.0a1 — scoped M3–M6 complete**
+**Experimental — scoped M3–M6 complete; D027 M7–M10 in progress**
 
 Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
 
@@ -223,3 +223,12 @@ engineering needs next-cycle contracts/oracles; no registry/software release,
 tag or deployment occurred. This supersedes the compiler-requalification status
 above. Final documentation/evidence changes preserve tested source/build/workflow/
 assets and attribute CI success to 915237e, not the subsequent evidence commit.
+
+**D027 started:** The owner authorized benchmark-first execution through M10.
+M7's first [qualified-wheel local comparison](evidence/2026-11-28-m7/summary.json)
+passed 192 full-record observations with an immutable 0.1.0a1 client. Results do
+not show a general speed/memory advantage over indexed HTSlib. Public distribution
+is being prepared through OIDC with exact qualified bytes; no package/software
+release has occurred yet. Current M8/M9/M10 contracts are in RFCs 0003/0004; their
+implementation/CI gates remain open. Fresh comparative CI will select the final
+public alpha snapshot, preserving all historical 915237e results as such.

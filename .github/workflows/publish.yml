@@ -1,0 +1,89 @@
+name: Publish qualified alpha
+
+on:
+  workflow_dispatch:
+    inputs:
+      qualification_run:
+        description: Successful source/artifact qualification run archived in this repository
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/genewire
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0, node24
+        with:
+          python-version: '3.14'
+      - name: Verify and assemble unchanged qualified distributions
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUALIFICATION_RUN: ${{ inputs.qualification_run }}
+        run: python tools/prepare_publication.py --run-id "$QUALIFICATION_RUN" --output publication
+      - name: Publish exact distributions through PyPI OIDC
+        if: steps.prepare.outputs.already_published != 'true'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # official release/v1
+        with:
+          packages-dir: publication/distributions/
+      - name: Retain publication provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, node24
+        with:
+          name: publication-provenance-${{ steps.prepare.outputs.version }}
+          path: |
+            publication/release-provenance.json
+            publication/SHA256SUMS
+          if-no-files-found: error
+          archive: true
+          retention-days: 90
+  verify:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0, node24
+        with:
+          python-version: '3.14'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0, node24
+        with:
+          version: '0.13.10'
+      - name: Download the qualified public release provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: gh release download "v$VERSION" --repo dehghandehnaviamin/GeneWire --pattern release-provenance.json --pattern analysis-requirements.txt --dir publication
+      - name: Verify PyPI bytes and independently installed lifecycle
+        run: python tools/verify_publication.py --provenance publication/release-provenance.json --requirements publication/analysis-requirements.txt --report publication/public-install.json
+      - name: Retain actual public installation evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, node24
+        with:
+          name: public-install-${{ matrix.os }}
+          path: publication/public-install.json
+          if-no-files-found: error
+          archive: true
+          retention-days: 90

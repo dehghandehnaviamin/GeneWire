@@ -1,0 +1,12 @@
+{
+  "method_source_commit": "df6ffa5f0b7e26127338760a3715f8c3a02463f9",
+  "qualified_client_source_commit": "915237ea8f8ef2f3be9c9931964bb6caaadff8f1",
+  "raw_report_sha256": "f4dab48af1bb7dfb002780866480c0ff2feb0bd30983226e46471c2fda510b56",
+  "observations": 192,
+  "measured": 160,
+  "warmups": 32,
+  "all_record_oracles_passed": true,
+  "qualified_installed_version": "0.1.0a1",
+  "limitations": "one observed local host; synthetic loopback/warm filesystem; no standalone samtools CLI or WAN/real-cohort ranking; HTSlib baselines use the same pysam 0.24.1/HTSlib 1.24",
+  "discarded_exploratory_attempt": "earlier prototype used a shared cwd; an index matching the first 10000-record fixture was reused incorrectly for larger BAM. Those indexed results are not competitor failures or performance evidence. Fresh client cwd/index cache fixed the harness; all 192 final oracles pass."
+}

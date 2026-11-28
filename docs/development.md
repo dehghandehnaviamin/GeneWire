@@ -19,7 +19,7 @@ its repeated 47-case job harness on both targets. Each also passed 47 Rust tests
 Rust and uv must already be installed. From the repository root:
 
 ```bash
-uv sync --locked --group test --extra analysis --python 3.14 --reinstall-package genewire
+uv sync --locked --group test --group benchmark --extra analysis --python 3.14 --reinstall-package genewire
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all -- --check

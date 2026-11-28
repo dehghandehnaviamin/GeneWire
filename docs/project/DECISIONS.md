@@ -687,3 +687,20 @@ Decisions record rationale and limits, not implementation claims.
   reports, extend relevant native/Python/installed-package gates and follow Linux/
   macOS CI to terminal. Benchmark reports identify exact measured code and tools;
   a later source change cannot inherit an old performance claim automatically.
+
+- **Publication candidate refinement before any upload:** The first local study
+  measured the exact 915237e wheels, with method source df6ffa5. Preserve that
+  result unchanged. The new publication workflow, explicit comparative CI gate
+  and evergreen package-status description now require a fresh qualification
+  snapshot. Select the exact files of that new successful source/run for public
+  0.1.0a1 instead of rebuilding/relabeling the old 915237e evidence. No 0.1.0a1
+  registry/software release existed when this choice was made. This supersedes
+  the earlier choice to publish 915237e; the rule against changing any already-
+  published identity remains absolute. Both CI targets must run the same complete
+  matrix on their actual installed candidate wheels before a comparative claim.
+- **Initial observed result:** All 192 local qualified-wheel observations passed
+  full-record truth. GeneWire had higher sampled process-tree RSS and no general
+  latency lead over indexed HTSlib. The million-record paced case was faster than
+  full-copy-then-filter, a coarse baseline; this does not establish superiority
+  over indexed retrieval or standalone samtools. An exploratory shared-cwd index
+  cache error was diagnosed and discarded before the corrected qualifying run.

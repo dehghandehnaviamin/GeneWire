@@ -15,7 +15,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       RUSTUP_TOOLCHAIN: '1.93.0'
     steps:
@@ -63,6 +63,8 @@ jobs:
         run: .venv/bin/python tools/check_package.py --artifacts "$RUNNER_TEMP/alpha-dist" --report "$RUNNER_TEMP/package.json"
       - name: Repeated correctness-gated workflow measurements
         run: .venv/bin/python tools/check_benchmark.py --report "$RUNNER_TEMP/benchmark.json"
+      - name: Qualified-artifact competitive BAM matrix
+        run: .venv/bin/python tools/check_competitive.py --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --qualified-bundle "$RUNNER_TEMP/alpha-dist" --qualification-report "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/competitive.json"
       - name: Current known-advisory check
         run: .venv/bin/python tools/check_advisories.py --report "$RUNNER_TEMP/advisories.json"
       - name: Scoped alpha preparation gate
@@ -82,6 +84,7 @@ jobs:
             ${{ runner.temp }}/benchmark.json
             ${{ runner.temp }}/advisories.json
             ${{ runner.temp }}/release.json
+            ${{ runner.temp }}/competitive.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7

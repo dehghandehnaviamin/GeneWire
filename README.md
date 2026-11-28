@@ -29,7 +29,8 @@
 > cycle's M3 operational contract. Candidate 0.1.0a1 adds a complete command-line
 > workflow and source-derived installation checks; qualification and actual
 > runner/artifact results are recorded in the [alpha ledger](docs/project/ALPHA-QUALIFICATION.md).
-> There is no public registry release, general conformance result or speedup claim.
+> Published artifact status and exact source/support scope are recorded in that ledger.
+> No general conformance result or speedup claim is made.
 > The tagline states the project's goal, not an achieved guarantee.
 
 **Current focus:** regional retrieval and streaming for analysis tools, with an
