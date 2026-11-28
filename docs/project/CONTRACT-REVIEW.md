@@ -5,6 +5,12 @@ it does not replace the draft profile or declare all of M3 complete. The owner
 authorized autonomous execution until the defined work is exhausted and further
 progress needs milestone replanning.
 
+D026, 2026-11-28, supersedes this historical stopping point with the approved
+[scoped BAM alpha cycle](ALPHA-QUALIFICATION.md). The detailed limits below remain
+valid; the [operational contract](../spec/bam-operational-contract.md) adopts the
+existing verified subset as this cycle's M3 exit without claiming the deferred
+broader recovery/format requirements.
+
 ## Review of implemented choices
 
 | Area | Reviewed behavior | Evidence and remaining boundary |

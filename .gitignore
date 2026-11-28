@@ -59,3 +59,5 @@ scratch/
 *.tbi
 *.csi
 *.partial
+*.private-job.json
+synthetic-example/

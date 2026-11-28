@@ -1,0 +1,32 @@
+{
+  "scope": "D026 scoped M3-M6 BAM alpha preparation; local frozen-input qualification, fresh CI pending",
+  "rust_tests_passed": 47,
+  "python_tests_passed": 106,
+  "job_harness_tests_passed": 65,
+  "harness_is_subset_rerun": true,
+  "skips": 0,
+  "storage_observations": 108,
+  "semantic_observations": 16,
+  "workspace_observations": 9,
+  "cli_observations": 6,
+  "source_inputs": 51,
+  "package_version": "0.1.0a1",
+  "reports_preserved_byte_identically": true,
+  "report_sha256": {
+    "advisories.json": "14a2ee79d9f691fbb414ba7c772c076881d9a66f83a4cc49be19afbe4bc80a34",
+    "benchmark.json": "16aab167c498df9700958eb4e25d44d00b76d80d4b4484353219d852d1ea91c5",
+    "interop.json": "82545364d6c409408275d4169fc384f0a37a8b9f6969a6be4660290c0d3cf325",
+    "contract-index.json": "96645e3ec5c398f7cf1f8b711d85cff7e7163c214e9e4b0109c75dd9075f71b2",
+    "resources.json": "9e92ee5f95cbc92aabd6ce8296f2424e82399a151c226fccd54826c42454ac88",
+    "release.json": "153c9f10a76d544a78375ddfadb17fefdd9cf444e199add4fa8439c46c23de37",
+    "licenses.json": "ff3ee52b923da601bb93c55b20a1217918e1d342976bc791a01b00b1d3a0b0ef",
+    "package.json": "e93fe0d707c51aa6348643c7c680d64d397f23ea6bf3549e38e184a4ecb1bace",
+    "recovery.json": "39a260f37ebada4b47813bbf3652edc534d141280bf83fb832a25ec76ff7a63b"
+  },
+  "format_clippy": "passed",
+  "markdown_local_links_checked": 306,
+  "svg_structure": "passed; architecture PNG regenerated and visually inspected",
+  "initial_rust_sandbox_run": "loopback socket permission denied; rerun with local socket permission passed",
+  "independent_server": "rebuilt original pinned source after previous temporary binary was absent; Q1-Q5 rerun passed",
+  "publication": "no registry upload, software release or deployment"
+}

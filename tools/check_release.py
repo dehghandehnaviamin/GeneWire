@@ -1,0 +1,70 @@
+"""Require the complete source-bound alpha evidence bundle and actual artifacts."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+
+from _evidence import source_hashes
+
+
+def require(condition,message):
+    if not condition:raise ValueError(message)
+
+
+def check(directory,artifacts):
+    root=Path(__file__).resolve().parents[1]
+    names=("recovery","interop","resources","contract-index","package","benchmark","advisories","licenses")
+    reports={name:json.loads((directory/(name+".json")).read_text()) for name in names}
+    hashes=source_hashes()
+    for name,report in reports.items():
+        require(report["implementation_file_sha256"]==hashes,"evidence source mismatch: "+name)
+    recovery=reports["recovery"]
+    require(recovery["successful"] and recovery["tests_run"]>0 and recovery["failures"]==recovery["errors"]==recovery["skips"]==0,"job harness failed/skipped")
+    require(reports["contract-index"]["candidate_cases"]==30 and reports["contract-index"]["behavior_tests_executed"]==0,"contract index mislabeled")
+    for result in reports["interop"]["results"]:
+        require(result["expected"]==result["observed"]==result["indexed_baseline"]==result["htslib_htsget_baseline"],"independent oracle mismatch")
+    require(len(reports["interop"]["results"])==5,"missing independent cases")
+    for result in reports["resources"]["results"]:
+        memory=result["transport"]["memory"]
+        require(result["bytes"]==67108864 and result["transport"]["cleanup_complete"],"resource payload/cleanup mismatch")
+        require(memory["current_payload_bytes"]==0 and memory["peak_payload_bytes"]<=2*1024**2,"payload window mismatch")
+        require(memory["rust_output_copy_bytes"]==memory["python_output_copy_bytes"]==67108864,"copy accounting mismatch")
+    require(len(reports["resources"]["results"])==2,"missing resource modes")
+    package=reports["package"]
+    require(package["successful"] and package["version"]=="0.1.0a1","artifact qualification failed")
+    require(package["observations"]["installed"]["installed_outside_checkout"] and package["observations"]["analysis_installed_with_locked_hashes"],"isolated install missing")
+    require(package["observations"]["demo"]["new_requests_after_release"]==0,"installed released job refetched input")
+    for artifact in package["artifacts"]:
+        name=artifact["name"]
+        require(Path(name).name==name,"unsafe artifact filename")
+        require(hashlib.sha256((artifacts/name).read_bytes()).hexdigest()==artifact["sha256"],"artifact hash mismatch")
+    require(len(package["artifacts"])==4,"incomplete artifact bundle")
+    benchmark=reports["benchmark"]
+    require(benchmark["successful"] and benchmark["repetitions"]>=3,"repeated measurement failed")
+    require(len(benchmark["opaque"])==3*benchmark["repetitions"] and len(benchmark["bam"])==benchmark["repetitions"],"measurement repetitions missing")
+    for item in benchmark["bam"]:
+        require(item["records"]==60000 and len(item["samples"])==4,"BAM measurement oracle missing")
+        require(all(sample["report"]["ok"] and (sample["phase"]=="fresh" or sample["new_requests"]==0) for sample in item["samples"]),"BAM retry measurement failed")
+    audit=reports["advisories"]
+    require(audit["successful"] and not audit["findings"] and len(audit["observations"])==audit["packages_queried"],"advisory findings/incomplete query")
+    age=(datetime.now(timezone.utc)-datetime.fromisoformat(audit["checked_at_utc"])).total_seconds()
+    require(-300<=age<=86400,"advisory observation is not current for this qualification")
+    require(reports["licenses"]["packages_count"]>0 and all(p["files"] and p["declared_license"] for p in reports["licenses"]["packages"]),"license inventory incomplete")
+    review=root/"docs/project/SECURITY-REVIEW-ALPHA.md"
+    require("Open blocking findings: 0" in review.read_text(),"focused security review has unresolved gates")
+    return dict(successful=True,version="0.1.0a1",implementation_file_sha256=hashes,
+                input_report_sha256={name+".json":hashlib.sha256((directory/(name+".json")).read_bytes()).hexdigest() for name in names},
+                security_review_sha256=hashlib.sha256(review.read_bytes()).hexdigest(),
+                scope="scoped M3-M6 BAM alpha preparation on this observed runner; no registry publication/deployment or general production support",
+                gates=["source_bound_reports","job_failures_and_correctness","independent_server","resource_copies",
+                       "contract_reference_index","sdist_wheel_isolated_install","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
+                limits="advisory absence is time-bound and not proof of security; review is not an independent audit; repeated timings are observations, not a cross-platform or language speed ranking")
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reports",type=Path,required=True);parser.add_argument("--artifacts",type=Path,required=True)
+    parser.add_argument("--report",type=Path,required=True);args=parser.parse_args()
+    report=check(args.reports,args.artifacts);args.report.write_text(json.dumps(report,indent=2)+"\n")
+    print("Scoped BAM alpha preparation gates passed for the observed runner and artifact bundle")

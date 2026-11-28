@@ -115,7 +115,7 @@ server/baseline comparisons and resource assertions. Full conformance, allocator
 TLS/HTTP/JSON accounting, hard-crash recovery and wider qualification remain
 explicitly outside this exit claim and part of later qualification work.
 
-## M3 — Verified BAM job recovery (first subset passed CI; full exit open)
+## M3 — Scoped BAM operational contract (D026)
 
 - [x] Define complete-source reuse, query binding, receipt transitions and limits
   in [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) under the owner's M3 instruction.
@@ -134,8 +134,9 @@ explicitly outside this exit claim and part of later qualification work.
 - [x] Qualify the cancellation follow-up on Linux/macOS at 7f15c77 and retain
   source-bound evidence for its 31-case recovery/cancellation harness; each
   runner also passed the complete 65-case Python/native suite without skips.
-- [ ] Qualify broader durable acceptance/storage behavior before full M3 exit;
-  byte-offset resume, multi-object recovery and generic analysis effects remain outside this increment.
+- [x] Adopt the tested single-region BAM/POSIX operational contract under D026.
+  Broader durable acceptance, offset/multi-object recovery and generic analysis
+  effects are preserved in the next-cycle backlog rather than claimed complete.
 - [x] Add read-only existing-workspace inspection and safe source release through
   Releasing/Released; preserve accepted output and the original lock inode.
 - [x] Exercise 48 storage boundaries with SIGKILL and EIO, plus 12 file-I/O fault
@@ -150,23 +151,42 @@ explicitly outside this exit claim and part of later qualification work.
   structurally without counting it as behavioral conformance execution.
 - [x] Qualify D025 on fresh Linux/macOS CI and archive the four reports per runner.
 
-With D025 qualified at d27beca, the current RFC 0002 implementation/failure
-backlog is exhausted. Full M3 remains open for contract-changing scope, followed by M4–M6;
-continue through [milestone replanning](CONTRACT-REVIEW.md#where-autonomous-execution-stops-for-replanning),
-not by silently relabeling the broad roadmap as complete. Production adoption,
-controlled benchmarks and expanded query/format semantics above remain inputs to
-that planning, not verified deliveries.
+D025 exhausted the concrete RFC 0002 backlog. D026 supersedes that planning stop
+with the scoped M3–M6 cycle; [historical review](CONTRACT-REVIEW.md) and
+[M3 evidence/exclusions](M3-LOCAL.md) remain preserved.
 
-See [M3 source-bound evidence and exclusions](M3-LOCAL.md).
+## M4 — Complete BAM CLI workflow
 
-## Later milestones
+- [x] Reuse fetch/recovery/inspection/cleanup APIs through an installed CLI.
+- [x] Bound private versioned config; reject unsafe metadata/unknown fields;
+  reference credentials through the environment and sanitize errors/exit codes.
+- [x] Exercise actual SIGINT/SIGTERM during native waits and publication, with
+  restored handlers/FDs and accepted output preserved.
+- [x] Provide a generated synthetic loopback lifecycle using fresh subprocesses.
+- [ ] Freeze source and qualify full Rust/Python and repeated job checks on CI.
 
-M1 requires a reviewed client contract, state model, resource limits and security
-analysis. M2–M3 require implementation and fault evidence. M4 requires format and
-independently specified expected results and executable comparisons. M5 requires
-working contributor and user workflows. M6 requires
-release validation. Decompose these into actionable issues when earlier evidence
-establishes scope; do not create speculative placeholder issue activity.
+## M5 — Installable alpha candidate artifacts
+
+- [x] Define 0.1.0a1 and CPython 3.14 / observed Linux x86_64/macOS arm64 scope.
+- [x] Implement source-derived wheel, metadata/license/content checks and isolated
+  installation outside the checkout, including the installed console lifecycle.
+- [x] Retain target Rust license texts and hash-locked optional Python requirements.
+- [ ] Qualify final artifacts on both CI runners and verify downloaded bytes.
+
+## M6 — Scoped alpha preparation
+
+- [x] Resolve focused signal/config/decoder review findings and record limitations.
+- [x] Implement complete paginated exact-version OSV queries and failure controls.
+- [x] Implement repeated synthetic byte/BAM measurements with independent truth,
+  retained raw timings/variability and no speedup claim.
+- [x] Prepare CLI/install guide, support matrix, changelog and release checklist.
+- [ ] Pass the composite source/report/artifact gate on final local source and CI.
+- [ ] Archive exact raw reports and artifact hashes; commit/push evidence updates.
+
+[Qualification ledger](ALPHA-QUALIFICATION.md) owns actual executed counts and
+candidate identities. Registry publication, GitHub releases/tags and deployment
+are separate later work. The [preserved next-cycle scope](../../ROADMAP.md#preserved-next-cycle-scope)
+requires new contracts/oracles before implementation.
 
 ## Optional side tasks after a complete stable version
 

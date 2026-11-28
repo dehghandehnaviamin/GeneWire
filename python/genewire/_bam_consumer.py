@@ -7,7 +7,9 @@ def main() -> int:
 
     reference, start, end = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     with pysam.AlignmentFile("-", "rb") as source:
-        if reference not in source.references:
+        # HTSlib can auto-detect SAM/CRAM even under rb. The declared adapter is
+        # BAM-only; do not enter CRAM reference resolution on mislabeled input.
+        if not source.is_bam or reference not in source.references:
             return 1
         with pysam.AlignmentFile("-", "wb", template=source) as output:
             for record in source:

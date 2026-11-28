@@ -564,3 +564,38 @@ Decisions record rationale and limits, not implementation claims.
 - **Final evidence publication:** Publish documentation/evidence only with a
   docs-only CI skip after checking implementation/build/workflow/vectors/assets
   remain byte-identical to d27beca; successful CI belongs to that actual run.
+
+## D026 — Execute the scoped BAM alpha milestones
+
+- **Date:** 2026-11-28. The owner explicitly approved the proposed M3–M6
+  redefinition, delegated decisions and instructed completing all of it without
+  repeated confirmation. This supersedes D025's planning stop.
+- **M3 contract:** Adopt the tested RFC 0002 single-region BAM/POSIX contract as
+  this cycle's exit, with original output inode/hash, synced receipts, explicit
+  cancellation/cleanup and source release. No offset resume, generic distributed
+  acknowledgements or physical power-loss certification is implied. Preserve
+  those original broad-roadmap requirements in the next-cycle backlog.
+- **M4 product:** Python CLI with fetch/recover/inspect/clean, bounded private
+  versioned JSON configuration, environment-referenced credentials, sanitized
+  reports/exit codes and a fully synthetic loopback end-to-end example. Reuse the
+  existing transport/analysis/job APIs; do not create another transfer engine.
+- **M5 artifacts:** Candidate 0.1.0a1; CPython 3.14 on observed Linux x86_64 and
+  macOS arm64 targets. Build from an sdist, install the resulting wheel in an
+  isolated environment and exercise the installed console script and lifecycle.
+  Wheel tags are not evidence for untested interpreters/distributions/platforms.
+- **M6 preparation:** Focused Python/process/configuration review and Rust
+  boundary review with method limits; current known-advisory checks; repeated
+  synthetic workload measurements with correctness gates and no speedup claim;
+  changelog, support matrix, reproducible installation and release checklist.
+  No production use, registry upload, public release or deployment is required.
+- **Sequence/evidence:** Complete these gates in order, then qualify the exact
+  candidate source/artifacts on Linux/macOS CI. Preserve all earlier reports,
+  action pins and public history. Record failures and remaining limits honestly.
+
+- **Local qualification:** Frozen candidate inputs passed 47 Rust and 106 Python/
+  native tests without skips, fmt/clippy and the repeated 65-case job harness.
+  All nine source-bound reports match 51 inputs; isolated source-derived package,
+  current 174-version OSV query (no result), 129-package license inventory,
+  independent htsget/HTSlib and repeated workloads passed the composite gate.
+  [Raw evidence](evidence/2026-11-28-alpha/summary.json) preserves exact report bytes;
+  fresh Linux/macOS qualification remains pending.

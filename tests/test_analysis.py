@@ -19,6 +19,30 @@ from test_python_stream import client, service, write_bam
 
 @unittest.skipUnless(os.name == "posix", "The analysis supervisor currently requires POSIX")
 class AnalysisTests(unittest.TestCase):
+    def test_decoder_does_not_inherit_caller_credentials_or_python_injection(self):
+        values = {"GENEWIRE_PRIVATE_TOKEN": "secret", "AWS_SECRET_ACCESS_KEY": "secret",
+                  "HTTPS_PROXY": "http://secret.invalid", "PYTHONPATH": "/private/sensitive"}
+        code = "import os,sys; sys.stdin.buffer.read(); assert not any(k in os.environ for k in ('GENEWIRE_PRIVATE_TOKEN','AWS_SECRET_ACCESS_KEY','HTTPS_PROXY','PYTHONPATH')); sys.stdout.buffer.write(b'owned')"
+        with TemporaryDirectory() as directory, service() as (origin, _, _), client(origin) as c:
+            with patch.dict(os.environ, values):
+                report = _supervise(c.open("s", "chr", 0, 1), [sys.executable, "-c", code], Path(directory) / "out")
+            self.assertEqual(report.state, "AnalysisComplete", report)
+            self.assertEqual((Path(directory) / "out").read_bytes(), b"owned")
+
+    def test_mislabeled_sam_and_cram_do_not_expand_the_bam_adapter(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory);source=root/"source.bam";write_bam(source)
+            sam=pysam.view("-h",str(source)).encode()
+            cram=root/"source.cram"
+            with pysam.AlignmentFile(str(source),"rb") as bam, pysam.AlignmentFile(str(cram),"wc",header=bam.header,format_options=[b"no_ref=1"]) as out:
+                for record in bam:out.write(record)
+            for index,payload in enumerate((sam,cram.read_bytes())):
+                with self.subTest(format=index), service(payload) as (origin,_,_), client(origin) as c:
+                    target=root/f"out{index}.bam"
+                    report=filter_bam(c.open("s","chrSynthetic",99,101),target,"chrSynthetic",99,101)
+                    self.assertEqual(report.error,"ConsumerFailed",report)
+                    self.assertFalse(target.exists())
+
     def test_full_decode_overlap_filter_and_staged_commit_for_q1_to_q5(self):
         cases = [(0, 1, ["A"]), (99, 100, ["B", "D"]), (100, 101, ["C", "D"]),
                  (499, 500, []), (99, 101, ["B", "C", "D"])]

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.0a1 — candidate, 2026-11-28
+
+- Add fetch/recover/inspect/clean CLI and a generated loopback BAM example.
+- Add bounded private version-1 configuration, environment credential references,
+  sanitized JSON reports and explicit exit codes.
+- Handle SIGINT/SIGTERM during native reads and publication without retracting
+  accepted output; retain dispatcher/resource cleanup status.
+- Restrict the decoder to BAM and stop inheriting caller credentials/proxy/Python
+  injection environment variables.
+- Build source-derived wheel artifacts and exercise isolated installed workflows.
+- Limit candidate Python metadata to the qualified 3.14 line; retain actual
+  third-party license materials and locked analysis requirement hashes.
+- Add repeated correctness-gated workload measurements, current known-advisory
+  queries and a source/artifact-bound alpha preparation gate.
+
+This is candidate preparation, not a public registry/software release. The
+[qualification ledger](docs/project/ALPHA-QUALIFICATION.md) owns observed results.
+Broader formats, offset/multi-object recovery, production use and physical
+power-loss guarantees are outside this scoped alpha.
+
+## Historical development entries
+
+The following unreleased entries retain their original snapshot language and
+counts; later ledgers supersede pending status at those revisions.
+
+
 Notable project changes will be recorded here. GeneWire has no software release yet.
 
 ## [Unreleased]

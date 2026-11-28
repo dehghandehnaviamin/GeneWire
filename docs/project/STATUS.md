@@ -1,8 +1,8 @@
 # Project status
 
-**Experimental — Pre-alpha — BAM job subset qualified; milestone replanning needed**
+**Experimental — BAM alpha candidate 0.1.0a1 — D026 qualification in progress**
 
-Snapshot: 2026-11-27. Status must be updated when verified evidence changes.
+Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
 
 | Area | State | Evidence or next gate |
 | --- | --- | --- |
@@ -16,13 +16,13 @@ Snapshot: 2026-11-27. Status must be updated when verified evidence changes.
 | M0 research | Published; direction accepted for M1 | [5e28a62](https://github.com/dehghandehnaviamin/GeneWire/commit/5e28a6283fed0445b89c09df17c3ec3087a6c5ec); no independent domain sign-off or experiments |
 | M1 design | Direction adopted for local prototype | [RFC 0001](../rfcs/0001-regional-streaming-profile.md); complete contract remains provisional |
 | M2 reference implementation | Narrow engineering gate complete | Rust/Python byte reader and supervised BAM adapter; [exit evidence and limits](CI-VALIDATION.md) |
-| M3 recovery | First verified-BAM-job subset published and CI-checked | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts, full M3 exit open |
+| M3 recovery | Scoped BAM operational contract adopted under D026 | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts; broader recovery deferred |
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
 | Testing and CI | Verified on the observed Linux/macOS runners with Node.js 24 actions | Each passed 47 Rust and 88 Python/native tests without skips, plus a repeated 54-case job harness; [workflow 46072529338](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46072529338); no warning annotations, one macOS capacity notice |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Next engineering boundary | Current concrete RFC 0002 backlog complete; full M3 and M4–M6 still open | [Contract review and milestone-definition inputs](CONTRACT-REVIEW.md#where-autonomous-execution-stops-for-replanning); no automatic release or new protocol claim |
+| Current engineering cycle | D026 defines and authorizes scoped M3–M6 | CLI workflow, source-derived isolated artifacts, focused review and repeated measurements; [qualification ledger](ALPHA-QUALIFICATION.md) |
 | Performance and interoperability | Narrow local evidence | Pinned real htsget-rs and two HTSlib paths matched Q1–Q5; one 64 MiB opaque resource probe per retention mode; no ranking or full resource certification |
-| Release and security support | No release | No supported version or production readiness |
+| Release and security support | Alpha candidate preparation; no software release | CPython 3.14 on observed Linux x86_64/macOS arm64; no production readiness |
 
 Diagrams show the design target and partial local components. Only the behavior
 in the M2/M3 ledgers has evidence; broader format support remains prospective.
@@ -159,3 +159,18 @@ the owner's requested stopping point for milestone replanning is reached. Full
 M3 and M4–M6 are not declared complete; the cosmetic social-preview side task
 remains unverified. The final evidence update preserves tested code/build/
 workflow/vector/assets and attributes success to the actual d27beca run.
+
+**D026 in progress:** The owner approved the scoped M3–M6 cycle and autonomous
+implementation/publication decisions. The [operational contract](../spec/bam-operational-contract.md)
+adopts the tested BAM subset as this cycle's M3 exit. The CLI, source-derived
+artifact/install checks, focused review and repeated workload gates are implemented;
+final frozen-source local and fresh Linux/macOS evidence is still pending. Earlier
+D025 planning-stop language is historical and superseded. Broader format/recovery
+contracts remain deferred; no registry upload or deployment is included.
+
+**D026 local gate passed:** 47 Rust, 106 Python/native and the repeated 65-case
+job harness passed without skips, along with all nine 51-input source-bound
+alpha reports. Isolated artifact installation, current advisory/license checks,
+independent-server comparison and repeated measurements passed the composite gate.
+[Local evidence](evidence/2026-11-28-alpha/summary.json) is preserved. Fresh CI and
+candidate artifact download/hash qualification are the remaining cycle gates.

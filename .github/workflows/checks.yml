@@ -15,7 +15,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24
         with:
@@ -53,6 +53,18 @@ jobs:
         run: |
           .venv/bin/python tools/check_interop.py --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --report "$RUNNER_TEMP/interop.json"
           .venv/bin/python tools/check_resources.py --report "$RUNNER_TEMP/resources.json"
+      - name: Verify target license materials
+        run: |
+          cargo fetch --locked
+          .venv/bin/python tools/generate_notices.py --check --inventory "$RUNNER_TEMP/licenses.json"
+      - name: Build source-derived artifacts and verify isolated installation
+        run: .venv/bin/python tools/check_package.py --artifacts "$RUNNER_TEMP/alpha-dist" --report "$RUNNER_TEMP/package.json"
+      - name: Repeated correctness-gated workflow measurements
+        run: .venv/bin/python tools/check_benchmark.py --report "$RUNNER_TEMP/benchmark.json"
+      - name: Current known-advisory check
+        run: .venv/bin/python tools/check_advisories.py --report "$RUNNER_TEMP/advisories.json"
+      - name: Scoped alpha preparation gate
+        run: .venv/bin/python tools/check_release.py --reports "$RUNNER_TEMP" --artifacts "$RUNNER_TEMP/alpha-dist" --report "$RUNNER_TEMP/release.json"
       - name: Retain synthetic evaluation reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, node24
@@ -63,6 +75,24 @@ jobs:
             ${{ runner.temp }}/resources.json
             ${{ runner.temp }}/recovery.json
             ${{ runner.temp }}/contract-index.json
+            ${{ runner.temp }}/licenses.json
+            ${{ runner.temp }}/package.json
+            ${{ runner.temp }}/benchmark.json
+            ${{ runner.temp }}/advisories.json
+            ${{ runner.temp }}/release.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7
+      - name: Retain qualified alpha candidate artifacts
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, node24
+        with:
+          name: alpha-candidate-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/alpha-dist/*.whl
+            ${{ runner.temp }}/alpha-dist/*.tar.gz
+            ${{ runner.temp }}/alpha-dist/analysis-requirements.txt
+            ${{ runner.temp }}/alpha-dist/SHA256SUMS
+          if-no-files-found: error
+          archive: true
+          retention-days: 30

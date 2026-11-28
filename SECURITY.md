@@ -2,10 +2,15 @@
 
 ## Current support status
 
-GeneWire is **experimental and pre-alpha, with a local prototype**. There are no
+GeneWire is an **experimental scoped BAM alpha candidate**. There are no
 released or supported software versions, security audit results, production
 guarantees, or independently verified security guarantees. No response-time SLA or bug
 bounty is offered. Future release support will be documented before release.
+
+The [focused candidate review](docs/project/SECURITY-REVIEW-ALPHA.md) records actual
+source checks, corrected findings and residual limits. It is not an independent
+audit. The [qualification ledger](docs/project/ALPHA-QUALIFICATION.md) owns the
+candidate's precise platform, dependency and artifact evidence.
 
 ## Report privately
 

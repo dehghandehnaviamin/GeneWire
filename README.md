@@ -11,7 +11,7 @@
 <p align="center"><strong>Genomics · Networking · Systems Engineering</strong></p>
 
 <p align="center">
-  <a href="docs/project/STATUS.md">Experimental · Pre-alpha · Research and Design</a>
+  <a href="docs/project/STATUS.md">Experimental · Alpha candidate 0.1.0a1</a>
   &nbsp;|&nbsp; <a href="LICENSE">Apache-2.0</a>
   &nbsp;|&nbsp; <a href="CONTRIBUTING.md">Contributions welcome</a>
 </p>
@@ -25,11 +25,12 @@
 
 > **Current status:** experimental Rust core and synchronous Python binding, built
 > and tested locally and in Linux/macOS CI. The narrow M2 reference path has
-> passed its engineering gates. An optional verified-source BAM recovery subset
-> also passed Linux/macOS CI; the full M3 milestone remains open.
-> There is no released package, full
-> conformance result or measured performance comparison. The tagline states the
-> project's goal, not an achieved guarantee.
+> passed its engineering gates. D026 adopts the verified BAM job subset as this
+> cycle's M3 operational contract. Candidate 0.1.0a1 adds a complete command-line
+> workflow and source-derived installation checks; qualification and actual
+> runner/artifact results are recorded in the [alpha ledger](docs/project/ALPHA-QUALIFICATION.md).
+> There is no public registry release, general conformance result or speedup claim.
+> The tagline states the project's goal, not an achieved guarantee.
 
 **Current focus:** regional retrieval and streaming for analysis tools, with an
 owner-selected **Rust core** and a possible **Python high-level integration**.
@@ -48,10 +49,25 @@ use and recoverable progress.
 
 Rust is the chosen core direction; Python can provide a convenient analysis and
 workflow interface. The local prototype uses Tokio and a synchronous
-PyO3/maturin integration. Its current checks cover one macOS/CPython environment;
-broader support remains unqualified.
+PyO3/maturin integration. Observed Linux/macOS evidence is scoped to the recorded
+targets and CPython 3.14; broader support remains unqualified.
 The first proposed subset reuses existing HTTP/htsget behavior; no GeneWire binary
 wire format, endpoint or port is assigned.
+
+## Run the BAM workflow
+
+Use the candidate wheel and hash-locked analysis requirements described in the
+[installation and CLI guide](docs/cli.md). The installed command supports
+`fetch`, `recover`, `inspect`, `clean` and a complete synthetic example:
+
+```bash
+genewire demo --directory ./synthetic-example
+```
+
+The example requires a new directory and creates only original synthetic BAM,
+private configuration and loopback traffic. Real jobs use an explicit private
+JSON configuration and operator-approved service/IP pins. Recovery requires an
+externally trusted digest; the tool does not invent source authenticity.
 
 ## The problem
 
@@ -191,13 +207,15 @@ reproducible methods before making performance claims.
 | M0 · Research and Feasibility | Published; owner authorized the reuse-first direction for M1 |
 | M1 · Protocol Specification | Design direction adopted locally; 30 candidate scenarios with partial executable evidence |
 | M2 · Core Protocol | Narrow BAM reference path passed real-server/HTSlib, failure/resource and Linux/macOS CI checks |
-| M3 · Reliable Transfer Engine | First verified-BAM-job subset passed Linux/macOS CI; full milestone and broader durability open |
-| M4 · Genomic Extensions | Reviewed format, reference and index handling |
-| M5 · Developer Experience | Working CLI, package, examples and contributor tooling |
-| M6 · Alpha Release | Reproducible validation, release notes and documented limitations |
+| M3 · BAM Operational Contract | Verified RFC 0002 subset adopted for this cycle; broader recovery targets deferred explicitly |
+| M4 · Complete BAM Workflow | CLI lifecycle, private configuration, signals and synthetic example |
+| M5 · Installable Artifacts | Source-derived wheel, isolated installation and recorded platform/interpreter scope |
+| M6 · Alpha Preparation | Focused security/dependency review, repeated measurements and qualified artifact evidence |
 
 M1 remains provisional beyond the implemented subset; M2's narrow engineering
-gate is complete; the first M3 subset passed CI and M4–M6 are planned. There are no delivery-date commitments. See the
+gate is complete; D026 defines the scoped BAM alpha cycle. The
+[alpha ledger](docs/project/ALPHA-QUALIFICATION.md) distinguishes actual local/CI
+qualification from preparation. There are no delivery-date commitments. See the
 [full roadmap](ROADMAP.md), [status](docs/project/STATUS.md), and
 [task register](docs/project/TASKS.md).
 

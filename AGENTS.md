@@ -53,6 +53,15 @@ checked increments and follow CI to completion under this instruction. Preserve
 phase sequence and evidence gates; do not invent missing acceptance criteria or
 claim production/release readiness from unfinished qualification.
 
+On 2026-11-28 the owner approved the proposed milestone redefinition and all
+implementation decisions without further confirmation: M3 fixes the existing
+single-region BAM operational contract; M4 delivers the complete CLI/example;
+M5 qualifies real wheel/source artifacts on the observed Linux/macOS targets;
+M6 prepares the alpha with measured workloads, dependency/security review and
+release documentation. Commit/push checked work, fix CI and retain evidence.
+This is alpha preparation, not production deployment or publication to a package
+registry. Broader formats and generic/offset recovery remain a later cycle.
+
 Read `docs/project/STATUS.md`, `docs/project/TASKS.md`,
 `docs/project/DECISIONS.md`, `CONTRIBUTING.md`, and `SECURITY.md` before work.
 Keep status, roadmap, architecture diagrams, and contributor instructions aligned

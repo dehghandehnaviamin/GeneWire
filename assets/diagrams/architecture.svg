@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="780" viewBox="0 0 1280 780" role="img" aria-labelledby="title desc">
-<title id="title">GeneWire regional architecture and local M3 recovery layer</title>
-<desc id="desc">Existing htsget services feed a policy-checked Rust stream engine and Python bridge. A supervised analysis consumer has a separate completion gate. The optional M3 job layer retains a SHA-256-pinned complete source, supports cooperative cancellation and serializes cancellation with output-link admission. A synced receipt recognizes publication after a crash; incomplete downloads restart without byte-offset resume. Read-only inspection and explicit recoverable source release use the same lock and retain the accepted result alias and receipt.</desc>
+<title id="title">GeneWire scoped BAM alpha architecture</title>
+<desc id="desc">Existing htsget services feed a policy-checked Rust stream engine and Python bridge. A supervised analysis consumer has a separate completion gate. The optional M3 job layer retains a SHA-256-pinned complete source, supports cooperative cancellation and serializes cancellation with output-link admission. A synced receipt recognizes publication after a crash; incomplete downloads restart without byte-offset resume. Read-only inspection and explicit recoverable source release use the same lock and retain the accepted result alias and receipt. The alpha CLI uses private versioned configuration, sanitized JSON reports and a signal wakeup adapter; source-derived wheels are checked by isolated installation.</desc>
 <style>text { font-family: Arial, Helvetica, sans-serif; } path { stroke-linecap: round; stroke-linejoin: round; }</style>
 <rect width="1280" height="780" fill="#f3f7f0"/>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#527262"/></marker></defs>
 <text x="40" y="48" font-size="30" fill="#17201d" font-weight="700" text-anchor="start">Regional streaming architecture</text>
-<text x="40" y="78" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">M2 reference stream; optional local M3 verified-source recovery under qualification</text>
+<text x="40" y="78" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">BAM alpha candidate: policy-checked stream, recoverable jobs, CLI and isolated artifact checks</text>
 <rect x="1000" y="25" width="240" height="34" rx="12" fill="#e5f3d7" stroke="#e5f3d7"/>
-<text x="1120" y="48" font-size="12" fill="#3d6329" font-weight="700" text-anchor="middle">M2 + LOCAL M3 / PRE-ALPHA</text>
+<text x="1120" y="48" font-size="12" fill="#3d6329" font-weight="700" text-anchor="middle">BAM / ALPHA CANDIDATE</text>
 <rect x="40" y="155" width="310" height="175" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
 <text x="60" y="189" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Existing htsget services</text>
 <text x="60" y="221" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Ticket / ordered fragments</text>
@@ -25,10 +25,10 @@
 <text x="450" y="447" font-size="18" fill="#52665b" font-weight="400" text-anchor="start">Immutable terminal outcome</text>
 <text x="450" y="494" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">Tokio core; local evaluation only</text>
 <rect x="900" y="155" width="340" height="175" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
-<text x="920" y="189" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Python bridge (local)</text>
+<text x="920" y="189" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Python API + CLI</text>
 <text x="920" y="221" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Owned byte chunks / typed errors</text>
 <text x="920" y="247" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Synchronous pull reader</text>
-<text x="920" y="273" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Explicit close and result report</text>
+<text x="920" y="273" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Private config / JSON reports</text>
 <rect x="900" y="405" width="340" height="145" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
 <text x="920" y="439" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Analysis adapter (local)</text>
 <text x="920" y="471" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Full decode + declared filtering</text>
@@ -36,7 +36,7 @@
 <text x="920" y="523" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Provisional until final gate</text>
 <rect x="40" y="405" width="310" height="145" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
 <text x="60" y="439" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Outcome report</text>
-<text x="60" y="471" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Transport outcome</text>
+<text x="60" y="471" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">JSON report / exit code</text>
 <text x="60" y="497" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Separate cleanup status</text>
 <text x="60" y="523" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">No implicit scientific proof</text>
 <path d="M350 235 L410 235" fill="none" stroke="#527262" stroke-width="2.5" marker-end="url(#arrow)"/>
@@ -46,7 +46,7 @@
 <path d="M410 460 L350 460" fill="none" stroke="#527262" stroke-width="2.5" marker-end="url(#arrow)"/>
 <path d="M1070 155 V108 H195 V155" fill="none" stroke="#527262" stroke-width="2.5" marker-end="url(#arrow)"/>
 <text x="640" y="102" font-size="14" fill="#52665b" font-weight="400" text-anchor="middle">Configured query using existing htsget</text>
-<text x="40" y="584" font-size="17" fill="#3d6329" font-weight="700">Optional M3: pinned source → cancellable analysis → accepted output → receipt → safe source release (RFC 0002)</text>
+<text x="40" y="584" font-size="17" fill="#3d6329" font-weight="700">BAM jobs: pinned source → cancellable analysis → accepted output → receipt → safe source release (RFC 0002)</text>
 <rect x="40" y="610" width="1200" height="100" rx="12" fill="#e5f3d7" stroke="#c6d2c9"/>
 <text x="65" y="644" font-size="21" fill="#3d6329" font-weight="700" text-anchor="start">Transport complete</text>
 <text x="65" y="676" font-size="16" fill="#3d6329" font-weight="400" text-anchor="start">Ordered bytes + HTTP checks</text>

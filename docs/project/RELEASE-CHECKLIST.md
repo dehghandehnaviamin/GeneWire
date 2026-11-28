@@ -1,0 +1,41 @@
+# Scoped alpha preparation and later publication checklist
+
+Version: 0.1.0a1 candidate. D026 defines preparation as the current task.
+
+## Preparation gates
+
+- The scoped operational contract, support matrix and explicit next-cycle scope
+  are recorded; historical broader requirements are not marked implemented.
+- Rust/Python/CLI behavior and failure tests pass at one frozen source revision,
+  with no skips on both observed runners. The job harness is a subset rerun.
+- Independent htsget-rs/HTSlib Q1–Q5, expanded BAM semantics, cancellation and
+  actual SIGKILL/storage boundaries pass with original synthetic data only.
+- Source archive builds a wheel. License/source contents and metadata are
+  checked; the wheel installs outside the checkout and the installed CLI/lifecycle
+  pass with hash-locked optional analysis dependencies.
+- Focused security review has no unresolved blocking finding for this scope;
+  parser/process isolation and remaining native/platform limits stay explicit.
+- Current exact-version known-advisory checks complete successfully. API failures
+  or incomplete pages cannot become a clean finding. License materials are bound
+  to the selected lock/target graphs and included in source/wheel artifacts.
+- Repeated workload observations pass record/byte/digest/cleanup gates; raw
+  measurements, repetitions, environment, methods and limits are retained without
+  unsupported speedup or universal memory claims.
+- The composite release.json gate checks source maps, raw report hashes and the
+  actual wheel/source/requirements/checksum files; metadata/docs match reality.
+- CI reaches terminal success; downloaded report/artifact ZIP and file hashes,
+  source inputs and annotations are checked and permanently archived.
+
+The [alpha qualification ledger](ALPHA-QUALIFICATION.md) records which of these
+gates actually passed. A checklist alone is not execution evidence.
+
+## Separate later publication work
+
+Registry upload, a GitHub software release, tags and deployment have not been
+performed by this preparation cycle. Before any later publication, preserve the
+qualified source/artifacts, verify permissions/identity and destination, recheck
+advisory freshness and release notes, and maintain the recorded support/limitation
+scope. Do not rebuild and publish different bytes under an already qualified
+artifact identity. Checksums detect byte changes; they are not independent
+publisher authentication. No credential or private genomic fixture belongs in
+source, reports, logs or downloadable bundles.

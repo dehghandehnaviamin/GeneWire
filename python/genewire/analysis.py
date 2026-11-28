@@ -124,6 +124,9 @@ def _supervise(
         process = subprocess.Popen(
             list(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
+            # The decoder needs the owning interpreter/site-packages, not the
+            # caller's tokens, proxy credentials or Python injection variables.
+            env={"PATH": os.defpath, "PYTHONNOUSERSITE": "1", "LC_ALL": "C", "LANG": "C"},
         )
         pump = threading.Thread(target=produce, name="genewire-analysis-input", daemon=True)
         pump.start()

@@ -12,3 +12,8 @@ https://github.com/EthicalSource/contributor_covenant/blob/91532d80ea5f39b6685af
 
 External standards linked in project documentation retain their own rights.
 No external logo, stock illustration, or genomic dataset is distributed.
+
+The compiled Rust extension includes third-party software. Its original license
+and attribution materials are retained in THIRD-PARTY-NOTICES.txt, included with
+the source and wheel distributions. Python analysis/build dependencies retain
+their own distribution notices; see the release preparation documentation.

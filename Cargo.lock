@@ -240,7 +240,7 @@ dependencies = [
 
 [[package]]
 name = "genewire-core"
-version = "0.1.0-dev.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "genewire-python"
-version = "0.1.0-dev.1"
+version = "0.1.0-alpha.1"
 dependencies = [
  "genewire-core",
  "pyo3",

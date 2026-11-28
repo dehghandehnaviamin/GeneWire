@@ -6,7 +6,7 @@ bioinformaticians, geneticists, computational biologists, security researchers,
 technical writers, and performance engineers. Domain questions and documentation
 reviews are as valuable as code.
 
-> **Experimental · Pre-alpha · Research and Design.** This repository currently
+> **Experimental · BAM alpha candidate.** This repository currently
 > contains a local experimental Rust core, Python binding and tests alongside
 > research/design documents. Follow [local development](docs/development.md) for
 > verified setup/check commands and [M2 evidence](docs/project/M2-LOCAL.md) for
@@ -16,10 +16,16 @@ reviews are as valuable as code.
 The subsequent [M3 job wrapper](docs/project/M3-LOCAL.md) has an observed
 Linux/macOS CI run for its first subset. Changes to it require the recovery fault
 harness in addition to the normal Python/native suite. Keep CI evidence tied to
-its tested revision; full M3 qualification remains open.
+its tested revision. D026 adopts the scoped BAM contract; broader recovery and
+format work remains deferred. See the [alpha gates](docs/project/ALPHA-QUALIFICATION.md)
+and [CLI guide](docs/cli.md). This candidate qualifies CPython 3.14 on the observed
+Linux x86_64/macOS arm64 targets only.
 The harness also discovers workspace inspection/cleanup and storage fault tests.
 Use fresh subprocess clients for crash tests; do not inherit a Rust runtime
 through fork. Keep fault hooks in tests and generated BAM outside the repository.
+CLI changes require actual subprocess, signal and privacy checks. Artifact changes
+require a source-derived wheel installed outside the checkout. Preserve the
+decoder's minimal environment; never pass ambient credentials to the child.
 
 The owner selected regional retrieval and streaming for analysis tools, a Rust
 core and a possible Python high-level integration. See the
@@ -196,5 +202,9 @@ accepted under [Apache-2.0](LICENSE), matching the project. Identify third-party
 sources and preserve required notices. Do not add a new license, CLA, or DCO
 requirement without a documented maintainer decision. Attribute ideas and reviews
 without inventing contributors or endorsements.
+
+After lockfile changes, regenerate target license materials with
+`tools/generate_notices.py`, review the retained source notices, then run its
+`--check` mode. The alpha gates also query current public dependency advisories.
 
 For general questions, see [SUPPORT.md](SUPPORT.md).

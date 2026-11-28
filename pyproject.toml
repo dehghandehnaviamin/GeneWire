@@ -4,11 +4,16 @@ build-backend = "maturin"
 
 [project]
 name = "genewire"
-version = "0.1.0.dev1"
+version = "0.1.0a1"
 description = "Experimental Rust-backed regional byte streams for Python"
-requires-python = ">=3.10"
+requires-python = ">=3.14,<3.15"
 license = "Apache-2.0"
-classifiers = ["Development Status :: 2 - Pre-Alpha", "Programming Language :: Rust"]
+license-files = ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.txt"]
+readme = "README.md"
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Rust"]
+
+[project.scripts]
+genewire = "genewire.cli:main"
 
 [project.optional-dependencies]
 analysis = ["pysam==0.24.1"]
@@ -20,3 +25,4 @@ test = ["maturin==1.16.0", "pysam==0.24.1"]
 manifest-path = "crates/genewire-python/Cargo.toml"
 python-source = "python"
 module-name = "genewire._native"
+include = [{ path = "LICENSE", format = "sdist" }, { path = "NOTICE", format = "sdist" }]
