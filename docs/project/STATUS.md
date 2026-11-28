@@ -232,3 +232,10 @@ is being prepared through OIDC with exact qualified bytes; no package/software
 release has occurred yet. Current M8/M9/M10 contracts are in RFCs 0003/0004; their
 implementation/CI gates remain open. Fresh comparative CI will select the final
 public alpha snapshot, preserving all historical 915237e results as such.
+
+**D027 M7 CI verified:** Source 7d82d53 passed run 46187225194 on both observed
+targets: each 47 Rust, 113 Python/native tests, repeated 65-case subset and 192
+qualified-wheel comparative observations. Twenty raw reports and all four ZIPs
+are [archived](evidence/ci-46187225194/summary.json). Scoped PyPI publisher
+registration is verified; actual upload/install remains pending. See
+[M7 ledger](M7-QUALIFICATION.md). M8–M10 remain in development/planned.

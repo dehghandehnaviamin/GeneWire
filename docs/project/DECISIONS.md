@@ -704,3 +704,10 @@ Decisions record rationale and limits, not implementation claims.
   full-copy-then-filter, a coarse baseline; this does not establish superiority
   over indexed retrieval or standalone samtools. An exploratory shared-cwd index
   cache error was diagnosed and discarded before the corrected qualifying run.
+
+- **M7 observed qualification:** 7d82d53 passed 46187225194 on both targets,
+  each 47 Rust/113 Python tests and 192 comparative observations; all ten gates
+  passed. Twenty exact reports/four ZIPs/eight files match 58 source inputs.
+  [M7 evidence](evidence/ci-46187225194/summary.json) preserves runner variability
+  and the lack of a general indexed-HTSlib advantage. Owner-approved scoped PyPI
+  pending publisher registration was observed; upload/install is still pending.
