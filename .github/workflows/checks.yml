@@ -39,7 +39,7 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: '1.93.0'
         run: |
-          uv sync --locked --group test --extra analysis --reinstall-package genewire
+          uv sync --locked --group test --group benchmark --extra analysis --reinstall-package genewire
           .venv/bin/python -m unittest discover -s tests -v
       - name: Check draft-contract test references
         run: .venv/bin/python tools/check_contract.py --report "$RUNNER_TEMP/contract-index.json"

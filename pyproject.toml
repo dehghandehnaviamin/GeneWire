@@ -19,6 +19,9 @@ genewire = "genewire.cli:main"
 analysis = ["pysam==0.24.1"]
 
 [dependency-groups]
+benchmark = [
+    "psutil==7.2.2",
+]
 test = ["maturin==1.16.0", "pysam==0.24.1"]
 
 [tool.maturin]

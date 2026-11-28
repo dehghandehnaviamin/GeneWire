@@ -62,6 +62,17 @@ release documentation. Commit/push checked work, fix CI and retain evidence.
 This is alpha preparation, not production deployment or publication to a package
 registry. Broader formats and generic/offset recovery remain a later cycle.
 
+On 2026-11-28 the owner instructed completing the next cycle through M10,
+including the benchmark-first correction. D027 defines M7 competitive BAM
+measurements and public alpha distribution, M8 bounded independent-job batch
+execution, M9 externally trusted source manifests, and M10 validated partial
+HTTP-range recovery for immutable manifest sources. The owner authorizes the
+necessary implementation/product decisions, commits/pushes, CI, GitHub releases
+and PyPI publication of qualified artifacts. Preserve exact published version
+bytes; do not assume absent registry/account authentication. Continue independent
+engineering if an external account connection is missing. M11/CRAM and M12/beta
+are outside this instruction. No production deployment or private genomic data.
+
 Read `docs/project/STATUS.md`, `docs/project/TASKS.md`,
 `docs/project/DECISIONS.md`, `CONTRIBUTING.md`, and `SECURITY.md` before work.
 Keep status, roadmap, architecture diagrams, and contributor instructions aligned

@@ -214,3 +214,18 @@ Package compiler metadata and actual embedded std revision match Rust 1.93.0;
 18 raw reports/four ZIPs/eight candidate files were verified. GitHub M3–M6 are
 closed with the current evidence link. Defined D026 engineering is complete;
 M1's broader contract and preserved next-cycle items need new planning.
+
+## D027 — Approved execution through M10
+
+- [ ] M7: implement and validate the four-baseline comparative harness, run the
+  predeclared repeated matrix, retain raw observations and publish honest findings.
+- [ ] M7: publish exact qualified 0.1.0a1 GitHub/PyPI artifacts and verify installed
+  public bytes; record any actual authentication dependency without claiming done.
+- [ ] M8: bounded private batch plans, independent-job failure/cancellation/retry,
+  complete reference workflow, installed command and fault checks.
+- [ ] M9: strict private trusted manifests/producer, query/version/length/digest/
+  chunk identity and pre-effect mismatch/metadata checks.
+- [ ] M10: native immutable-object validated ranges and synced verified chunk
+  cache; actual crash/storage/corruption/expiry/cancellation/retry checks.
+- [ ] Qualify current source/artifacts on both observed CI targets, verify exact
+  reports/downloads, reconcile milestones/status/docs and preserve history.

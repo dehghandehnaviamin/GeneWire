@@ -77,3 +77,16 @@ qualified scoped M3–M6 at compiler-pinned 915237e. The [alpha ledger](docs/pro
 records tested source/artifacts, exact counts and limits. Further engineering
 requires next-cycle contracts/oracles for the preserved scope above. Candidate
 preparation does not include a registry/software release or deployment.
+
+## D027 — Approved benchmark-first cycle through M10
+
+| Milestone | Concrete scope | Exit gate |
+| --- | --- | --- |
+| M7 — Competitive evidence and alpha distribution | Four real BAM client baselines, predeclared controlled observations, qualified 0.1.0a1 GitHub/PyPI distribution | Correctness-gated randomized repeated results including losses/failures; exact published/installable bytes and provenance; no unsupported superiority claim |
+| M8 — Bounded batch workflow | Independent recoverable jobs, private preflighted plan, bounded concurrency/cancellation and synthetic reference analysis | Failure isolation, collision rejection, ordered reports, accepted-job reuse and installed workflow checks |
+| M9 — Trusted source manifests | Versioned external source identity, query/digest/length/chunk binding and strict local validation | Invalid/changed inputs fail before effects; trustworthy local producer and positive/negative controls |
+| M10 — Validated partial recovery | Immutable-source opt-in HTTP ranges using native policy/limits, durable verified chunks and existing BAM output gates | Actual interruption/storage/corruption/validator/range/cancellation checks and measured retained-prefix reuse; terminal Linux/macOS CI |
+
+The owner approved autonomous completion through M10. M11/CRAM and M12/beta
+remain future proposals. Missing PyPI account/publisher authentication does not
+mean publication occurred and does not stop independent engineering. See D027.

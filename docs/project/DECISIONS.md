@@ -633,3 +633,57 @@ Decisions record rationale and limits, not implementation claims.
   Final evidence-only publication preserves tested inputs/workflow/assets with
   a docs-only CI skip. Further work requires next-cycle definition; no registry
   release, GitHub software release/tag or deployment occurred.
+
+## D027 — Benchmark-first BAM cycle through M10
+
+- **Authorization:** 2026-11-28, owner instructed completing everything through
+  M10 after the proposed M7–M12 sequence and benchmark-first correction.
+  Routine decisions, checked commits/pushes/CI, qualified GitHub/PyPI alpha
+  publication are authorized. Missing external authentication is a real access
+  dependency, not a repeated permission gate. No M11/CRAM, beta or deployment.
+- **M7:** Controlled comparative BAM experiments precede competitive claims.
+  Four real client paths: GeneWire fetch, HTSlib htsget, indexed remote HTSlib,
+  full HTTP copy then local filter. Same original synthetic sources, record oracle,
+  default BAM compression/one decoder thread and atomic no-overwrite output.
+  Two recorded sizes/queries and two disclosed application-paced loopback
+  profiles; two warmups and ten randomized measured rounds. Whole client-process
+  tree sampled RSS, CPU, elapsed, response-body bytes, requests and logical temp
+  footprint. Preserve all failed/timeout/negative results; no cold-cache/WAN/
+  real-cohort or universal performance claim. Predeclare a 20% median effect plus
+  descriptive paired-bootstrap interval excluding equality before highlighting
+  any observed advantage; no guarantee an advantage will be found.
+- **M7 distribution:** Publish the exact already-qualified 0.1.0a1 files for
+  915237e/46177630775, never rebuild that version under a different identity.
+  Registry namespace and permissions must be observed; PyPI trusted-publisher
+  setup requires an authenticated owner account. Read-only check observed no
+  existing PyPI project (404), no local publishing credentials. Current access
+  does not establish a name reservation. Record original artifact provenance.
+- **M8:** Private bounded batch plan of existing versioned job configurations;
+  independent per-job output/workspace, preflight all configs/path collisions,
+  bounded concurrent jobs and ordered sanitized summary. One failure does not
+  erase successful jobs; rerun recovers accepted jobs without fetching again.
+  Cancellation propagates to all active jobs and stops further admission. Provide
+  an original synthetic reference analysis workflow with explicit completeness
+  gates, not a claim of a real production adopter or merged-region semantics.
+- **M9:** Owner-private versioned source manifest binding service/object/region,
+  source version, exact encoded byte length/digest and per-chunk digests; optional
+  immutable HTTP object URL and strong ETag. Trust comes from the operator's
+  authenticated external provenance, not from self-hashing an untrusted download.
+  Reject malformed/stale/mismatched input before job/network effects. No new
+  genomic format or invented server capability. Publish a local manifest producer
+  for trusted original synthetic/operator-controlled source files.
+- **M10:** Opt-in immutable-object BAM profile reusing native pinned HTTP and
+  existing analysis/publication semantics. Retain only digest-verified synced
+  chunks; revalidate retained bytes and request exact remaining ranges with strong
+  validator. Validate 206/range/total/length/ETag and final full-source digest.
+  Never append a whole 200 response or mix source versions. Unsupported ranges
+  may explicitly restart safely or fail, without pretending to resume. Existing
+  htsget jobs retain their restart-from-zero behavior. Test real process kills,
+  storage faults, corruption, validators, denial/expiry, cancellation and fresh
+  retry; never publish a partial result. Qualification is local POSIX process-
+  crash behavior, not device power-loss or distributed exactly-once proof.
+- **Version/evidence:** Later engineering uses a new candidate version after
+  preserving 0.1.0a1. Pin actual compilers/dependencies, preserve historical raw
+  reports, extend relevant native/Python/installed-package gates and follow Linux/
+  macOS CI to terminal. Benchmark reports identify exact measured code and tools;
+  a later source change cannot inherit an old performance claim automatically.
