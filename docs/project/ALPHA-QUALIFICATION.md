@@ -97,3 +97,18 @@ bind loopback sockets; its permission-enabled rerun passed. The old temporary
 independent-server binary was absent, so the pinned source was rebuilt and the
 comparison rerun. Fresh Linux/macOS qualification of this exact source remains
 pending; earlier CI does not qualify the candidate's new code or artifacts.
+
+## First CI attempt and watchdog correction
+
+[Run 46175406968](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46175406968)
+qualified all gates on Ubuntu for 46b0a03, but macOS failed one Python test when
+the outer demo subprocess exceeded 30 seconds. The test runs six independently
+30-second-bounded commands sequentially; its outer watchdog was shorter than the
+aggregate permitted work. It now allows 210 seconds, including startup margin;
+the product's per-command timeout and all result/cleanup gates are unchanged.
+The package wrapper uses the same aggregate bound. A fresh local 11-case CLI
+suite and isolated package lifecycle passed after this correction. The failed
+run is [preserved separately](evidence/ci-46175406968/summary.json): its Ubuntu
+nine-report bundle and both ZIP/file hashes were checked against the actual
+46b0a03 source. It is not a successful two-runner qualification. Fresh CI for
+the corrected watchdog is still required.

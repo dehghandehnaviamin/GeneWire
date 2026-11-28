@@ -241,8 +241,10 @@ with patch('os.link',side_effect=link):
         self.assertNotIn(b"private-secret-argument",process.stdout+process.stderr)
         with TemporaryDirectory() as directory:
             path=Path(directory)/"demo"
-            process=subprocess.run([sys.executable,"-m","genewire","demo","--directory",str(path)],capture_output=True,timeout=30)
-            self.assertEqual(process.returncode,0,process.stderr)
+            # Six independently bounded 30-second commands run sequentially.
+            # The outer watchdog must permit their aggregate bound plus startup.
+            process=subprocess.run([sys.executable,"-m","genewire","demo","--directory",str(path)],capture_output=True,timeout=210)
+            self.assertEqual(process.returncode,0,process.stdout+process.stderr)
             report=json.loads(process.stdout)["report"]
             self.assertEqual(report["records"],["B","C","D"])
             self.assertEqual(report["new_requests_after_release"],0)

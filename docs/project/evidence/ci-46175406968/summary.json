@@ -1,0 +1,97 @@
+{
+  "artifacts": [
+    {
+      "id": 15275825686,
+      "name": "evaluation-ubuntu-latest",
+      "size_in_bytes": 48158,
+      "url": "https://api.github.com/repos/dehghandehnaviamin/GeneWire/actions/artifacts/15275825686",
+      "archive_download_url": "https://api.github.com/repos/dehghandehnaviamin/GeneWire/actions/artifacts/15275825686/zip",
+      "expired": false,
+      "created_at": "2026-11-28T18:27:29Z",
+      "expires_at": "2026-12-05T18:27:28Z",
+      "updated_at": "2026-11-28T18:27:29Z",
+      "digest": "sha256:3bf39e10de94367a12ef51626895a207e9c3edfa2a14ec81d45c749e1a0d8226",
+      "workflow_run": {
+        "id": 46175406968,
+        "repository_id": 1473636204,
+        "head_repository_id": 1473636204,
+        "head_branch": "main",
+        "head_sha": "46b0a034e409a69d0983f138e207f5fc629cf533"
+      }
+    },
+    {
+      "id": 15275745849,
+      "name": "alpha-candidate-ubuntu-latest",
+      "size_in_bytes": 4023024,
+      "url": "https://api.github.com/repos/dehghandehnaviamin/GeneWire/actions/artifacts/15275745849",
+      "archive_download_url": "https://api.github.com/repos/dehghandehnaviamin/GeneWire/actions/artifacts/15275745849/zip",
+      "expired": false,
+      "created_at": "2026-11-28T18:27:31Z",
+      "expires_at": "2026-12-28T18:27:30Z",
+      "updated_at": "2026-11-28T18:27:31Z",
+      "digest": "sha256:a326ad7a624f864e2f105ec86eecc83f08870d3760b9f66f838b82e381b6e222",
+      "workflow_run": {
+        "id": 46175406968,
+        "repository_id": 1473636204,
+        "head_repository_id": 1473636204,
+        "head_branch": "main",
+        "head_sha": "46b0a034e409a69d0983f138e207f5fc629cf533"
+      }
+    }
+  ],
+  "source_commit": "46b0a034e409a69d0983f138e207f5fc629cf533",
+  "workflow_run_id": 46175406968,
+  "conclusion": "failure",
+  "macos_failure": {
+    "test": "test_invalid_arguments_are_sanitized_and_demo_is_reproducible",
+    "error": "subprocess.TimeoutExpired",
+    "outer_timeout_seconds": 30,
+    "python_tests_run": 106,
+    "errors": 1,
+    "failures": 0,
+    "scope": "Outer watchdog expired; the job never reached the separate job/package/advisory gates. Aggregate six-step watchdog adjusted, per-step operation timeouts unchanged."
+  },
+  "ubuntu": {
+    "conclusion": "success",
+    "rust_tests_passed": 47,
+    "python_tests_passed": 106,
+    "harness_tests_passed": 65,
+    "skips": 0,
+    "raw_reports_byte_identical": true,
+    "report_sha256": {
+      "ubuntu-benchmark.json": "94a3214a93bffbb790f348309bb495fe389f5b2e7d1f45ce4c280f9bb24be66e",
+      "ubuntu-resources.json": "4aae7c6413a2052ede623b6d67481bc18a62cb7e74c58f84b2a95df29ccc608a",
+      "ubuntu-interop.json": "4c2b5f6cc84794101d1c3aecebc5de7d53d56b38c14fd4e4f86258c98af36ebb",
+      "ubuntu-advisories.json": "34dbba234b1d1803d8de2ed1643829e752add8ae8573e2c6279c3a06283ab48d",
+      "ubuntu-licenses.json": "ff3ee52b923da601bb93c55b20a1217918e1d342976bc791a01b00b1d3a0b0ef",
+      "ubuntu-contract-index.json": "96645e3ec5c398f7cf1f8b711d85cff7e7163c214e9e4b0109c75dd9075f71b2",
+      "ubuntu-release.json": "4e9d0caffd57d74860039f57ffda9cc82de884fac3fc78fa5f7861927e7e3945",
+      "ubuntu-recovery.json": "d6ecf90888d8153bb74c3c932e6d3990babb31f86e9fe51076685643b8d779b6",
+      "ubuntu-package.json": "40c8d5e32d29922c5d27d39edf6f87ce0d4a84c56813df658ac456f0ccb892bc"
+    },
+    "artifact_files": [
+      {
+        "name": "genewire-0.1.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+        "sha256": "e7fa19d7609a1434a15419f625b5714bca1d46a43af2335e028fc25c68074f9a",
+        "bytes": 3917848
+      },
+      {
+        "name": "genewire-0.1.0a1.tar.gz",
+        "sha256": "9e873b358351cc9b616209d9fea37a595654d4f88352f22e1f5d2903eff9907f",
+        "bytes": 114897
+      },
+      {
+        "name": "analysis-requirements.txt",
+        "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+        "bytes": 609
+      },
+      {
+        "name": "SHA256SUMS",
+        "sha256": "414b3bf6f3f51642417d94e07dbd48f4e833efd3ea996c419554474c7aa03fce",
+        "bytes": 302
+      }
+    ]
+  },
+  "source_inputs": 51,
+  "archive_hashes_verified": true
+}

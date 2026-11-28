@@ -93,7 +93,7 @@ print(json.dumps({"version":importlib.metadata.version("genewire"),"installed_ou
             raise RuntimeError("locked analysis requirement export failed")
         execute([uv, "pip", "install", "--python", str(python), "--require-hashes", "-r", str(requirements)])
         shutil.copyfile(requirements, artifacts / "analysis-requirements.txt")
-        demo = json.loads(execute([str(command), "demo", "--directory", str(clean / "demo")], timeout=60))
+        demo = json.loads(execute([str(command), "demo", "--directory", str(clean / "demo")], timeout=210))
         if not demo["ok"] or demo["report"]["records"] != ["B", "C", "D"]:
             raise RuntimeError("installed console lifecycle failed")
         observations = dict(installed=installed, console_version_matched=True,

@@ -174,3 +174,9 @@ alpha reports. Isolated artifact installation, current advisory/license checks,
 independent-server comparison and repeated measurements passed the composite gate.
 [Local evidence](evidence/2026-11-28-alpha/summary.json) is preserved. Fresh CI and
 candidate artifact download/hash qualification are the remaining cycle gates.
+
+**D026 first CI attempt:** Ubuntu passed all candidate gates at 46b0a03; macOS
+hit the demo test's 30-second outer watchdog. This is a failed two-runner run,
+[preserved with verified Ubuntu artifacts](evidence/ci-46175406968/summary.json).
+The aggregate watchdog is corrected without changing per-command operation
+bounds; fresh local CLI and package checks passed. Corrected-source CI is pending.
