@@ -711,3 +711,9 @@ Decisions record rationale and limits, not implementation claims.
   [M7 evidence](evidence/ci-46187225194/summary.json) preserves runner variability
   and the lack of a general indexed-HTSlib advantage. Owner-approved scoped PyPI
   pending publisher registration was observed; upload/install is still pending.
+
+- **M7 distribution observed:** Public GitHub/PyPI 0.1.0a1 contains the exact
+  qualified 7d82d53 files. Run 46199737027 passed OIDC upload and isolated public
+  installs/lifecycle on both targets; hashes and raw reports are
+  [retained](evidence/pypi-0.1.0a1/summary.json). Scoped M7 is complete.
+  Later M8–M10 source uses 0.2.0a1; published 0.1.0a1 bytes remain immutable.

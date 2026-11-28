@@ -1,0 +1,54 @@
+{
+  "version": "0.1.0a1",
+  "qualified_source_commit": "7d82d534fd8f757999b9a29db6fd561f6665cfe9",
+  "qualification_run": 46187225194,
+  "qualification_summary_sha256": "4c0312ee24e7ff30cae0f94564b2a0b4586cfe95681e7341f4116337b9135d9b",
+  "distributions": [
+    {
+      "name": "genewire-0.1.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+      "sha256": "e4427fa8d8a3f4e1db789206da09ef1bb77f64312310c4774c8a3b88338bcb6b",
+      "bytes": 3915566
+    },
+    {
+      "name": "genewire-0.1.0a1.tar.gz",
+      "sha256": "8d99f88b8943ee3c59093b0d81510dcbb440ad672067c4563a0205149e5e6e67",
+      "bytes": 114957
+    },
+    {
+      "name": "genewire-0.1.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+      "sha256": "f22ae41c02ab19599da6415baf61dbe1cd39514b35d892352cff7937a319dcca",
+      "bytes": 2662807
+    }
+  ],
+  "platforms": [
+    {
+      "runner": "ubuntu",
+      "python": "3.14.10",
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+      "rustc": {
+        "binary": "rustc",
+        "commit-hash": "254b59607d4417e9dffbc307138ae5c86280fe4c",
+        "commit-date": "2026-01-19",
+        "host": "x86_64-unknown-linux-gnu",
+        "release": "1.93.0",
+        "LLVM version": "21.1.8"
+      }
+    },
+    {
+      "runner": "macos",
+      "python": "3.14.10",
+      "platform": "macOS-26.7.2-arm64-arm-64bit-Mach-O",
+      "rustc": {
+        "binary": "rustc",
+        "commit-hash": "254b59607d4417e9dffbc307138ae5c86280fe4c",
+        "commit-date": "2026-01-19",
+        "host": "aarch64-apple-darwin",
+        "release": "1.93.0",
+        "LLVM version": "21.1.8"
+      }
+    }
+  ],
+  "analysis_requirements_sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+  "registry_already_published": false,
+  "method": "unchanged qualified artifact selection; Ubuntu source archive; no build or version rewrite"
+}

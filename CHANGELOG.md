@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0a1 — candidate, 2026-11-28
+## 0.1.0a1 — public experimental alpha, 2026-11-29
 
 - Add fetch/recover/inspect/clean CLI and a generated loopback BAM example.
 - Add bounded private version-1 configuration, environment credential references,
@@ -15,8 +15,9 @@
 - Add repeated correctness-gated workload measurements, current known-advisory
   queries and a source/artifact-bound alpha preparation gate.
 
-This is candidate preparation, not a public registry/software release. The
-[qualification ledger](docs/project/ALPHA-QUALIFICATION.md) owns observed results.
+Published unchanged qualified artifacts through GitHub/PyPI; both independent
+public installations passed. The [M7 ledger](docs/project/M7-QUALIFICATION.md)
+owns exact provenance, comparative evidence and the observed support scope.
 Broader formats, offset/multi-object recovery, production use and physical
 power-loss guarantees are outside this scoped alpha.
 
@@ -26,7 +27,7 @@ The following unreleased entries retain their original snapshot language and
 counts; later ledgers supersede pending status at those revisions.
 
 
-Notable project changes will be recorded here. GeneWire has no software release yet.
+The following statements describe their historical unreleased snapshots.
 
 ## [Unreleased]
 

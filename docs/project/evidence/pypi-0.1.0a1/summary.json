@@ -1,0 +1,57 @@
+{
+  "successful": true,
+  "version": "0.1.0a1",
+  "workflow_run_id": 46199737027,
+  "workflow_source_commit": "de56dfac5b70de981222b39a99bdf712ac5d95f0",
+  "qualification_run": 46187225194,
+  "qualified_source_commit": "7d82d534fd8f757999b9a29db6fd561f6665cfe9",
+  "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46199737027",
+  "release_url": "https://github.com/dehghandehnaviamin/GeneWire/releases/tag/v0.1.0a1",
+  "registry_url": "https://pypi.org/project/genewire/0.1.0a1/",
+  "artifacts": [
+    {
+      "id": 15285372223,
+      "name": "public-install-ubuntu-latest",
+      "archive_sha256": "167be4327834fc14f933caf9edec536a0c65cc7b2eb941d250006019dc89870e"
+    },
+    {
+      "id": 15285327348,
+      "name": "public-install-macos-latest",
+      "archive_sha256": "361da0a3c73ea7afef574e6ca3edea53e41b2fde981d9fa2f7ec9143c278940e"
+    },
+    {
+      "id": 15285201513,
+      "name": "publication-provenance-0.1.0a1",
+      "archive_sha256": "8c476bec52118cb5c954670f18c0a04f22d4e5a9eadf2d8141c1355c8fb8fe1a"
+    }
+  ],
+  "archived_report_sha256": {
+    "ubuntu-public-install.json": "32ddaa9cd0a4d74fed175d2edbdcf8c68bb25dc1f3b4892805ff4fe8388c8ea5",
+    "macos-public-install.json": "dc39f7579e92fc3907d43dea4b13a58e4133baafa7ec95fb6a099d1c1670cae4",
+    "release-provenance.json": "4f3514a7783720ef7cfbaceac55114d80495a1d4703f1f10cb69a141dab321fa",
+    "SHA256SUMS": "47c57f75a65817265026a6efc41252890bb3c10ae17839b15064edccba6da1ba"
+  },
+  "public_distributions": {
+    "genewire-0.1.0a1-cp310-abi3-manylinux_2_38_x86_64.whl": "e4427fa8d8a3f4e1db789206da09ef1bb77f64312310c4774c8a3b88338bcb6b",
+    "genewire-0.1.0a1.tar.gz": "8d99f88b8943ee3c59093b0d81510dcbb440ad672067c4563a0205149e5e6e67",
+    "genewire-0.1.0a1-cp310-abi3-macosx_11_0_arm64.whl": "f22ae41c02ab19599da6415baf61dbe1cd39514b35d892352cff7937a319dcca"
+  },
+  "jobs": [
+    {
+      "id": 141149017094,
+      "name": "publish",
+      "conclusion": "success"
+    },
+    {
+      "id": 141149137403,
+      "name": "verify (ubuntu-latest)",
+      "conclusion": "success"
+    },
+    {
+      "id": 141149137461,
+      "name": "verify (macos-latest)",
+      "conclusion": "success"
+    }
+  ],
+  "scope": "Exact public alpha bytes and isolated CPython 3.14 installs/lifecycle on the two observed targets; no production qualification"
+}

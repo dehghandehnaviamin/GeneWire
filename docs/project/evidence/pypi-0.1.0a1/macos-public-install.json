@@ -1,0 +1,34 @@
+{
+  "successful": true,
+  "version": "0.1.0a1",
+  "qualified_source_commit": "7d82d534fd8f757999b9a29db6fd561f6665cfe9",
+  "qualification_run": 46187225194,
+  "public_files": [
+    {
+      "name": "genewire-0.1.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+      "sha256": "f22ae41c02ab19599da6415baf61dbe1cd39514b35d892352cff7937a319dcca",
+      "bytes": 2662807
+    },
+    {
+      "name": "genewire-0.1.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+      "sha256": "e4427fa8d8a3f4e1db789206da09ef1bb77f64312310c4774c8a3b88338bcb6b",
+      "bytes": 3915566
+    },
+    {
+      "name": "genewire-0.1.0a1.tar.gz",
+      "sha256": "8d99f88b8943ee3c59093b0d81510dcbb440ad672067c4563a0205149e5e6e67",
+      "bytes": 114957
+    }
+  ],
+  "platform": "macOS-26.7.2-arm64-arm-64bit-Mach-O",
+  "python": "3.14.10",
+  "installed_outside_checkout": true,
+  "installed_with_locked_hashes": true,
+  "synthetic_records": [
+    "B",
+    "C",
+    "D"
+  ],
+  "new_requests_after_release": 0,
+  "verifier_sha256": "553851d9c662d349288c5c4dfe8af4b11044c10582e0a6c6c26a937dc88acdf2"
+}

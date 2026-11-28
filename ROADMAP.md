@@ -90,3 +90,7 @@ preparation does not include a registry/software release or deployment.
 The owner approved autonomous completion through M10. M11/CRAM and M12/beta
 remain future proposals. Missing PyPI account/publisher authentication does not
 mean publication occurred and does not stop independent engineering. See D027.
+
+**M7 observed exit:** [Public alpha and comparison qualification](docs/project/M7-QUALIFICATION.md)
+completed with exact artifact hashes and isolated PyPI installations on both
+observed targets. M8–M10 remain open and use a separate candidate version.

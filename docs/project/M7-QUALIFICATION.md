@@ -1,7 +1,7 @@
 # M7 comparative qualification and public alpha
 
 Snapshot: 2026-11-29. D027 publication is authorized. Public upload and independent
-registry installation remain pending; a configured publisher is not publication.
+registry installation are verified below; publisher registration alone was not publication.
 
 Source `7d82d534fd8f757999b9a29db6fd561f6665cfe9` passed
 [workflow 46187225194](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46187225194)
@@ -32,3 +32,18 @@ Publish two original wheels and the Ubuntu source archive as 0.1.0a1, retaining
 checksums, locked analysis requirements and provenance. Do not rebuild or reuse
 that version for M8–M10 changes. Registry truth and post-upload results will be
 recorded after they are observed. No beta, CRAM or production deployment claim.
+
+## Observed public distribution
+
+[Publication run 46199737027](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46199737027)
+completed successfully: OIDC upload and both independent public-install jobs.
+The [GitHub prerelease](https://github.com/dehghandehnaviamin/GeneWire/releases/tag/v0.1.0a1)
+and [PyPI 0.1.0a1](https://pypi.org/project/genewire/0.1.0a1/) expose exactly the
+three qualified distributions. Public download hashes match qualification.
+CPython 3.14 on both observed targets installed from PyPI with locked hashes,
+proved imports outside the checkout, ran the installed synthetic lifecycle with
+B/C/D truth, and made zero requests after source release. The publication source
+is de56dfa; software bytes remain those of qualified 7d82d53. All three ZIP
+hashes and four raw provenance/install files are
+[archived](evidence/pypi-0.1.0a1/summary.json). M7's scoped exit is complete.
+No other interpreter/platform, stable support or general performance lead follows.

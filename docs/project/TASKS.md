@@ -217,9 +217,9 @@ M1's broader contract and preserved next-cycle items need new planning.
 
 ## D027 — Approved execution through M10
 
-- [ ] M7: implement and validate the four-baseline comparative harness, run the
+- [x] M7: implement and validate the four-baseline comparative harness, run the
   predeclared repeated matrix, retain raw observations and publish honest findings.
-- [ ] M7: publish exact qualified 0.1.0a1 GitHub/PyPI artifacts and verify installed
+- [x] M7: publish exact qualified 0.1.0a1 GitHub/PyPI artifacts and verify installed
   public bytes; record any actual authentication dependency without claiming done.
 - [ ] M8: bounded private batch plans, independent-job failure/cancellation/retry,
   complete reference workflow, installed command and fault checks.

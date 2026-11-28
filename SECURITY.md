@@ -2,10 +2,12 @@
 
 ## Current support status
 
-GeneWire is an **experimental scoped BAM alpha candidate**. There are no
-released or supported software versions, security audit results, production
-guarantees, or independently verified security guarantees. No response-time SLA or bug
-bounty is offered. Future release support will be documented before release.
+GeneWire **0.1.0a1 is an experimental scoped BAM alpha**, published on GitHub
+and PyPI. Qualification covers CPython 3.14 on the observed Linux x86_64 and
+macOS arm64 targets; see the [M7 ledger](docs/project/M7-QUALIFICATION.md).
+The latest alpha is the current issue-reporting target; no long-term maintenance,
+response-time SLA, bug bounty, security audit, production guarantee or independent
+security assurance is offered. Unreleased development is a separate version.
 
 The [focused candidate review](docs/project/SECURITY-REVIEW-ALPHA.md) records actual
 source checks, corrected findings and residual limits. It is not an independent

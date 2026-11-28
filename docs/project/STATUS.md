@@ -239,3 +239,10 @@ qualified-wheel comparative observations. Twenty raw reports and all four ZIPs
 are [archived](evidence/ci-46187225194/summary.json). Scoped PyPI publisher
 registration is verified; actual upload/install remains pending. See
 [M7 ledger](M7-QUALIFICATION.md). M8–M10 remain in development/planned.
+
+**D027 M7 public exit verified:** 0.1.0a1 GitHub prerelease and PyPI distribution
+contain unchanged 7d82d53/46187225194 artifacts. Publication run 46199737027
+passed upload and both isolated public-install/lifecycle checks. Public bytes,
+three ZIPs and four raw files are [archived](evidence/pypi-0.1.0a1/summary.json).
+M7 is complete in scope. Current development continues as 0.2.0a1 for M8–M10;
+these later features are not included in the published alpha.
