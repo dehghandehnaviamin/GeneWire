@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import tomllib
 from pathlib import Path
 
 from _evidence import source_hashes
@@ -15,7 +16,6 @@ def require(condition,message):
 def check(directory,artifacts):
     root=Path(__file__).resolve().parents[1]
     names=("recovery","interop","resources","contract-index","package","benchmark","advisories","licenses")
-    if (directory/'competitive.json').exists():names+=('competitive',)
     reports={name:json.loads((directory/(name+".json")).read_text()) for name in names}
     hashes=source_hashes()
     for name,report in reports.items():
@@ -32,12 +32,20 @@ def check(directory,artifacts):
         require(memory["current_payload_bytes"]==0 and memory["peak_payload_bytes"]<=2*1024**2,"payload window mismatch")
         require(memory["rust_output_copy_bytes"]==memory["python_output_copy_bytes"]==67108864,"copy accounting mismatch")
     require(len(reports["resources"]["results"])==2,"missing resource modes")
+    version=tomllib.loads((root/"pyproject.toml").read_text())["project"]["version"]
     package=reports["package"]
-    require(package["successful"] and package["version"]=="0.1.0a1","artifact qualification failed")
+    require(package["successful"] and package["version"]==version,"artifact qualification failed")
     compiler=package.get("rustc",{})
     require(compiler.get("release")=="1.93.0" and compiler.get("commit-hash")=="254b59607d4417e9dffbc307138ae5c86280fe4c","artifact Rust compiler is not the evaluated pinned toolchain")
+    require((directory/'competitive.json').is_file(), 'competitive qualification report missing')
+    names+=('competitive',)
+    reports['competitive']=json.loads((directory/'competitive.json').read_text())
+    require(reports['competitive']['implementation_file_sha256']==hashes, 'evidence source mismatch: competitive')
     require(package["observations"]["installed"]["installed_outside_checkout"] and package["observations"]["analysis_installed_with_locked_hashes"],"isolated install missing")
     require(package["observations"]["demo"]["new_requests_after_release"]==0,"installed released job refetched input")
+    require(package['observations']['batch_demo']['complete_analysis']
+            and package['observations']['batch_demo']['new_requests_on_retry']==0,
+            'installed batch workflow missing/incorrect')
     for artifact in package["artifacts"]:
         name=artifact["name"]
         require(Path(name).name==name,"unsafe artifact filename")
@@ -63,12 +71,12 @@ def check(directory,artifacts):
     require(reports["licenses"]["packages_count"]>0 and all(p["files"] and p["declared_license"] for p in reports["licenses"]["packages"]),"license inventory incomplete")
     review=root/"docs/project/SECURITY-REVIEW-ALPHA.md"
     require("Open blocking findings: 0" in review.read_text(),"focused security review has unresolved gates")
-    return dict(successful=True,version="0.1.0a1",implementation_file_sha256=hashes,
+    return dict(successful=True,version=version,implementation_file_sha256=hashes,
                 input_report_sha256={name+".json":hashlib.sha256((directory/(name+".json")).read_bytes()).hexdigest() for name in names},
                 security_review_sha256=hashlib.sha256(review.read_bytes()).hexdigest(),
-                scope="scoped M3-M6 BAM alpha preparation on this observed runner; no registry publication/deployment or general production support",
+                scope="scoped BAM candidate including M8 batch on this observed runner; no registry publication/deployment or general production support",
                 gates=["source_bound_reports","job_failures_and_correctness","independent_server","resource_copies",
-                       "contract_reference_index","sdist_wheel_isolated_install","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
+                       "contract_reference_index","sdist_wheel_isolated_install","installed_batch_analysis","competitive_matrix","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
                 limits="advisory absence is time-bound and not proof of security; review is not an independent audit; repeated timings are observations, not a cross-platform or language speed ranking")
 
 

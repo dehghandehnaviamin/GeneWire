@@ -215,21 +215,25 @@ def _category(failure):
     return category if category in ERRORS else "InternalFailure"
 
 
+def _client_for(job):
+    secret = None
+    if job.control_token_env is not None:
+        secret = os.environ.get(job.control_token_env)
+        if not secret or len(secret.encode()) > 65536:
+            raise ConfigError("control_token_env")
+    return Client(job.service, job.destinations, control_token=secret,
+                    loopback_http_for_tests=job.loopback_http_for_tests,
+                    timeout_ms=job.timeout_ms, result_bytes=job.max_source_bytes,
+                    additional_ca_pem=job.additional_ca_pem)
+
+
 def execute(operation, job, token):
     if operation in ("fetch", "recover") and util.find_spec("pysam") is None:
         return {"operation": operation, "ok": False, "error": "MissingAnalysisDependency",
                 "hint": "Install the analysis extra from the same GeneWire wheel."}, 3
     if operation == "fetch" and os.path.lexists(job.destination):
         return {"operation": operation, "ok": False, "error": "DestinationExists"}, 1
-    secret = None
-    if job.control_token_env is not None:
-        secret = os.environ.get(job.control_token_env)
-        if not secret or len(secret.encode()) > 65536:
-            raise ConfigError("control_token_env")
-    client = Client(job.service, job.destinations, control_token=secret,
-                    loopback_http_for_tests=job.loopback_http_for_tests,
-                    timeout_ms=job.timeout_ms, result_bytes=job.max_source_bytes,
-                    additional_ca_pem=job.additional_ca_pem)
+    client = _client_for(job)
     report = None
     close_error = None
     try:
@@ -270,18 +274,26 @@ def main(argv=None):
         command.add_argument("--config", required=True, help="Private mode-0600 version-1 JSON job file")
     demo = commands.add_parser("demo", help="Run a generated synthetic example over loopback only")
     demo.add_argument("--directory", required=True, help="New private directory for generated example files")
+    batch_demo = commands.add_parser("batch-demo", help="Run a synthetic independent-job analysis workflow")
+    batch_demo.add_argument("--directory", required=True, help="New private example directory")
+    batch = commands.add_parser("batch", help="Run bounded independent recoverable BAM jobs")
+    batch.add_argument("--plan", required=True, help="Private version-1 JSON batch plan")
     operation = "arguments"
     try:
         args = parser.parse_args(argv)
         operation = args.operation
-        if operation == "demo":
+        if operation in ("demo", "batch-demo"):
             from ._demo import run_demo
-            result, code = run_demo(Path(args.directory))
+            result, code = run_demo(Path(args.directory), batch=operation == "batch-demo")
         else:
-            job = load_job(args.config, operation)
+            if operation == "batch":
+                from .batch import load_plan, run_batch
+                job = load_plan(args.plan)
+            else:
+                job = load_job(args.config, operation)
             token = Cancellation()
             with _signals(token) as signals:
-                result, code = execute(operation, job, token)
+                result, code = run_batch(job, cancellation=token) if operation == "batch" else execute(operation, job, token)
                 if result.get("report", {}).get("error") == "Cancelled":
                     code = 128 + (signals["received"][0] if signals["received"] else signal.SIGINT)
             result["signal_cleanup_complete"] = signals["cleanup_complete"]

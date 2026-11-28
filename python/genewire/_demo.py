@@ -16,7 +16,57 @@ def _write_config(path, value):
         file.write("\n")
 
 
-def run_demo(root):
+def _batch_example(root, config, seen):
+    import pysam
+    from . import recovery as store
+    _write_config(root / 'first.json', dict(config, destination='first.bam', workspace='first.job'))
+    _write_config(root / 'second.json', dict(config, start=0, end=1,
+                                            destination='second.bam', workspace='second.job'))
+    _write_config(root / 'plan.json', dict(version=1, jobs=['first.json', 'second.json'], max_parallel=2))
+    def execute():
+        process = subprocess.run([sys.executable, '-m', 'genewire', 'batch', '--plan',
+                                  str(root / 'plan.json')], capture_output=True, timeout=75)
+        report = json.loads(process.stdout)
+        if process.returncode or not report['ok']:
+            raise RuntimeError('synthetic batch incomplete')
+        return report
+    first = execute()
+    identities = [(root / name).stat().st_ino for name in ('first.bam', 'second.bam')]
+    count = len(seen)
+    retry = execute()
+    if len(seen) != count or identities != [(root / name).stat().st_ino for name in ('first.bam', 'second.bam')]:
+        raise RuntimeError('synthetic batch recovery mismatch')
+    rows = []
+    for name, expected in [('first.bam', ['B', 'C', 'D']), ('second.bam', ['A'])]:
+        with pysam.AlignmentFile(root / name, 'rb') as bam:
+            names = sorted(record.query_name for record in bam)
+        if names != expected:
+            raise RuntimeError('synthetic batch truth mismatch')
+        rows.append(dict(output=name, records=len(names)))
+    # All intended independent results passed truth before aggregate admission.
+    # This example counts independent queries; it does not deduplicate regions.
+    payload = (json.dumps(dict(version=1, complete=True, jobs=rows), sort_keys=True) + '\n').encode()
+    temporary, target = root / 'analysis.partial', root / 'analysis.json'
+    try:
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'wb') as output:
+            if output.write(payload) != len(payload):
+                raise OSError('short write')
+            output.flush()
+            os.fsync(output.fileno())
+        os.link(temporary, target)
+        temporary.unlink()
+        store._sync_dir(root)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+    return {'operation': 'batch-demo', 'ok': True, 'report': {
+        'fixture': 'original synthetic independent queries; loopback only',
+        'jobs': rows, 'complete_analysis': True, 'new_requests_on_retry': 0,
+        'output_identity_preserved': True, 'steps': [first, retry]}}, 0
+
+
+def run_demo(root, *, batch=False):
     try:
         import pysam
     except ImportError:
@@ -66,6 +116,8 @@ def run_demo(root):
                       object_id="synthetic", reference="chrSynthetic", start=99, end=101,
                       destination="result.bam", workspace="job",
                       expected_sha256=hashlib.sha256(data).hexdigest(), loopback_http_for_tests=True)
+        if batch:
+            return _batch_example(root, config, seen)
         _write_config(root / "job.json", config)
         _write_config(root / "fetch.json", dict(config, destination="stream.bam", workspace="stream.job"))
         def command(operation, path="job.json"):

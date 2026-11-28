@@ -1,8 +1,8 @@
 # GeneWire BAM command-line guide
 
-Candidate: **0.1.0a1**, CPython **3.14**, conventional GIL-enabled interpreter.
+Public alpha: **0.1.0a1**; development candidate: **0.2.0a1**. CPython **3.14**, conventional GIL-enabled interpreter.
 The qualification targets are the observed Linux x86_64 and macOS arm64 runners;
-wheel tags do not expand the tested support matrix. There is no registry release.
+wheel tags do not expand the tested support matrix. [Public alpha evidence](project/M7-QUALIFICATION.md) binds the exact PyPI/GitHub bytes. New development features below are absent from 0.1.0a1.
 
 ## Install a qualified candidate bundle
 
@@ -118,3 +118,40 @@ destination, result alias, lock and receipt. Configs, original fixture copies an
 other genomic copies are not erased automatically. Protect and retain them under
 your own policy. Error output omits paths, identifiers, coordinates and secrets;
 fixed `field` labels identify schema errors without echoing their values.
+
+## Independent batches (0.2.0a1 development)
+
+The development command and isolated wheel installation have exercised:
+
+```bash
+genewire batch --plan /path/to/private-plan.json
+genewire batch-demo --directory ./synthetic-batch-example
+```
+
+The private regular single-link mode-0600 plan is bounded to 64 KiB. This schema
+illustrates two existing independent job configurations, relative to the plan:
+
+```json
+{"version":1,"jobs":["first.json","second.json"],"max_parallel":2}
+```
+
+There are 1–64 jobs and 1–4 active jobs (default 2). All configurations and native
+policy/credential admission are checked before workspace/network effects. Outputs,
+workspaces and inputs must not overlap, including resolved parent aliases and
+ancestor paths. Parsed configurations are retained for execution. Each job uses
+its own existing recovery client and budgets; concurrency bounds jobs, not total
+application RSS, disk allocation or aggregate duration.
+
+A failure leaves independent accepted outputs intact. Reports stay in input
+order and identify jobs by index; a rerun validates/reuses accepted outputs
+without fetching them. SIGINT/SIGTERM cancels active work and stops new admission;
+not-started jobs remain explicit. Read each job's acceptance/sync/cleanup fields
+and overall `cleanup_complete`, `started_jobs` and `peak_active_jobs`.
+`BatchIncomplete` is a failed batch, even when some jobs succeeded.
+
+`batch-demo` creates only original synthetic loopback data. It runs two
+independent queries, verifies all B/C/D and A outputs, reruns without requests,
+and only then atomically admits private `analysis.json` with per-query record
+counts. A partial batch cannot produce a complete analysis. Counts do not merge
+regions or deduplicate records. The temporary service stops on return; generated
+files remain. This demonstrates integration, not an actual production adopter.

@@ -11,7 +11,7 @@
 <p align="center"><strong>Genomics · Networking · Systems Engineering</strong></p>
 
 <p align="center">
-  <a href="docs/project/STATUS.md">Experimental · Alpha candidate 0.1.0a1</a>
+  <a href="docs/project/STATUS.md">Experimental · Public alpha 0.1.0a1</a>
   &nbsp;|&nbsp; <a href="LICENSE">Apache-2.0</a>
   &nbsp;|&nbsp; <a href="CONTRIBUTING.md">Contributions welcome</a>
 </p>
@@ -29,7 +29,7 @@
 > cycle's M3 operational contract. Candidate 0.1.0a1 adds a complete command-line
 > workflow and source-derived installation checks; qualification and actual
 > runner/artifact results are recorded in the [alpha ledger](docs/project/ALPHA-QUALIFICATION.md).
-> Published artifact status and exact source/support scope are recorded in that ledger.
+> [Public artifact status](docs/project/M7-QUALIFICATION.md) and exact source/support scope are recorded separately.
 > No general conformance result or speedup claim is made.
 > The tagline states the project's goal, not an achieved guarantee.
 
@@ -69,6 +69,13 @@ The example requires a new directory and creates only original synthetic BAM,
 private configuration and loopback traffic. Real jobs use an explicit private
 JSON configuration and operator-approved service/IP pins. Recovery requires an
 externally trusted digest; the tool does not invent source authenticity.
+
+Development candidate 0.2.0a1 adds bounded independent `batch` jobs and a
+`batch-demo` complete-analysis example; see the [CLI guide](docs/cli.md#independent-batches-020a1-development). These are absent from public 0.1.0a1.
+
+The [controlled BAM comparison](docs/benchmarks/bam-alpha.md) retains complete
+results, including higher GeneWire process-tree RSS and no general latency lead
+over indexed HTSlib.
 
 ## The problem
 

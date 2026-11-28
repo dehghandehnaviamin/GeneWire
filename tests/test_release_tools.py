@@ -7,6 +7,7 @@ from unittest.mock import patch
 from tempfile import TemporaryDirectory
 import subprocess
 import shutil
+import tomllib
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import check_advisories
@@ -30,6 +31,10 @@ class AdvisoryTests(unittest.TestCase):
             for source in original.glob("*.json"):
                 shutil.copyfile(source,root/source.name)
             package=json.loads((root/"package.json").read_text())
+            # Adapt only the version gate to the current development candidate;
+            # historical report files remain immutable and compiler drift is
+            # still the first failing condition in this negative control.
+            package['version']=tomllib.loads((Path(check_release.__file__).resolve().parents[1]/'pyproject.toml').read_text())['project']['version']
             hashes=package["implementation_file_sha256"]
             for compiler in ({},{"release":"0.0.0","commit-hash":"0"*40}):
                 package["rustc"]=compiler

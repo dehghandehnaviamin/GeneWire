@@ -25,6 +25,7 @@ class EvidenceResult(unittest.TextTestResult):
             "storage": getattr(test, "storage_observations", []),
             "semantics": getattr(test, "semantic_observations", []),
             "cli": getattr(test, "cli_observations", []),
+            "batch": getattr(test, "batch_observations", []),
         })
 
 
@@ -36,7 +37,7 @@ def main():
     sys.path.insert(0, str(root / "tests"))
     suite = unittest.TestSuite(
         unittest.defaultTestLoader.discover(str(root / "tests"), pattern=pattern)
-        for pattern in ("test_recovery.py", "test_cancellation.py", "test_jobs.py", "test_storage.py", "test_bam_semantics.py", "test_cli.py")
+        for pattern in ("test_recovery.py", "test_cancellation.py", "test_jobs.py", "test_storage.py", "test_bam_semantics.py", "test_cli.py", "test_batch.py")
     )
     result = unittest.TextTestRunner(verbosity=2, resultclass=EvidenceResult).run(suite)
     report = {

@@ -246,3 +246,9 @@ passed upload and both isolated public-install/lifecycle checks. Public bytes,
 three ZIPs and four raw files are [archived](evidence/pypi-0.1.0a1/summary.json).
 M7 is complete in scope. Current development continues as 0.2.0a1 for M8–M10;
 these later features are not included in the published alpha.
+
+**D027 M8 local gate:** Candidate 0.2.0a1 adds preflighted bounded independent
+batches and a complete synthetic analysis example. Fresh 122 Python/native,
+47 Rust and repeated 74-case job checks passed without skips; final source-bound
+package/install and license checks passed. [Local evidence](evidence/2026-11-29-m8/summary.json)
+binds 60 inputs. Fresh Linux/macOS/composite qualification remains pending.

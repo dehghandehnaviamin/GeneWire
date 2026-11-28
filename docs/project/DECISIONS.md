@@ -717,3 +717,11 @@ Decisions record rationale and limits, not implementation claims.
   installs/lifecycle on both targets; hashes and raw reports are
   [retained](evidence/pypi-0.1.0a1/summary.json). Scoped M7 is complete.
   Later M8–M10 source uses 0.2.0a1; published 0.1.0a1 bytes remain immutable.
+
+- **M8 local implementation:** Candidate 0.2.0a1 implements RFC 0004 with whole-
+  plan preflight, 1–4 active independent clients, cancellation admission, ordered
+  per-job results and complete synthetic analysis. Local 47 Rust/122 Python
+  checks and repeated 74-case harness passed, eight batch observations, no skips;
+  exact isolated package and license gates passed. [Evidence](evidence/2026-11-29-m8/summary.json)
+  binds 60 inputs. Mandatory comparative and installed-batch composite gates
+  cannot be omitted. Final Linux/macOS qualification remains pending.
