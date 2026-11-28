@@ -172,7 +172,7 @@ with the scoped M3–M6 cycle; [historical review](CONTRACT-REVIEW.md) and
 - [x] Implement source-derived wheel, metadata/license/content checks and isolated
   installation outside the checkout, including the installed console lifecycle.
 - [x] Retain target Rust license texts and hash-locked optional Python requirements.
-- [ ] Qualify compiler-pinned final artifacts on both CI runners and verify downloaded bytes.
+- [x] Qualify compiler-pinned final artifacts on both CI runners and verify downloaded bytes.
 
 ## M6 — Scoped alpha preparation
 
@@ -181,7 +181,7 @@ with the scoped M3–M6 cycle; [historical review](CONTRACT-REVIEW.md) and
 - [x] Implement repeated synthetic byte/BAM measurements with independent truth,
   retained raw timings/variability and no speedup claim.
 - [x] Prepare CLI/install guide, support matrix, changelog and release checklist.
-- [ ] Pass the composite source/report/artifact/compiler gate on final source and CI.
+- [x] Pass the composite source/report/artifact/compiler gate on final source and CI.
 - [x] Archive exact raw reports and artifact hashes; commit/push evidence updates.
 
 [Qualification ledger](ALPHA-QUALIFICATION.md) owns actual executed counts and
@@ -207,3 +207,10 @@ narrow gates are closed. M1 remains provisional/open beyond the implemented
 subset. Remaining unchecked production/expanded-contract/controlled-comparison
 items above require next-cycle scope, not further implementation under D026.
 The unverified cosmetic social preview remains separate from engineering gates.
+
+**Final compiler-pinned gate:** 915237e passed run 46177630775 on both targets:
+47 Rust and 107 Python/native tests each, repeated 65-case subset, no skips.
+Package compiler metadata and actual embedded std revision match Rust 1.93.0;
+18 raw reports/four ZIPs/eight candidate files were verified. GitHub M3–M6 are
+closed with the current evidence link. Defined D026 engineering is complete;
+M1's broader contract and preserved next-cycle items need new planning.

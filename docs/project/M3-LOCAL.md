@@ -260,3 +260,8 @@ passed at 6fd32a7 on both observed runners. See the
 [qualification ledger](ALPHA-QUALIFICATION.md) and
 [exact final reports](evidence/ci-46176221926/summary.json). Older full-M3-open
 statements above describe earlier snapshots and the broader original scope.
+
+The final compiler-pinned D026 qualification is 915237e / run 46177630775,
+with 47 Rust and 107 Python/native tests per target and all artifact/compiler
+checks passed. [Final summary](evidence/ci-46177630775/summary.json) preserves the
+exact source/reports/artifacts. The operational-contract scope is unchanged.

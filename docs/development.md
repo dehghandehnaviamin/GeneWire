@@ -354,3 +354,10 @@ derived wheel/installed CLI and all alpha gates passed on both targets. The
 artifact bytes, platform versions and counts; the [alpha ledger](project/ALPHA-QUALIFICATION.md)
 retains the failed first watchdog attempt and local advisory-query provenance.
 Final evidence-only updates preserve that tested implementation/workflow/assets.
+
+The final compiler-pinned qualification is 915237e / run 46177630775: 47 Rust,
+107 Python/native and repeated 65-case subset checks per runner, no skips. Rust
+1.93.0 now applies job-wide; package reports record actual compiler metadata and
+the composite rejects drift. Downloaded native std revisions independently match.
+[Final evidence](project/evidence/ci-46177630775/summary.json) owns exact current
+bytes/counts; previous run references above retain their historical scope.

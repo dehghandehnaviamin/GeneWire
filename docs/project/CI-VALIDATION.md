@@ -319,3 +319,19 @@ The actual installed-artifact results above remain valid for those bytes. Final
 reproducible-build qualification now additionally pins Rust job-wide and records/
 checks the compiler identity; a fresh run must pass that stronger gate. See the
 [artifact compiler refinement](ALPHA-QUALIFICATION.md#artifact-compiler-refinement).
+
+## Final D026 compiler-pinned qualification
+
+915237e passed [run 46177630775](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46177630775)
+on both observed targets. Each passed 47 Rust and 107 Python/native tests without
+skips, plus the repeated 65-case job subset and all nine candidate gates. Actual
+package compiler metadata and embedded native std revision both match Rust 1.93.0.
+[Permanent summary](evidence/ci-46177630775/summary.json) binds 18 unchanged raw
+reports/51 inputs, four verified ZIP digests and eight verified candidate files.
+The source/report/artifact/compiler composite was revalidated after download.
+No warnings/failures remain; macOS retains only its capacity notice. Earlier
+watchdog/default-compiler runs remain separate true historical observations.
+Scoped M3–M6 preparation is complete. Final documentation/evidence publication
+preserves tested source/build/workflow/assets, and successful CI is attributed
+to 915237e. The [ledger](ALPHA-QUALIFICATION.md#final-compiler-pinned-qualification)
+records artifact access, support scope and the explicit next planning boundary.

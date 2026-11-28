@@ -39,3 +39,8 @@ scope. Do not rebuild and publish different bytes under an already qualified
 artifact identity. Checksums detect byte changes; they are not independent
 publisher authentication. No credential or private genomic fixture belongs in
 source, reports, logs or downloadable bundles.
+
+Preparation is complete for compiler-pinned 915237e under
+[run 46177630775](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46177630775).
+[Exact final evidence](evidence/ci-46177630775/summary.json) records all gates and
+verified bytes. The separate later-publication boundary above remains unchanged.

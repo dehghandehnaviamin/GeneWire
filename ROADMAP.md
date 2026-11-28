@@ -72,8 +72,8 @@ oracle. No new binary protocol is justified by this alpha cycle.
 
 ## D026 observed cycle completion
 
-[Run 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926)
-qualified scoped M3–M6 at 6fd32a7. The [alpha ledger](docs/project/ALPHA-QUALIFICATION.md)
+[Run 46177630775](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46177630775)
+qualified scoped M3–M6 at compiler-pinned 915237e. The [alpha ledger](docs/project/ALPHA-QUALIFICATION.md)
 records tested source/artifacts, exact counts and limits. Further engineering
 requires next-cycle contracts/oracles for the preserved scope above. Candidate
 preparation does not include a registry/software release or deployment.

@@ -621,3 +621,15 @@ Decisions record rationale and limits, not implementation claims.
   pinning 1.93.0 job-wide, recording actual rustc metadata and rejecting compiler
   drift in the composite gate. Requalify M5/M6 rather than imply prior compiler
   metadata was recorded. A real historical-bundle negative control covers drift.
+
+- **Final compiler-pinned completion:** 915237e passed run 46177630775 on both
+  targets: each 47 Rust, 107 Python/native and repeated 65-case subset checks,
+  no skips. All nine gates passed. Package rustc metadata and embedded std source
+  revision independently match 1.93.0. Eighteen raw reports, four ZIP digests and
+  eight files were verified and [archived](evidence/ci-46177630775/summary.json).
+  Fresh OSV queries reported no result for 174 versions; license inventories have
+  129 packages. M3–M6 are closed in their approved scope. The local isolated
+  package and six guard tests passed; all earlier evidence remains historical.
+  Final evidence-only publication preserves tested inputs/workflow/assets with
+  a docs-only CI skip. Further work requires next-cycle definition; no registry
+  release, GitHub software release/tag or deployment occurred.

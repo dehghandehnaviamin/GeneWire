@@ -113,7 +113,7 @@ nine-report bundle and both ZIP/file hashes were checked against the actual
 46b0a03 source. It is not a successful two-runner qualification. Fresh CI for
 the corrected watchdog is still required.
 
-## Final observed Linux/macOS qualification
+## First successful two-runner qualification (historical)
 
 6fd32a7cc91c8fab62e8fa04eff0c4e6dda2fee5 passed
 [run 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926).
@@ -176,3 +176,43 @@ A negative control uses a real historical synthetic evidence bundle with missing
 or changed compiler metadata; it fails before artifact access. Earlier reports
 remain byte-identical historical evidence, not proof of the stronger gate. Fresh
 local package/guard checks and a new two-runner qualification are required.
+
+## Final compiler-pinned qualification
+
+915237ea8f8ef2f3be9c9931964bb6caaadff8f1 passed
+[run 46177630775](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46177630775)
+on both observed targets. Each passed 47 Rust and 107 Python/native tests without
+skips, plus the repeated 65-case job subset. The additional test is the compiler-
+drift negative control; the subset count is unchanged. All nine candidate gates
+passed, including actual Rust 1.93.0 compiler release/commit metadata. Downloaded
+native binaries independently contain only the corresponding standard-library
+source revision `254b59607d4417e9dffbc307138ae5c86280fe4c`.
+
+[Permanent final summary](evidence/ci-46177630775/summary.json) binds all 18 raw
+JSON reports byte-for-byte, 51 implementation inputs, actual workflow/assets,
+four GitHub/downloaded ZIP digests and every hash of the eight candidate files.
+Composite gates/checksum manifests were revalidated against downloaded files.
+No warning/failure annotations remain; only macOS's capacity notice remains.
+CPython 3.14.10, pysam 0.24.1/HTSlib 1.24 and the observed platform scope are
+unchanged. Both fresh OSV queries completed with no result for 174 public
+versions at their original UTC times; each license inventory has 129 packages.
+The repeated byte/BAM measurements passed all correctness gates on each runner.
+
+A [fresh local isolated package report](evidence/2026-11-28-alpha-pinned-package.json)
+also matches these 51 inputs and actual Rust 1.93.0; six release/advisory guard
+tests passed locally. Earlier local/CI bundles and the HTTP-403 observation retain
+their original provenance; no old report was retagged with current hashes/time.
+The final full-source 107-test results belong to this fresh CI.
+
+Verified local copies of the final CI bundles are under ignored
+`dist/qualified-ci-46177630775/{ubuntu,macos}`; the run's two `alpha-candidate-*`
+artifacts retain them for 30 days. Each includes its wheel/source/locked analysis
+requirements/SHA256SUMS. Exact hashes and actual Rust compiler identities are in
+the summary. Wheel tags do not expand the tested CPython/platform scope.
+
+Scoped M3–M6 preparation is complete and the corresponding GitHub milestones are
+closed. Further engineering requires accepted next-cycle contracts/oracles;
+M1's broader profile remains provisional/open. No registry upload, GitHub
+software release/tag or deployment occurred. The final evidence-only commit
+preserves all tested implementation/build/README/review/contract/license inputs,
+workflow and assets; CI success belongs to the actual tested 915237e revision.
