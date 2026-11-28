@@ -1,0 +1,1108 @@
+{
+  "successful": true,
+  "checked_at_utc": "2026-11-28T18:36:39.726136+00:00",
+  "service": "https://api.osv.dev/v1/querybatch",
+  "packages_queried": 174,
+  "findings": [],
+  "observations": [
+    {
+      "ecosystem": "crates.io",
+      "name": "atomic-waker",
+      "version": "1.1.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "aws-lc-rs",
+      "version": "1.19.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "aws-lc-sys",
+      "version": "0.47.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "base64",
+      "version": "0.22.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "base64",
+      "version": "0.23.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "bitflags",
+      "version": "2.13.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "bumpalo",
+      "version": "3.20.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "bytes",
+      "version": "1.12.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "cc",
+      "version": "1.11.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "cfg_aliases",
+      "version": "0.2.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "chacha20",
+      "version": "0.10.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "cmake",
+      "version": "0.1.58",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "combine",
+      "version": "4.6.9",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "core-foundation",
+      "version": "0.10.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "core-foundation-sys",
+      "version": "0.8.7",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "cpufeatures",
+      "version": "0.3.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "displaydoc",
+      "version": "0.2.7",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "dunce",
+      "version": "1.0.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "find-msvc-tools",
+      "version": "0.1.15",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "form_urlencoded",
+      "version": "1.2.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "fs_extra",
+      "version": "1.3.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-channel",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-core",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-io",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-macro",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-sink",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-task",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "futures-util",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "getrandom",
+      "version": "0.2.17",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "getrandom",
+      "version": "0.4.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "heck",
+      "version": "0.5.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "http",
+      "version": "1.5.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "http-body",
+      "version": "1.1.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "http-body-util",
+      "version": "0.1.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "httparse",
+      "version": "1.10.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "httpdate",
+      "version": "1.0.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "hyper",
+      "version": "1.13.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "hyper-rustls",
+      "version": "0.27.10",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "hyper-util",
+      "version": "0.1.21",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "idna",
+      "version": "1.1.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "idna_adapter",
+      "version": "1.2.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "ipnet",
+      "version": "2.12.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "itoa",
+      "version": "1.0.19",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "jni",
+      "version": "0.22.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "jni-macros",
+      "version": "0.22.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "jni-sys",
+      "version": "0.4.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "jni-sys-macros",
+      "version": "0.4.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "jobserver",
+      "version": "0.1.35",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "js-sys",
+      "version": "0.3.107",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "libc",
+      "version": "0.2.191",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "litemap",
+      "version": "0.8.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "log",
+      "version": "0.4.35",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "lru-slab",
+      "version": "0.1.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "memchr",
+      "version": "2.8.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "mio",
+      "version": "1.2.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "once_cell",
+      "version": "1.21.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "openssl-probe",
+      "version": "0.2.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "percent-encoding",
+      "version": "2.3.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pin-project-lite",
+      "version": "0.2.18",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pkg-config",
+      "version": "0.3.34",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "portable-atomic",
+      "version": "1.15.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pyo3",
+      "version": "0.30.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pyo3-build-config",
+      "version": "0.30.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pyo3-ffi",
+      "version": "0.30.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pyo3-macros",
+      "version": "0.30.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "pyo3-macros-backend",
+      "version": "0.30.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "quinn",
+      "version": "0.11.12",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "quinn-proto",
+      "version": "0.11.19",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "quinn-udp",
+      "version": "0.5.16",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "quote",
+      "version": "1.0.47",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "r-efi",
+      "version": "6.0.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rand",
+      "version": "0.10.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rand_core",
+      "version": "0.10.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rand_pcg",
+      "version": "0.10.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "reqwest",
+      "version": "0.13.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "ring",
+      "version": "0.17.14",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustc-hash",
+      "version": "2.1.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustc_version",
+      "version": "0.4.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustls",
+      "version": "0.23.46",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustls-native-certs",
+      "version": "0.8.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustls-pki-types",
+      "version": "1.16.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustls-platform-verifier",
+      "version": "0.7.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustls-platform-verifier-android",
+      "version": "0.2.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustls-webpki",
+      "version": "0.103.17",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "rustversion",
+      "version": "1.0.23",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "same-file",
+      "version": "1.0.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "schannel",
+      "version": "0.1.30",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "security-framework",
+      "version": "3.7.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "security-framework-sys",
+      "version": "2.17.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "semver",
+      "version": "1.0.28",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "serde",
+      "version": "1.0.229",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "serde_core",
+      "version": "1.0.229",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "serde_derive",
+      "version": "1.0.229",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "serde_json",
+      "version": "1.0.154",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "shlex",
+      "version": "2.0.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "simd_cesu8",
+      "version": "1.2.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "simdutf8",
+      "version": "0.1.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "slab",
+      "version": "0.4.12",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "smallvec",
+      "version": "1.16.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "socket2",
+      "version": "0.6.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "subtle",
+      "version": "2.6.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "syn",
+      "version": "2.0.119",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "syn",
+      "version": "3.0.10",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "sync_wrapper",
+      "version": "1.0.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "synstructure",
+      "version": "0.14.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "target-lexicon",
+      "version": "0.13.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "thiserror",
+      "version": "2.0.21",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tinystr",
+      "version": "0.8.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tinyvec",
+      "version": "1.13.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tokio",
+      "version": "1.54.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tokio-macros",
+      "version": "2.7.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tokio-rustls",
+      "version": "0.26.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tokio-util",
+      "version": "0.7.20",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tower",
+      "version": "0.5.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tower-http",
+      "version": "0.6.11",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tower-layer",
+      "version": "0.3.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tower-service",
+      "version": "0.3.3",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tracing",
+      "version": "0.1.44",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "tracing-core",
+      "version": "0.1.36",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "try-lock",
+      "version": "0.2.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "untrusted",
+      "version": "0.9.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "url",
+      "version": "2.5.9",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "utf8_iter",
+      "version": "1.1.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "utf_types",
+      "version": "1.0.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "walkdir",
+      "version": "2.5.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "want",
+      "version": "0.3.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasi",
+      "version": "0.11.1+wasi-snapshot-preview1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasm-bindgen",
+      "version": "0.2.130",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasm-bindgen-futures",
+      "version": "0.4.80",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasm-bindgen-macro",
+      "version": "0.2.130",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasm-bindgen-macro-support",
+      "version": "0.2.130",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasm-bindgen-shared",
+      "version": "0.2.130",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "wasm-streams",
+      "version": "0.5.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "web-sys",
+      "version": "0.3.107",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "web-time",
+      "version": "1.1.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "webpki-root-certs",
+      "version": "1.0.12",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "winapi-util",
+      "version": "0.1.11",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows-link",
+      "version": "0.2.1",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows-sys",
+      "version": "0.52.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows-targets",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_aarch64_gnullvm",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_aarch64_msvc",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_i686_gnu",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_i686_gnullvm",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_i686_msvc",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_x86_64_gnu",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_x86_64_gnullvm",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "windows_x86_64_msvc",
+      "version": "0.52.6",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "writeable",
+      "version": "0.6.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "yoke",
+      "version": "0.8.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "yoke-derive",
+      "version": "0.8.4",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zerofrom-derive",
+      "version": "0.1.8",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zeroize",
+      "version": "1.9.2",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zerovec",
+      "version": "0.11.9",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zerovec-derive",
+      "version": "0.11.7",
+      "advisories": []
+    },
+    {
+      "ecosystem": "crates.io",
+      "name": "zmij",
+      "version": "1.0.23",
+      "advisories": []
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "maturin",
+      "version": "1.16.0",
+      "advisories": []
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pysam",
+      "version": "0.24.1",
+      "advisories": []
+    }
+  ],
+  "implementation_file_sha256": {
+    "Cargo.lock": "42318279ff06b0a53f3982c79991b3b8dfeb1cbd3ba815d18c47a2e2ad7fa688",
+    "Cargo.toml": "e047510f94157ec6d4647c7ad8faa41ba3b2c709067db6e385e2ff8ca8370670",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+    "README.md": "3b0ef54509628514d938d70d31870348fb005e2760b41540dbaaf457bb6782f4",
+    "THIRD-PARTY-NOTICES.txt": "bf7071aed9d5df8c21c42cbbadf825a22142ec13edd8acd964843821b9fc5613",
+    "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+    "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+    "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+    "crates/genewire-core/src/model.rs": "11410892db931f6dfb58f3e9ab6459819b73d108a3f779e8ac5fc0d93572880b",
+    "crates/genewire-core/src/network.rs": "bafeb1ab2635a0a18483dcb58af2379f606077b4a0df58cb2f41e046cc470d85",
+    "crates/genewire-core/src/stream.rs": "065632185a8357b99144b74ff3597d005e829dfd964f6e240a3313265148b157",
+    "crates/genewire-core/src/ticket.rs": "bab65f2b5fd1035ca95f5115c7f2fa0cb5e412f46da56a3af77efb57ef72690f",
+    "crates/genewire-core/tests/streaming.rs": "dcae04c77d5053fe907007e7bf23ee9421d7d9c143a173795891b04f1bc8503a",
+    "crates/genewire-python/Cargo.toml": "ff4d51ec9cbb2ed3d7f66e53c0b43a96b559dc914dedce8783f768f41d410683",
+    "crates/genewire-python/src/lib.rs": "51575b3a61f0b207b0a90a2a6a9c45642952a06ebbfb11fb9fe70d9ae0b8805a",
+    "docs/project/SECURITY-REVIEW-ALPHA.md": "a80e5355e4d1a1a1b6d8f7367c518031bb9502158b598670ed03f8d4033ec7c9",
+    "docs/spec/bam-operational-contract.md": "21b2d75548b2b81349bfd9d18bf2da7fc7c5373f7dd55008e8a5501e437f1651",
+    "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+    "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+    "pyproject.toml": "85062b1405e763f5aa992a623cb8310a5a54fc2a2ce10f25c54159f2185fbbe5",
+    "python/genewire/__init__.py": "be46f9c14b2dd2c23035eb2881a0ea882741e7d588af55a23e6754a5ff848cd1",
+    "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+    "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+    "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+    "python/genewire/_demo.py": "8823829d7d98704909861a3e485872df5b0bcce7e692849fed09301ea0dc3830",
+    "python/genewire/analysis.py": "429e349e2260466a072046fd9179cee59f15f3abba5d45717fc43eb11b64ddee",
+    "python/genewire/cli.py": "f47130eb57fe5aa686a14a98d05857e6f9f94ca32b679dfefccd38e44c979433",
+    "python/genewire/jobs.py": "95da7246d8503acc42816566ad0ba6c7ee7c5d9221faf81a15f14a064f8b12af",
+    "python/genewire/recovery.py": "7a5deec0944bfa3fd675456cd5cff36710b4c9f76104061678d2acc8597ab66b",
+    "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+    "tests/test_analysis.py": "cdb1910aed3574036c1de76f6bbfbf458c63bf96bc2a3b66bf91515193fb06a3",
+    "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+    "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+    "tests/test_cli.py": "e2062bd02f0d0d6884836d09890022327cff58fed3e0bc34777a39a437712699",
+    "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+    "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+    "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+    "tests/test_release_tools.py": "1d8343159ef4e5b0bd060d3dbdeb03951303b5cd9c635bb06abcfa1d918fa8d6",
+    "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+    "tools/_evidence.py": "e0df5b08c039a8c808352c05b256f514721c6acbdd24f43835f677f0192e7cd3",
+    "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+    "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+    "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+    "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+    "tools/check_package.py": "5f54e753f0cd19e4030c321dd77d2a9f2c8ce1e844882ddf15fad143851290f3",
+    "tools/check_recovery.py": "64e3f5738cbde78e8c0a8be3de0e71117b74ae9a0e71d80c8cc48ded20a5e0a4",
+    "tools/check_release.py": "4867f3b0d583cbc99bd8db92accf9db4cf00fff100e642318b467bc670599aca",
+    "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+    "tools/generate_notices.py": "5fce5bfea179ccb3cd8c481db75aa3af8967f59d5a426b02a89589b5969991b9",
+    "uv.lock": "21da64ba014015e27c56c10dd7e0df048010af054e8519b13cee9ccbdc3c06ee"
+  },
+  "method": "exact Cargo.lock registry and uv.lock PyPI versions; all resolved targets; paginated OSV queries",
+  "limits": "known published advisories at query time only; excludes local unpublished packages, unknown defects and independent auditing of bundled C/system libraries"
+}

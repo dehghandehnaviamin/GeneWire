@@ -67,7 +67,8 @@ for the historical issue state and D022 for the current review policy.
   for the implemented subset; [review and explicit limits](CONTRACT-REVIEW.md).
 - [ ] Specify expanded query semantics and independent expected outputs before
   qualifying broader behavior with executable tests and baselines.
-- [ ] Qualify real baseline implementations and actual dependency/build versions.
+- [x] Qualify pinned independent baselines and actual dependency/build versions
+  on the observed targets; broader platforms remain next-cycle scope.
 - [x] Owner authorizes integration and publication of the prepared M1 history on main.
 - [x] Owner instructs local continuation and delegates product/business decisions.
 
@@ -163,7 +164,7 @@ with the scoped M3–M6 cycle; [historical review](CONTRACT-REVIEW.md) and
 - [x] Exercise actual SIGINT/SIGTERM during native waits and publication, with
   restored handlers/FDs and accepted output preserved.
 - [x] Provide a generated synthetic loopback lifecycle using fresh subprocesses.
-- [ ] Freeze source and qualify full Rust/Python and repeated job checks on CI.
+- [x] Freeze source and qualify full Rust/Python and repeated job checks on CI.
 
 ## M5 — Installable alpha candidate artifacts
 
@@ -171,7 +172,7 @@ with the scoped M3–M6 cycle; [historical review](CONTRACT-REVIEW.md) and
 - [x] Implement source-derived wheel, metadata/license/content checks and isolated
   installation outside the checkout, including the installed console lifecycle.
 - [x] Retain target Rust license texts and hash-locked optional Python requirements.
-- [ ] Qualify final artifacts on both CI runners and verify downloaded bytes.
+- [ ] Qualify compiler-pinned final artifacts on both CI runners and verify downloaded bytes.
 
 ## M6 — Scoped alpha preparation
 
@@ -180,8 +181,8 @@ with the scoped M3–M6 cycle; [historical review](CONTRACT-REVIEW.md) and
 - [x] Implement repeated synthetic byte/BAM measurements with independent truth,
   retained raw timings/variability and no speedup claim.
 - [x] Prepare CLI/install guide, support matrix, changelog and release checklist.
-- [ ] Pass the composite source/report/artifact gate on final local source and CI.
-- [ ] Archive exact raw reports and artifact hashes; commit/push evidence updates.
+- [ ] Pass the composite source/report/artifact/compiler gate on final source and CI.
+- [x] Archive exact raw reports and artifact hashes; commit/push evidence updates.
 
 [Qualification ledger](ALPHA-QUALIFICATION.md) owns actual executed counts and
 candidate identities. Registry publication, GitHub releases/tags and deployment
@@ -193,3 +194,16 @@ requires new contracts/oracles before implementation.
 - [ ] If the owner chooses, take the stable version for external scientific
   review using the [optional handoff](UNIVERSITY-REVIEW.md). This is not a
   development, milestone or release prerequisite; do not repeat it in routine reports.
+
+## D026 completion and next planning boundary
+
+[Run 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926)
+qualifies scoped M3–M6 at 6fd32a7. Each runner passed 47 Rust, 106 Python/native
+and the repeated 65-case subset harness without skips. Eighteen raw reports,
+four ZIP digests and eight candidate files were source/hash checked and archived.
+The first failed macOS watchdog attempt remains separate historical evidence.
+GitHub M3–M6 now use the approved scoped names and are closed; M0/M2 published
+narrow gates are closed. M1 remains provisional/open beyond the implemented
+subset. Remaining unchecked production/expanded-contract/controlled-comparison
+items above require next-cycle scope, not further implementation under D026.
+The unverified cosmetic social preview remains separate from engineering gates.

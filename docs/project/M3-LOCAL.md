@@ -248,3 +248,15 @@ move its destination. Use explicit cleanup to release owned input after success;
 retain the receipt, lock inode and result alias for future reconciliation. Cleanup
 does not securely erase payloads or remove all genomic copies. Broader retention
 policy, filesystem/device failure qualification and M3 exit remain separate work.
+
+## D026 operational-contract adoption
+
+D026 adopts the existing verified single-region BAM/POSIX subset as this cycle's
+M3 exit; original offset/multi-object, generic acknowledgement and physical
+power-loss targets remain explicitly deferred. The
+[operational contract](../spec/bam-operational-contract.md) fixes that boundary.
+Scoped M4 CLI, M5 installable artifacts and M6 alpha preparation subsequently
+passed at 6fd32a7 on both observed runners. See the
+[qualification ledger](ALPHA-QUALIFICATION.md) and
+[exact final reports](evidence/ci-46176221926/summary.json). Older full-M3-open
+statements above describe earlier snapshots and the broader original scope.

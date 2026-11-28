@@ -69,3 +69,11 @@ acknowledgements, filesystem/device power-loss qualification, a production
 consumer/completeness contract, CRAM/VCF/BCF/FASTA/FASTQ extensions and broader
 platform/interpreter support. Each needs its own accepted contract and executable
 oracle. No new binary protocol is justified by this alpha cycle.
+
+## D026 observed cycle completion
+
+[Run 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926)
+qualified scoped M3–M6 at 6fd32a7. The [alpha ledger](docs/project/ALPHA-QUALIFICATION.md)
+records tested source/artifacts, exact counts and limits. Further engineering
+requires next-cycle contracts/oracles for the preserved scope above. Candidate
+preparation does not include a registry/software release or deployment.

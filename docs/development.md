@@ -346,3 +346,11 @@ indexed baseline has different I/O/policy; do not turn timings into language or
 transfer speed rankings. Keep generated fixtures, build products and private
 job files outside version control. See the [preparation checklist](project/RELEASE-CHECKLIST.md)
 for the exact evidence and later publication boundary.
+
+The final D026 run at 6fd32a7 passed 47 Rust and 106 Python/native tests per
+observed runner, with no skips, plus the repeated 65-case job subset. Source-
+derived wheel/installed CLI and all alpha gates passed on both targets. The
+[permanent CI summary](project/evidence/ci-46176221926/summary.json) owns exact
+artifact bytes, platform versions and counts; the [alpha ledger](project/ALPHA-QUALIFICATION.md)
+retains the failed first watchdog attempt and local advisory-query provenance.
+Final evidence-only updates preserve that tested implementation/workflow/assets.

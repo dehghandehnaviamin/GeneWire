@@ -599,3 +599,25 @@ Decisions record rationale and limits, not implementation claims.
   independent htsget/HTSlib and repeated workloads passed the composite gate.
   [Raw evidence](evidence/2026-11-28-alpha/summary.json) preserves exact report bytes;
   fresh Linux/macOS qualification remains pending.
+
+- **Observed completion:** Corrected watchdog source 6fd32a7 passed run
+  46176221926 on both observed runners: each 47 Rust, 106 Python/native and
+  repeated 65-case subset checks, no skips. All nine candidate gates passed.
+  Eighteen raw JSON reports, four ZIP digests and eight candidate files were
+  checked against 51 source inputs and [archived](evidence/ci-46176221926/summary.json).
+  The first macOS timeout run is retained separately. A local HTTP-403 OSV query
+  is not a clean result; the corrected local composite explicitly uses the exact
+  same-source CI advisory bytes and original timestamp. GitHub M3–M6 scoped
+  milestones and published M0/M2 gates are closed; M1 beyond the implemented
+  subset stays provisional/open. No registry release, tag or deployment occurred.
+- **Final evidence:** Only documentation/raw evidence changes after 6fd32a7;
+  all source/build/README/review/contract/license inputs, workflow and assets must
+  remain identical before a docs-only CI skip. Further engineering requires
+  next-cycle contracts/oracles for the explicitly preserved broader scope.
+
+- **Compiler refinement:** Binary inspection found 46176221926 source-derived
+  wheels inherited runner-default Rust despite pinned native/dev checks. Preserve
+  that run's true installed-artifact results; close the reproducibility gap by
+  pinning 1.93.0 job-wide, recording actual rustc metadata and rejecting compiler
+  drift in the composite gate. Requalify M5/M6 rather than imply prior compiler
+  metadata was recorded. A real historical-bundle negative control covers drift.

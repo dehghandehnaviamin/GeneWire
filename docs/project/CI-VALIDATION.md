@@ -289,3 +289,33 @@ The full-M3/new-format/release headings are not declared complete. The final
 documentation/evidence update skips CI only after verifying code/build/workflow/
 vectors/assets remain byte-identical to d27beca. Success belongs to the observed
 run above, not an unrun documentation revision.
+
+## D026 scoped BAM alpha preparation
+
+[Run 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926)
+passed at 6fd32a7 on the observed Ubuntu x86_64 and macOS arm64 targets. Each
+passed 47 Rust and 106 Python/native tests without skips, then repeated a 65-case
+job subset. Native format/clippy, independent htsget-rs/HTSlib, resource, installed
+source-derived artifact/lifecycle, repeated workload, current advisory/license
+and composite alpha gates all passed. Eighteen raw reports match 51 source inputs;
+four ZIP digests matched GitHub metadata and all eight candidate files/checksum
+manifests were verified. [Permanent summary](evidence/ci-46176221926/summary.json)
+retains actual job/artifact identities, environments and annotations. No warnings
+remain; macOS retains its hosted-capacity notice.
+
+The first [46175406968 attempt](evidence/ci-46175406968/summary.json) passed Ubuntu
+but failed macOS's outer 30-second six-step demo watchdog. The aggregate bound
+was corrected without changing per-operation deadlines. Its historical results
+and verified Ubuntu artifacts remain separate. The [alpha ledger](ALPHA-QUALIFICATION.md)
+records local OSV-403 provenance and exact current CI results, support scope,
+measurement limits and artifact access. This completes scoped M3–M6 preparation;
+no registry upload, GitHub software release/tag, deployment or broad production
+qualification is implied. Final evidence-only publication preserves tested source,
+build inputs, workflow and assets; successful CI belongs to 6fd32a7.
+
+A subsequent embedded-standard-library check found the separate wheel builds in
+46176221926 used runner-default Rust, while native/dev checks used 1.93.0.
+The actual installed-artifact results above remain valid for those bytes. Final
+reproducible-build qualification now additionally pins Rust job-wide and records/
+checks the compiler identity; a fresh run must pass that stronger gate. See the
+[artifact compiler refinement](ALPHA-QUALIFICATION.md#artifact-compiler-refinement).

@@ -1,6 +1,6 @@
 # Project status
 
-**Experimental — BAM alpha candidate 0.1.0a1 — D026 qualification in progress**
+**Experimental — BAM alpha candidate 0.1.0a1 — final compiler qualification in progress**
 
 Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
 
@@ -18,10 +18,10 @@ Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
 | M2 reference implementation | Narrow engineering gate complete | Rust/Python byte reader and supervised BAM adapter; [exit evidence and limits](CI-VALIDATION.md) |
 | M3 recovery | Scoped BAM operational contract adopted under D026 | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts; broader recovery deferred |
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
-| Testing and CI | Verified on the observed Linux/macOS runners with Node.js 24 actions | Each passed 47 Rust and 88 Python/native tests without skips, plus a repeated 54-case job harness; [workflow 46072529338](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46072529338); no warning annotations, one macOS capacity notice |
+| Testing and CI | Candidate qualified on observed Linux/macOS runners | Each passed 47 Rust and 106 Python/native tests without skips, plus a repeated 65-case subset harness; [workflow 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926); no warnings, one macOS capacity notice |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Current engineering cycle | D026 defines and authorizes scoped M3–M6 | CLI workflow, source-derived isolated artifacts, focused review and repeated measurements; [qualification ledger](ALPHA-QUALIFICATION.md) |
-| Performance and interoperability | Narrow local evidence | Pinned real htsget-rs and two HTSlib paths matched Q1–Q5; one 64 MiB opaque resource probe per retention mode; no ranking or full resource certification |
+| Current engineering cycle | Scoped M3–M6 complete under D026 | CLI, isolated source-derived artifacts, focused review/advisories/licenses and repeated workloads; [qualification ledger](ALPHA-QUALIFICATION.md). Next-cycle contracts need planning |
+| Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
 | Release and security support | Alpha candidate preparation; no software release | CPython 3.14 on observed Linux x86_64/macOS arm64; no production readiness |
 
 Diagrams show the design target and partial local components. Only the behavior
@@ -180,3 +180,32 @@ hit the demo test's 30-second outer watchdog. This is a failed two-runner run,
 [preserved with verified Ubuntu artifacts](evidence/ci-46175406968/summary.json).
 The aggregate watchdog is corrected without changing per-command operation
 bounds; fresh local CLI and package checks passed. Corrected-source CI is pending.
+
+**D026 qualified completion:** 6fd32a7 passed fresh run 46176221926 on both
+observed runners. Each passed 47 Rust and 106 Python/native tests without skips,
+then repeated 65 job cases. All candidate gates, 174-version OSV queries (no
+advisory results at recorded times), 129-package license inventories, isolated
+source-derived artifacts and repeated workloads passed. All 18 raw reports match
+51 source inputs; four downloaded ZIP digests and eight candidate-file hashes
+were verified. [Permanent summary](evidence/ci-46176221926/summary.json) records
+actual jobs, artifacts, timings, platforms and annotations. Only the macOS
+capacity notice remains; no warning/failure annotation remains in this run.
+
+The corrected-source [local composite](evidence/2026-11-28-alpha-corrected/summary.json)
+also passed. Its local OSV request returned HTTP 403 and is explicitly not counted
+as success; it uses the byte-identical fresh same-source Ubuntu advisory report,
+with its original timestamp/provenance. No report's source map or freshness was
+rewritten. Earlier pending statements above are historical snapshots.
+
+M3–M6 are complete only for D026's scope. GitHub milestones reflect that scope;
+M0/M2 published narrow gates are closed and M1's broader provisional contract
+remains open for next-cycle definition. Further engineering needs accepted
+contracts/oracles for the [preserved next-cycle scope](../../ROADMAP.md#preserved-next-cycle-scope).
+No registry upload, GitHub software release/tag or deployment occurred.
+
+**D026 compiler refinement:** The source-derived wheels in the successful run
+used the runner-default compiler, unlike the pinned native/dev checks. Embedded
+standard-library revisions exposed this reproducibility gap. Rust 1.93.0 now
+applies job-wide; package reports record actual compiler metadata and the
+composite gate rejects drift. M5/M6 final qualification is reopened for this
+stronger gate; earlier installed-artifact results remain historical, not erased.

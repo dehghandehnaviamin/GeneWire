@@ -1,0 +1,29 @@
+{
+  "source_commit": "6fd32a7cc91c8fab62e8fa04eff0c4e6dda2fee5",
+  "source_inputs": 51,
+  "job_harness_tests_passed": 65,
+  "skips": 0,
+  "fresh_cli_suite_tests_passed": 11,
+  "full_python_suite": "The earlier 106-test local run is historical at 46b0a03; final full-source counts belong to fresh CI. Only watchdogs changed.",
+  "composite_gate": "passed using current local observations/artifacts and the byte-identical same-source Ubuntu OSV report",
+  "advisory_provenance": {
+    "local_query": "HTTP 403 Forbidden; not counted as successful",
+    "report_origin_workflow_run": 46176221926,
+    "report_origin_runner": "ubuntu",
+    "report_origin_artifact": 15276310827,
+    "timestamp_preserved": true,
+    "no_result_was_fabricated_or_refreshed": true
+  },
+  "artifact_directory": "dist/alpha-watchdog-check",
+  "raw_report_sha256": {
+    "advisories.json": "95b74bae741c23641c267ff1d9dbaac63526c61feeccb4b278d12425f4ec12f4",
+    "benchmark.json": "910f51ba1c243bf5ade4643fe29eb66370f060ec57d9075d64848e3e84c0b33a",
+    "interop.json": "f989a48a86444fcaac0b433a56c44a01ea09644c237aa3b3747c2bcb766ea05e",
+    "contract-index.json": "0153f3cbd496f4d7171fc3a41c880c92475dc86a87e9dcd0f5c3ee47d636861f",
+    "resources.json": "9b966bd05de2fe4e0a73c3db7220a7962655fd6bf7805b3bae8053dd88c6818a",
+    "release.json": "62495600940977054fba74b8273990e22a10593cd8638044b0cc3ae0f9a72f1d",
+    "licenses.json": "811c8ddfe7063dbed3f0a5a3756b1c449d3ec3bc1bb481781b77a1f08dd99dc0",
+    "package.json": "bf5e20dac43aedda421afa170b5e6d78e794bfaeb8f5207224e8b6b7373712c7",
+    "recovery.json": "f204ba9e18e2415518987a47c8183965a775b6e6b294f6cfe2964c78cd30d920"
+  }
+}

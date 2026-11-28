@@ -33,6 +33,8 @@ def check(directory,artifacts):
     require(len(reports["resources"]["results"])==2,"missing resource modes")
     package=reports["package"]
     require(package["successful"] and package["version"]=="0.1.0a1","artifact qualification failed")
+    compiler=package.get("rustc",{})
+    require(compiler.get("release")=="1.93.0" and compiler.get("commit-hash")=="254b59607d4417e9dffbc307138ae5c86280fe4c","artifact Rust compiler is not the evaluated pinned toolchain")
     require(package["observations"]["installed"]["installed_outside_checkout"] and package["observations"]["analysis_installed_with_locked_hashes"],"isolated install missing")
     require(package["observations"]["demo"]["new_requests_after_release"]==0,"installed released job refetched input")
     for artifact in package["artifacts"]:

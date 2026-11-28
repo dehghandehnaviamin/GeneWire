@@ -112,3 +112,67 @@ run is [preserved separately](evidence/ci-46175406968/summary.json): its Ubuntu
 nine-report bundle and both ZIP/file hashes were checked against the actual
 46b0a03 source. It is not a successful two-runner qualification. Fresh CI for
 the corrected watchdog is still required.
+
+## Final observed Linux/macOS qualification
+
+6fd32a7cc91c8fab62e8fa04eff0c4e6dda2fee5 passed
+[run 46176221926](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46176221926).
+Ubuntu x86_64 (glibc 2.43, kernel 7.0.0) and macOS 26.7.2 arm64 both used
+CPython 3.14.10, uv 0.13.10 and pysam 0.24.1/HTSlib 1.24. Native/dev checks
+used Rust 1.93.0; the separate source-derived wheel compiler was not yet pinned
+or recorded (see the refinement below). Each
+passed 47 Rust and 106 Python/native tests without skips, followed by the repeated
+65-case job subset. The corrected aggregate watchdog passed both full/harness
+executions, and installed demo/lifecycle checks passed on both runners.
+
+All nine gates/reports per runner passed against the same 51 source inputs.
+[The permanent summary](evidence/ci-46176221926/summary.json) binds 18 unchanged raw
+JSON reports, both actual jobs, four GitHub/downloaded ZIP digests and every byte
+hash of the eight candidate files. Composite gates and checksum manifests were
+revalidated locally against downloaded files. GitHub reports no warnings/failures
+for this run; macOS has only its capacity notice. Original failed-run evidence
+remains archived and is not relabeled successful.
+
+Both OSV queries returned no advisory result for 174 public dependency versions
+at their recorded UTC times. Each target license inventory retained 129 packages.
+Three repetitions of each stated workload and full 60,000-record BAM truth passed
+on both runners; raw timing ranges are observations, not performance rankings.
+
+The [corrected-source local composite](evidence/2026-11-28-alpha-corrected/summary.json)
+passed the 65-case harness, interop/resource/contract/license/package/measurement
+gates. A repeated local OSV request returned HTTP 403; that failed request is not
+a clean finding. The composite explicitly reuses the byte-identical current
+Ubuntu advisory report for the same source, keeping its original timestamp and
+artifact provenance. Dependency queries are target-independent; no old result
+was assigned new source hashes or a new freshness time.
+
+Qualified files are available as the run's `alpha-candidate-ubuntu-latest` and
+`alpha-candidate-macos-latest` artifacts (30-day retention), and verified local
+copies under ignored `dist/qualified-ci-46176221926/{ubuntu,macos}`. Wheel names:
+`genewire-0.1.0a1-cp310-abi3-manylinux_2_38_x86_64.whl` and
+`genewire-0.1.0a1-cp310-abi3-macosx_11_0_arm64.whl`. These tags do not qualify
+all compatible glibc/macOS versions or older interpreters. Every platform bundle
+has its own recorded source/wheel hashes; later publication must select exact
+qualified bytes rather than rebuild an artifact under the same identity.
+
+Scoped M3–M6 preparation is complete. Registry publication, releases/tags,
+deployment and broader recovery/format/platform contracts remain outside this
+cycle. GitHub milestone metadata is reconciled to the adopted scope; M1's broader
+provisional contract stays open for next-cycle planning. The final evidence-only
+commit preserves all 51 tested inputs, workflow and visual assets byte-for-byte.
+
+## Artifact compiler refinement
+
+The final binary check found both 46176221926 wheels contained standard-library
+source revision `0ef1bc386059596dada8fb65b50425aab2ea637a`, while evaluated Rust
+1.93.0 is `254b59607d4417e9dffbc307138ae5c86280fe4c`. The workflow pinned native
+and development-extension checks, but the separate sdist-derived wheel inherited
+the runner's default compiler. The actual installed artifacts passed all recorded
+gates; their unrecorded compiler version was a build-reproducibility gap.
+
+The job now sets Rust 1.93.0 for every step. package.json records actual `rustc -Vv`
+metadata, and the composite gate rejects missing/different compiler identity.
+A negative control uses a real historical synthetic evidence bundle with missing
+or changed compiler metadata; it fails before artifact access. Earlier reports
+remain byte-identical historical evidence, not proof of the stronger gate. Fresh
+local package/guard checks and a new two-runner qualification are required.

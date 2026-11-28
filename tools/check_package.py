@@ -27,6 +27,8 @@ def run(artifacts):
         raise RuntimeError("locked build tools are required")
     environment = {k:v for k,v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV")}
     environment["PYTHONNOUSERSITE"] = "1"
+    rustc = dict(line.split(": ", 1) for line in subprocess.check_output(
+        ["rustc", "-Vv"], cwd=root, env=environment, text=True, timeout=30).splitlines()[1:] if ": " in line)
     build = subprocess.run([str(maturin), "build", "--sdist", "--release", "--locked", "--offline",
                             "--interpreter", sys.executable, "--target-dir", str(root / "target"),
                             "--out", str(artifacts)], cwd=root, env=environment, capture_output=True, timeout=1200)
@@ -102,7 +104,7 @@ print(json.dumps({"version":importlib.metadata.version("genewire"),"installed_ou
                             demo=demo["report"])
     artifact_paths=(wheel,source,artifacts/"analysis-requirements.txt")
     (artifacts/"SHA256SUMS").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n" for p in artifact_paths))
-    return dict(successful=True, version=expected, python=platform.python_version(), platform=platform.platform(),
+    return dict(successful=True, version=expected, python=platform.python_version(), platform=platform.platform(), rustc=rustc,
                 method="maturin --sdist --release --locked --offline; wheel installed in isolated venv outside checkout; locked analysis extra",
                 limits="observed runner/interpreter only; wheel tags are not broad platform qualification; no registry upload",
                 implementation_file_sha256=source_hashes(), observations=observations,

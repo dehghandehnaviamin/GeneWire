@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
 import subprocess
+import shutil
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import check_advisories
@@ -20,6 +21,23 @@ class Response:
 
 
 class AdvisoryTests(unittest.TestCase):
+    def test_artifact_compiler_drift_cannot_pass_release_gate(self):
+        # Reuse an otherwise real historical synthetic evidence bundle. This
+        # guard must fail before artifact access even when all source maps agree.
+        original=Path(__file__).resolve().parents[1]/"docs/project/evidence/2026-11-28-alpha"
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            for source in original.glob("*.json"):
+                shutil.copyfile(source,root/source.name)
+            package=json.loads((root/"package.json").read_text())
+            hashes=package["implementation_file_sha256"]
+            for compiler in ({},{"release":"0.0.0","commit-hash":"0"*40}):
+                package["rustc"]=compiler
+                (root/"package.json").write_text(json.dumps(package))
+                with patch.object(check_release,"source_hashes",return_value=hashes):
+                    with self.assertRaisesRegex(ValueError,"artifact Rust compiler"):
+                        check_release.check(root,root)
+
     def test_source_mismatch_cannot_pass_release_gate(self):
         with TemporaryDirectory() as directory:
             root=Path(directory)
