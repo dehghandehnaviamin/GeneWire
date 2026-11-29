@@ -166,3 +166,11 @@ error. The preliminary d3812c9 CI 46243896868 was deliberately cancelled during
 native build to include this correction; it is not a successful qualification.
 The next complete workflow must qualify the corrected source. Earlier 167-case
 and local matrix observations retain their exact historical identities.
+
+
+The expanded workflow adds 288 fetch, 144 component and 264 lifecycle operations
+per target to the existing qualification workload. Its job budget is therefore
+120 minutes. The original 60-minute scheduling budget was not adjusted in the
+first expansion. Run 46244024049 is superseded during early checks by the same
+81-input source with the corrected workflow budget; no performance/test failure
+or completed M11 gate is inferred from that cancelled run.
