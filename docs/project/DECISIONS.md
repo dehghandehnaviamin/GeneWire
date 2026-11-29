@@ -858,3 +858,10 @@ Decisions record rationale and limits, not implementation claims.
   candidate and preserve [source-bound raw evidence](evidence/2026-11-29-m12-config-no-go/summary.json).
   Do not evaluate socket pooling from this result. Linux/macOS repetition remains
   necessary before closing M12; M13 does not start from an unqualified win.
+
+- **M12 phase-A no-go verified:** The precise 85-input rejected candidate was
+  reconstructed from its source archive and passed Linux/macOS CI
+  [46270595522](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46270595522).
+  All four downloaded artifact ZIP digests matched GitHub metadata. The macOS
+  capacity notice was a queue annotation only. Close M12 without merging the
+  reverted cache; socket pooling remains out of scope and M13 is still planned.

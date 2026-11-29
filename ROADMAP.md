@@ -124,4 +124,7 @@ Multiple competitive benefits are desired outcomes, not assumed acceptance facts
 **M11 observed exit:** 361afd5 passed the full source/artifact-bound measurement
 gate on Linux/macOS in 46244318956. [Results and limits](docs/project/M11-QUALIFICATION.md#complete-m11-ci-qualification)
 preserve standalone losses and reject the dispatcher speed route. M12 evaluates
-bounded native transport under RFC 0004; M13/M14 remain subsequent gates.
+bounded native transport under RFC 0004. M12 phase A was subsequently closed as
+a no-go: its exact reconstructed candidate passed Linux/macOS CI in
+[46270595522](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46270595522)
+but no paired metric met the disclosed 20% rule. M13/M14 remain subsequent gates.

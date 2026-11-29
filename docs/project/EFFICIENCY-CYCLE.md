@@ -2,7 +2,8 @@
 
 State: approved under D028 autonomous replanning, 2026-11-29. M10 engineering
 qualification is complete at 14971e8 / run 46207567423. M11 is complete in scope;
-M12–M14 are planned hypotheses, not implemented capabilities.
+M12 is a qualified phase-A no-go; M13–M14 remain planned hypotheses, not
+implemented capabilities.
 Keep public 0.1.0a1 and qualified 0.2.0a1 distribution bytes immutable.
 Current engineering candidate is 0.3.0a1; publish only qualified bytes.
 Exact public 0.2 installation verification passed both targets in 46236899215.
@@ -10,7 +11,7 @@ Exact public 0.2 installation verification passed both targets in 46236899215.
 | Milestone | Work | Evidence gate |
 | --- | --- | --- |
 | M11 — Explain measured costs | Freeze the M10 artifact baseline; separate fixture/server time from client startup, native requests, decode/filter/compress, cache replay and accepted retry. Retain the existing four-client 192-trial matrix. Predeclare additional equivalent immutable-object restart/resume controls and process-tree/unique-inode storage accounting. | Original synthetic full-record/header truth; raw source/artifact/tool hashes; bounded independent fresh processes; repetitions/randomization and all failures; classify unobservable native CPU/I/O rather than invent attribution. Select optimization targets only after observations. |
-| M12 — Bound transport setup/reuse | Evaluate per-origin native HTTP-client reuse, then bounded connection reuse as a separate change. Preserve every-hop origin/IP/peer/TLS/credential/redirect policy, response identity, resource and cancellation gates. | Actual connection counts with HTTP/1.1 keepalive and HTTP/1.0/close controls; simultaneous queries, cancellation, stale connection, deny/redirect/auth/TLS tests; fresh artifact-based before/after measurements; accept a measured useful effect or record no-go/revert. No request/byte-policy relaxation to gain speed. |
+| M12 — Bound transport setup/reuse | Closed as no-go: the four-origin configuration-cache candidate was reverted. Socket reuse is not evaluated. | Its 216 paired trials missed the 20% effect rule; exact reconstructed source then passed Linux/macOS CI in [46270595522](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46270595522). No request/byte-policy relaxation occurred. |
 | M13 — Reduce demonstrated local data costs | Use M11 measurements to select redundant source I/O/storage or decoder filtering overhead. Write the chosen recovery/ownership contract before changing it. Keep the isolated decoder and output-admission truth unless a separately qualified replacement proves equivalence. | Exact BAM edge-case truth, accepted inode, cancellation and source-bound process/storage matrix for changed boundaries. Distinguish logical names, unique file payload and physical I/O; report unsupported filesystem counters as unavailable. Accept a scoped useful effect or preserve a documented no-go. |
 | M14 — Publish the efficiency envelope | Re-run strong applicable HTSlib/indexed/htsget and immutable-recovery controls, with exact new candidate artifacts; report latency, RSS, CPU, request/body bytes, retained source payload and retry work together. | All cells/failures retained; predeclared 20% paired descriptive effect before calling a benefit; disclose regressions and workload/profile differences. Public qualified artifact/hash/install gates on both observed targets. Claim multiple competitive benefits only if at least two dimensions actually support them; otherwise publish the negative result without a superiority label. |
 
