@@ -106,3 +106,50 @@ complete 288-trial report and its source snapshot remain exact. The 14 reference
 six-client and four-client controls verify tool behavior; their overlapping smoke
 timings are not a qualifying performance matrix. Fresh CI of these measurement
 changes remains pending; earlier ee194d7 CI does not qualify them.
+
+
+## Component and operational accounting preparation
+
+The [component/lifecycle protocol](../benchmarks/bam-components.md) was committed
+at f754af8 before its full matrix. Its 43 BAM/header/admission controls and a
+12-trial local smoke pass; the [complete 144-trial component study](evidence/2026-11-29-m11-components/summary.json)
+passed from a frozen 76-input snapshot (120 measured/24 warmups). Separately, a 22-operation immutable lifecycle smoke
+passes prefix reuse, byte/request truth, accepted inode and zero-network retries.
+This smoke is not a performance qualification. Current tooling also distinguishes
+retained partial job spools from verified source files. The [complete 264-operation lifecycle study](evidence/2026-11-29-m11-lifecycle/summary.json)
+subsequently passed at its frozen 77-input source; 220 measured/44 warmup steps.
+
+The exact public platform-specific 0.2 baseline was retrieved with its original
+wheel/sdist/dependency hashes and byte-identical reconstructed checksum manifest.
+Three baseline-admission tests pass, including corrupted bytes, wrong registry
+identity and version substitution. Three matrix-admission tests reject duplicate
+round replacement and warmup relabeling. A prepared CI extension retains the
+standalone build, complete six-client/component/lifecycle reports and a separate
+M11 gate; execution and qualification remain pending. Existing run 46242504852
+qualifies only the earlier 64a6881 measurement increment when it completes.
+
+
+The full component study retains all four selection cells. Paired elapsed ratios
+for C dispatch versus the Python loop are 0.936, 0.949, 0.943 and 0.935, below
+the predeclared 20% effect threshold; reject this route as the selected speed
+optimization. Standalone full-scan samtools remains faster, especially with large
+output. A separate local installed configuration inspection reports pysam 0.24.1
+`HAVE_LIBDEFLATE=0`, while standalone 1.25 has libdeflate enabled. This is a
+configuration difference and a compression-cost hypothesis, not an isolated
+causal experiment. No diagnostic dispatcher replaces the supervised product.
+
+
+[Component and lifecycle findings](../benchmarks/bam-component-results.md) retain
+all selection/chunk/path cells. Committed keeps three independent payload copies;
+accepted/Released retries preserve inode and use no network. M13 may select
+redundant input retention as a target only under a new ownership/failure contract.
+Wider-target full measurements and new-tool CI remain open; M11 is not complete.
+
+
+The [current tool increment](evidence/2026-11-29-m11-cost-tools/summary.json)
+passes a fresh complete 167-case Python/native suite without skips and with
+unchanged source across execution, plus 22 current lifecycle smoke operations.
+Current install provenance records actual pysam/HTSlib build features before
+timing. CLI diagnostics use file-backed bounded reads to avoid full-pipe stalls
+for large cleanup reports. Historical complete performance studies retain their
+own exact source archives. New Linux/macOS CI studies remain pending.

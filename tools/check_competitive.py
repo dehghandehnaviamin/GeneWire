@@ -179,11 +179,11 @@ def install_client(base,bundle,qualification):
     for args in (['--no-index','--no-deps',str(wheel)],['--require-hashes','-r',str(bundle/'analysis-requirements.txt')]):
         subprocess.run([shutil.which('uv'),'pip','install','--python',str(python),*args],env=clean,
                        check=True,capture_output=True,timeout=180)
-    code="""import genewire,genewire._native,importlib.metadata,json,hashlib,sys
+    code="""import genewire,genewire._native,importlib.metadata,json,hashlib,sys,pysam,pysam.config
 from pathlib import Path
 root=Path(genewire.__file__).parent
 assert root.is_relative_to(Path(sys.prefix))
-print(json.dumps({'version':importlib.metadata.version('genewire'),'files':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.iterdir() if p.suffix in ('.py','.so')}}))
+print(json.dumps({'version':importlib.metadata.version('genewire'),'files':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.iterdir() if p.suffix in ('.py','.so')},'analysis_build':{'pysam':pysam.__version__,'htslib':pysam.__samtools_version__,'features':{k:v for k,v in vars(pysam.config).items() if k.isupper()}}}))
 """
     installed=json.loads(subprocess.check_output([str(python),'-c',code],cwd=base,env=clean))
     with zipfile.ZipFile(wheel) as archive:

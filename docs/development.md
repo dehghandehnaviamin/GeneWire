@@ -425,3 +425,18 @@ Smoke runs are not qualifying performance evidence. Kernel/combined RSS remains
 diagnostic and is excluded from benefit labels; sampled tree RSS is still a
 lower bound, not physical allocation. M11 component/cache/retry and wider-target
 measurement gates remain open.
+
+
+The separately [predeclared component/lifecycle method](benchmarks/bam-components.md)
+uses `check_components.py` and `check_lifecycle_costs.py`. Their local smoke
+interfaces passed 43 component admission/semantic controls plus 12 trials, and
+22 lifecycle operations respectively. Complete repeated studies and new CI are
+separate gates. The diagnostic pysam dispatch is not installed product code;
+its internally captured stderr remains an unresolved production resource bound.
+`fetch_frozen_baseline.py` retrieves unchanged public 0.2 files and reconstructs
+the original platform checksum file byte-identically from the archived package
+report. Local public fetch and negative admission tests passed. Never use a new
+candidate as the fixed 0.2 baseline. `check_efficiency_gate.py` requires every
+client/query/profile/repetition and warmup classification, not just total counts.
+The prepared CI extension runs these source-bound studies on both observed
+targets, retaining all losses; it has not yet been executed.

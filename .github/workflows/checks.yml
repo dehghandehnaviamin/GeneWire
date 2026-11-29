@@ -65,6 +65,29 @@ jobs:
         run: .venv/bin/python tools/check_benchmark.py --report "$RUNNER_TEMP/benchmark.json"
       - name: Qualified-artifact competitive BAM matrix
         run: .venv/bin/python tools/check_competitive.py --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --qualified-bundle "$RUNNER_TEMP/alpha-dist" --qualification-report "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/competitive.json"
+      - name: Build exact standalone efficiency reference
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            brew install libdeflate pkgconf
+          else
+            sudo apt-get update
+            sudo apt-get install -y libdeflate-dev libcurl4-openssl-dev libbz2-dev liblzma-dev zlib1g-dev pkg-config
+          fi
+          curl --fail --location --retry 2 --max-time 120 --max-filesize 9521878 --output "$RUNNER_TEMP/samtools-1.25.tar.bz2" https://github.com/samtools/samtools/releases/download/1.25/samtools-1.25.tar.bz2
+          .venv/bin/python tools/build_samtools.py --source "$RUNNER_TEMP/samtools-1.25.tar.bz2" --output "$RUNNER_TEMP/samtools-reference" --report "$RUNNER_TEMP/reference-build.json"
+          .venv/bin/python tools/check_samtools.py --binary "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --report "$RUNNER_TEMP/reference-truth.json"
+      - name: Frozen public baseline and complete M11 cost studies
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/macos-package.json"
+          else
+            qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/ubuntu-package.json"
+          fi
+          .venv/bin/python tools/fetch_frozen_baseline.py --qualification-report "$qualification" --output "$RUNNER_TEMP/frozen-0.2" --report "$RUNNER_TEMP/frozen-baseline.json"
+          .venv/bin/python tools/check_efficiency.py --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/efficiency.json"
+          .venv/bin/python tools/check_components.py --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/components.json"
+          .venv/bin/python tools/check_lifecycle_costs.py --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/lifecycle-costs.json"
+          .venv/bin/python tools/check_efficiency_gate.py --reports "$RUNNER_TEMP" --qualification-report "$qualification" --report "$RUNNER_TEMP/efficiency-gate.json"
       - name: Current known-advisory check
         run: .venv/bin/python tools/check_advisories.py --report "$RUNNER_TEMP/advisories.json"
       - name: Scoped alpha preparation gate
@@ -85,6 +108,13 @@ jobs:
             ${{ runner.temp }}/advisories.json
             ${{ runner.temp }}/release.json
             ${{ runner.temp }}/competitive.json
+            ${{ runner.temp }}/reference-build.json
+            ${{ runner.temp }}/reference-truth.json
+            ${{ runner.temp }}/frozen-baseline.json
+            ${{ runner.temp }}/efficiency.json
+            ${{ runner.temp }}/components.json
+            ${{ runner.temp }}/lifecycle-costs.json
+            ${{ runner.temp }}/efficiency-gate.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7

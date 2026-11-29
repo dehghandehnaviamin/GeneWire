@@ -5,7 +5,7 @@ qualification is complete at 14971e8 / run 46207567423. M11 is in progress;
 M12–M14 are planned hypotheses, not implemented capabilities.
 Keep public 0.1.0a1 and qualified 0.2.0a1 distribution bytes immutable.
 Current engineering candidate is 0.3.0a1; publish only qualified bytes.
-Finish actual 0.2 public installation verification separately.
+Exact public 0.2 installation verification passed both targets in 46236899215.
 
 | Milestone | Work | Evidence gate |
 | --- | --- | --- |
@@ -63,3 +63,11 @@ and [pysam 0.24.1 interfaces](https://pysam.readthedocs.io/en/stable/usage.html)
 retain the rejected component prototype and scoped upstream patch inspection.
 They are not a self-contained reproduction bundle or an M11 exit. Current
 package advisory queries do not independently audit all bundled C libraries.
+
+
+The [complete local component/lifecycle findings](../benchmarks/bam-component-results.md)
+retain 144 component trials/43 controls and 264 operational steps. Reject the
+pysam C-dispatch route as the selected speed optimization (only 5–7% elapsed
+effect). Independent input retention is a demonstrated storage cost; a possible
+M13 target still needs its ownership/failure contract and useful-effect gate.
+No M12/M13 production code has changed.

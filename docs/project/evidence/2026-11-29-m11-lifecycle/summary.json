@@ -1,0 +1,14 @@
+{
+  "scope": "complete local M11 immutable lifecycle accounting; not competitor recovery ranking or M11 exit",
+  "source_inputs": 77,
+  "operations": 264,
+  "measured": 220,
+  "warmups": 44,
+  "successful": true,
+  "M11_exit": false,
+  "raw_sha256": "500ac5a6cf4a5492bb5823a4233eca1cfbecb5d29d1d9b19ae819cde2d3f8d18",
+  "source_archive_sha256": "6acbbcffe81c4a3609a9c8706895c95af9b1f4a8b16c6a8e21532f696b130844",
+  "protocol_sha256": "ffc4d8a7ae5ec407d1d0a0aede2ddca976593b0044c40250ac4ca616963aa670",
+  "findings": "Resumed requests/bytes exactly omit verified prefix; accepted/Released retries preserve output inode with no requests. Committed keeps three unique payload copies (cache chunks + full job source + accepted result); result/public aliases are one payload. Clean drops cache and job source.",
+  "limits": "controlled loopback forced-close HTTP; 2ms sampling/shared host/warm files; physical I/O and allocation unavailable; kernel RSS diagnostic only; file payload deduplicates hardlinks, metadata counts disclosed separately"
+}

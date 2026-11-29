@@ -1,0 +1,15 @@
+{
+  "scope": "complete local M11 component diagnosis; not product replacement or end-to-end benefit; M11 remains open",
+  "source_inputs": 76,
+  "trials": 144,
+  "measured": 120,
+  "warmups": 24,
+  "controls": 43,
+  "successful": true,
+  "M11_exit": false,
+  "raw_sha256": "a2f061ca65f49b2cf73080b2ff24beb66551222d8a115d35a04878973a1cebf9",
+  "source_archive_sha256": "1604415c45af5eac6886b5362a9ffaaabf5c8709a5fe6468af87e4b58a742657",
+  "protocol_sha256": "ffc4d8a7ae5ec407d1d0a0aede2ddca976593b0044c40250ac4ca616963aa670",
+  "findings": "pysam C dispatch improves paired elapsed about 5-7%, below 20% rule; reject as selected speed optimization. Standalone samtools remains faster/lower RSS; configuration/version differences do not establish isolated causality.",
+  "limits": "shared host/warm files; 2ms tree sampling; versions differ; C dispatch captures stderr internally; combined scan/filter/write cannot attribute isolated compression or physical I/O"
+}
