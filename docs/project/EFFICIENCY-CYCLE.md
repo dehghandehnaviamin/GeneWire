@@ -1,7 +1,7 @@
 # D029 — Measured efficiency cycle, M11–M14
 
 State: approved under D028 autonomous replanning, 2026-11-29. M10 engineering
-qualification is complete at 14971e8 / run 46207567423. M11 is in progress;
+qualification is complete at 14971e8 / run 46207567423. M11 is complete in scope;
 M12–M14 are planned hypotheses, not implemented capabilities.
 Keep public 0.1.0a1 and qualified 0.2.0a1 distribution bytes immutable.
 Current engineering candidate is 0.3.0a1; publish only qualified bytes.
@@ -71,3 +71,10 @@ pysam C-dispatch route as the selected speed optimization (only 5–7% elapsed
 effect). Independent input retention is a demonstrated storage cost; a possible
 M13 target still needs its ownership/failure contract and useful-effect gate.
 No M12/M13 production code has changed.
+
+**M11 observed exit:** 361afd5/46244318956 passes complete Linux/macOS studies
+and all existing candidate gates. [Qualification](M11-QUALIFICATION.md#complete-m11-ci-qualification)
+binds 34 raw reports/four ZIPs/eight files to 81 inputs. The dispatcher fails the
+20% rule on both targets and remains rejected; retain stronger standalone losses.
+Proceed to bounded native transport evaluation, then verified-input ownership;
+neither is a measured product benefit yet.

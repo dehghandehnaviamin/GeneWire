@@ -423,8 +423,9 @@ and [local observations](benchmarks/bam-efficiency-results.md) distinguish fixed
 0.2 client artifacts from measurement code and retain a complete source snapshot.
 Smoke runs are not qualifying performance evidence. Kernel/combined RSS remains
 diagnostic and is excluded from benefit labels; sampled tree RSS is still a
-lower bound, not physical allocation. M11 component/cache/retry and wider-target
-measurement gates remain open.
+lower bound, not physical allocation. The complete M11 component/cache/retry and
+wider-target gates now pass; [exact CI evidence and results](project/M11-QUALIFICATION.md#complete-m11-ci-qualification)
+remain separate from later transport/data optimizations.
 
 
 The separately [predeclared component/lifecycle method](benchmarks/bam-components.md)
@@ -438,5 +439,6 @@ the original platform checksum file byte-identically from the archived package
 report. Local public fetch and negative admission tests passed. Never use a new
 candidate as the fixed 0.2 baseline. `check_efficiency_gate.py` requires every
 client/query/profile/repetition and warmup classification, not just total counts.
-The prepared CI extension runs these source-bound studies on both observed
-targets, retaining all losses; it has not yet been executed.
+The CI extension passed complete source-bound studies on both observed targets,
+retaining all losses in run 46244318956. [All table cells](benchmarks/bam-efficiency-ci-results.md)
+and raw reports preserve their exact frozen source and public 0.2 artifacts.

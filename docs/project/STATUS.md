@@ -1,6 +1,6 @@
 # Project status
 
-**Experimental — scoped M3–M10 complete; public 0.2 verified; M11 in progress**
+**Experimental — scoped M3–M11 complete; public 0.2 verified; M12 next**
 
 Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 
@@ -18,9 +18,9 @@ Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 | M2 reference implementation | Narrow engineering gate complete | Rust/Python byte reader and supervised BAM adapter; [exit evidence and limits](CI-VALIDATION.md) |
 | M3 recovery | Scoped BAM operational contract adopted under D026 | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts; broader recovery deferred |
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
-| Testing and CI | Compiler-pinned M10 candidate qualified on observed Linux/macOS runners | Early 0.3 source ee194d7 passed 51 Rust and 154 Python/native tests per runner, no skips, repeated 104 and 192 comparative observations; [workflow 46236876110](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46236876110). Later M11 measurement tools are local; no warnings, one macOS capacity notice |
+| Testing and CI | Complete M11 studies qualified on observed Linux/macOS runners | Source 361afd5 passed 51 Rust/167 Python tests per runner, repeated 104 and 192 candidate comparative observations; additional 288 fetch/144 component/264 lifecycle operations and all gates pass in [46244318956](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46244318956); no skips/ResourceWarnings, macOS capacity notice only |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Current engineering cycle | D027 M7–M10 scoped engineering gates complete | Public alpha, bounded batches, trusted manifests and verified immutable ranges; [M10](M10-QUALIFICATION.md). Exact public 0.2 distribution/install is verified; D029 efficiency cycle is in progress |
+| Current engineering cycle | D029 M11 measurement gate complete; M12 next | [M11 exact CI evidence](M11-QUALIFICATION.md#complete-m11-ci-qualification) preserves stronger baseline losses and rejects dispatcher optimization; native transport and retained-input changes remain separate evaluations |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
 | Release and security support | Public experimental 0.2.0a1; development 0.3.0a1 | [M10 exact bytes and verification follow-up](M10-QUALIFICATION.md); corrected remote public-install evidence verified; observed CPython 3.14 targets only; no production readiness |
 

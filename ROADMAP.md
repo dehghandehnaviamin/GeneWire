@@ -120,3 +120,8 @@ evaluates bounded transport reuse; M13 reduces demonstrated local data costs;
 M14 qualifies and publishes the resulting efficiency envelope. Later features
 remain hypotheses until their correctness and measured-effect/no-go gates pass.
 Multiple competitive benefits are desired outcomes, not assumed acceptance facts.
+
+**M11 observed exit:** 361afd5 passed the full source/artifact-bound measurement
+gate on Linux/macOS in 46244318956. [Results and limits](docs/project/M11-QUALIFICATION.md#complete-m11-ci-qualification)
+preserve standalone losses and reject the dispatcher speed route. M12 evaluates
+bounded native transport under RFC 0004; M13/M14 remain subsequent gates.

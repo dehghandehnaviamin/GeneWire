@@ -1,0 +1,28 @@
+{
+  "successful": true,
+  "version": "0.2.0a1",
+  "artifacts": [
+    {
+      "name": "genewire-0.2.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+      "sha256": "6ca4101e8134a132afc06db76f0d8581153d1eb14074c7753c9b6e1eb962391f",
+      "bytes": 3941051
+    },
+    {
+      "name": "genewire-0.2.0a1.tar.gz",
+      "sha256": "e71712fa66cdb41f3841ae092b96e36d593d7d725589854efe2ffbe6557d29d0",
+      "bytes": 130279
+    },
+    {
+      "name": "analysis-requirements.txt",
+      "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+      "bytes": 609
+    },
+    {
+      "name": "SHA256SUMS",
+      "sha256": "f3c9159b77ea2229f7eeab94c028e8da622045a9233598d51e6606681e77139d",
+      "bytes": 302
+    }
+  ],
+  "package_qualification_sha256": "607973c1ceefd86d5abde34824020a7fec861a3e30561c6794020d0c0dd5ebe8",
+  "scope": "exact original platform bundle; checksum manifest reconstructed byte-identically from original qualification; no new product qualification"
+}

@@ -837,3 +837,14 @@ Decisions record rationale and limits, not implementation claims.
   This motivates component measurement, not a general superiority claim or M11
   exit. Kernel/combined statistics remain diagnostic; inherited-launch ambiguity
   prevents using them as universal post-exec/process-tree benefit labels.
+
+- **M11 observed exit:** 361afd5 passed 46244318956 on Linux/macOS, each 51 Rust,
+  167 Python/native, repeated 104 and 192 candidate comparative observations;
+  frozen 0.2 studies add 288 fetch/144 component/264 lifecycle observations and
+  43 component controls per runner. Both gates reproduced exactly from 81 inputs;
+  [34 reports/four ZIPs/eight files](evidence/ci-46244318956/summary.json) verified.
+  Original 64a6881/46242504852 also passed, with its two ResourceWarnings per
+  runner explicitly retained. The dispatcher fails the 20% rule on both targets;
+  do not adopt it. Select RFC 0004 native transport evaluation next, then RFC 0005
+  verified-input retention under its own failure contract. M11 completion makes
+  no new product/competitive benefit or public 0.3 claim.

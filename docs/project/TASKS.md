@@ -234,7 +234,7 @@ M1's broader contract and preserved next-cycle items need new planning.
 
 ## D029 — Measured efficiency cycle
 
-- [ ] M11: pinned standalone samtools baseline, component/lifecycle accounting,
+- [x] M11: pinned standalone samtools baseline, component/lifecycle accounting,
   exact BAM truth, reproducible source/artifact-bound cost observations.
 - [ ] M12: bounded transport reuse with every-hop policy and actual connection/
   cancellation controls; measured useful effect or explicit no-go.

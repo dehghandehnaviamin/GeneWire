@@ -1,6 +1,6 @@
 # M11 cost profiling and stronger baselines
 
-State: in progress, 2026-11-29. [D029](EFFICIENCY-CYCLE.md) defines the cycle;
+State: scoped measurement gate complete, 2026-11-29. [D029](EFFICIENCY-CYCLE.md) defines the cycle;
 no M12/M13 transport/data optimization or new competitive benefit is claimed.
 Public 0.2.0a1 retains exact 14971e8/46207567423 bytes. Development is 0.3.0a1.
 
@@ -174,3 +174,33 @@ per target to the existing qualification workload. Its job budget is therefore
 first expansion. Run 46244024049 is superseded during early checks by the same
 81-input source with the corrected workflow budget; no performance/test failure
 or completed M11 gate is inferred from that cancelled run.
+
+## Complete M11 CI qualification
+
+Source 361afd59b0060dd17b41be17fe307d2642ee3723 passed
+[46244318956](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46244318956)
+on both observed targets. Each passed 51 Rust and 167 Python/native tests,
+the repeated 104-case job harness, all existing candidate gates/192 comparative
+observations, and the frozen public-baseline studies: 288 fetch trials, 144
+component trials plus 43 controls, and 264 lifecycle operations. No skips or
+runtime ResourceWarnings were observed; only the macOS capacity notice remains.
+
+[All 34 raw reports](evidence/ci-46244318956/summary.json) match 81 exact source
+inputs. Four ZIPs match GitHub SHA-256 metadata; eight candidate files match
+their package reports. Source archive and wheel Python bytes, actual compiler
+metadata and independently inspected native Rust std revision match. Both release
+and M11 gates were reproduced from that frozen source and returned the original
+reports exactly. These candidate 0.3 artifacts have not been publicly released.
+
+The earlier 64a6881 run 46242504852 also completed successfully on both targets:
+51 Rust/161 Python tests, repeated 104 and 192 comparative observations each.
+[Twenty raw reports](evidence/ci-46242504852/summary.json), four ZIP digests and
+eight files match 74 inputs. Both runners emitted two historical registry-mock
+ResourceWarnings; retain them rather than labeling that run warning-free.
+
+[Complete CI tables](../benchmarks/bam-efficiency-ci-results.md) retain all fetch
+and component cells. The dispatcher fails the predeclared 20% elapsed rule on
+both runners; it remains rejected. Standalone samtools is the stronger reference,
+with no general GeneWire latency/RSS lead. Three retained payload copies and
+repeated native connection setup justify evaluating the already proposed M12/M13
+contracts. Scoped M11 is complete; those optimizations and M14 remain separate.

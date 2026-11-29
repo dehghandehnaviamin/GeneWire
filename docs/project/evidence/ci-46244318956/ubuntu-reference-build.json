@@ -1,0 +1,30 @@
+{
+  "successful": true,
+  "source_url": "https://github.com/samtools/samtools/releases/download/1.25/samtools-1.25.tar.bz2",
+  "source_archive_sha256": "8bbd2b3cb447953149a74ab0b00e3ec4e88a789a27b8373a31fa6b5b2dee02b1",
+  "source_archive_bytes": 9521878,
+  "source_members": 2035,
+  "binary_sha256": "319d8be568a9d2e38953342cece4e67fb1b0355a896a7cb753c61e5cb14815bf",
+  "samtools": "1.25",
+  "htslib": "1.25",
+  "libdeflate": "1.23",
+  "compiler": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "configure_options": [
+    "--without-curses",
+    "--with-libdeflate"
+  ],
+  "cppflags_method": "pkg-config --cflags libdeflate",
+  "ldflags_method": "pkg-config --libs-only-L libdeflate",
+  "resolved_configure_arguments_sha256": "4910b7cf7285a2df560968a64c1f36e1b680effa24dfe7c86c8132f324cdc142",
+  "build": [
+    "make",
+    "-j2",
+    "samtools"
+  ],
+  "http_enabled": true,
+  "libdeflate_enabled": true,
+  "raw_version_sha256": "15b9b660a31229db8c7e87119201da65eb4a97d7c51a8083b0e1291a49ba424c",
+  "builder_sha256": "dd216f2f66c7028d56950d880968f02d746b5ec956a87857caef30db9ca96dc8",
+  "scope": "external standalone benchmark reference; no product distribution or comparative result",
+  "limits": "observed system compiler/libcurl/libdeflate; source pin and exact binary hash, not bit-reproducible or general platform qualification; machine-specific flag values stay in private build logs"
+}

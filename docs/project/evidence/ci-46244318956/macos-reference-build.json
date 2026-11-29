@@ -1,0 +1,30 @@
+{
+  "successful": true,
+  "source_url": "https://github.com/samtools/samtools/releases/download/1.25/samtools-1.25.tar.bz2",
+  "source_archive_sha256": "8bbd2b3cb447953149a74ab0b00e3ec4e88a789a27b8373a31fa6b5b2dee02b1",
+  "source_archive_bytes": 9521878,
+  "source_members": 2035,
+  "binary_sha256": "85e506f582dd812263bcfc4d81acfb1f4492f9487aec80c72d973985a86b3dbe",
+  "samtools": "1.25",
+  "htslib": "1.25",
+  "libdeflate": "1.26",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "configure_options": [
+    "--without-curses",
+    "--with-libdeflate"
+  ],
+  "cppflags_method": "pkg-config --cflags libdeflate",
+  "ldflags_method": "pkg-config --libs-only-L libdeflate",
+  "resolved_configure_arguments_sha256": "b49c0aed25ff7827c0e72b0cdeffdadd983239170777a6d9f8258f7f670c5649",
+  "build": [
+    "make",
+    "-j2",
+    "samtools"
+  ],
+  "http_enabled": true,
+  "libdeflate_enabled": true,
+  "raw_version_sha256": "289704c5c509544e48b98dcac23a9578df819f460717fc4fe5dc054ab6b3307d",
+  "builder_sha256": "dd216f2f66c7028d56950d880968f02d746b5ec956a87857caef30db9ca96dc8",
+  "scope": "external standalone benchmark reference; no product distribution or comparative result",
+  "limits": "observed system compiler/libcurl/libdeflate; source pin and exact binary hash, not bit-reproducible or general platform qualification; machine-specific flag values stay in private build logs"
+}
