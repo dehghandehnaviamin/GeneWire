@@ -1,7 +1,7 @@
 # M10 verified immutable-source recovery
 
-State: frozen local implementation/behavior and installed-package gates passed;
-final comparative and Linux/macOS qualification pending. Snapshot 2026-11-29.
+State: scoped M10 Linux/macOS qualification complete; public 0.2.0a1 distribution
+pending. Snapshot 2026-11-29. Earlier pending statements below are historical.
 [RFC 0003](../rfcs/0003-trusted-bam-source-manifests.md) defines this opt-in
 immutable-object subset; ordinary htsget partials still restart.
 
@@ -100,3 +100,35 @@ fce743d snapshot; final replacement CI must qualify the corrected source.
 binds 70 current inputs: fresh 152 Python/native tests and the repeated 104-case
 harness passed without skips, with byte-identical package/recovery reports.
 No new local comparative, advisory or composite success is claimed.
+
+## Verified Linux/macOS exit
+
+Corrected source `14971e85228d45cef63c18d6d9a03f137df9deac` passed
+[run 46207567423](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46207567423)
+on both observed targets. Each passed 51 Rust and 152 Python/native tests without
+skips, then repeated the 104-case job subset, including 34 resume and 44 cache
+storage observations. All ten gates passed, including fresh isolated builds,
+all three installed demos, 192 full-record competitive observations, current
+package advisory queries and the source/artifact-bound composite.
+
+[Permanent evidence](evidence/ci-46207567423/summary.json) retains all 20 raw JSON
+reports against 70 frozen inputs, four verified GitHub ZIP digests and eight
+candidate-file hashes. Both actual compilers and embedded standard-library
+revisions match Rust 1.93.0. There are no warning/failure annotations; macOS has
+only the hosted-capacity notice. The cancelled fce743d run remains superseded.
+
+| Runner | Million-record paced client | Median seconds | Sampled tree RSS MiB |
+| --- | --- | --- | --- |
+| Ubuntu | GeneWire | 3.697 | 55.6 |
+| Ubuntu | HTSlib htsget | 3.728 | 34.3 |
+| Ubuntu | indexed HTSlib | 3.504 | 34.4 |
+| Ubuntu | full-copy | 6.134 | 31.2 |
+| macOS | GeneWire | 7.197 | 57.7 |
+| macOS | HTSlib htsget | 8.107 | 32.7 |
+| macOS | indexed HTSlib | 7.586 | 32.9 |
+| macOS | full-copy | 14.474 | 33.2 |
+
+These are separate shared-runner observations, not a general speed/RSS lead or
+a standalone-samtools ranking. All cells and costs remain in the raw reports.
+M10 is complete for its stated subset. Public distribution uses these exact
+qualified bytes and requires separate upload/install evidence.

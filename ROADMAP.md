@@ -103,3 +103,10 @@ artifact/comparative gates. [M10](docs/project/M10-QUALIFICATION.md) has local
 native/cache/failure and installed-workflow evidence; final CI remains pending.
 After M10, D028 authorizes a new efficiency-focused cycle with explicit measured
 baselines, multiple benefit dimensions and honest tradeoffs before implementation.
+
+**Final M10 engineering exit:** corrected 14971e8 passed
+[46207567423](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46207567423)
+on both observed targets with all ten gates. The [M10 ledger](docs/project/M10-QUALIFICATION.md)
+retains exact counts, hashes and all comparative costs. M7–M10 engineering scope
+is complete; unchanged public 0.2.0a1 publication/install checks remain separate.
+Earlier pending statements above describe their historical snapshots.

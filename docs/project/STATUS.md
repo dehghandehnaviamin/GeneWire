@@ -1,8 +1,8 @@
 # Project status
 
-**Experimental — scoped M3–M6 complete; D027 M7–M10 in progress**
+**Experimental — scoped M3–M10 engineering gates complete; public 0.2 pending**
 
-Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
+Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 
 | Area | State | Evidence or next gate |
 | --- | --- | --- |
@@ -18,9 +18,9 @@ Snapshot: 2026-11-28. Status must be updated when verified evidence changes.
 | M2 reference implementation | Narrow engineering gate complete | Rust/Python byte reader and supervised BAM adapter; [exit evidence and limits](CI-VALIDATION.md) |
 | M3 recovery | Scoped BAM operational contract adopted under D026 | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts; broader recovery deferred |
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
-| Testing and CI | Compiler-pinned candidate qualified on observed Linux/macOS runners | M9 source 7b4f047 passed 47 Rust and 136 Python/native tests per runner, no skips, plus the repeated 88-case subset and 192 comparative observations; [workflow 46201449129](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46201449129); no warnings, one macOS capacity notice |
+| Testing and CI | Compiler-pinned M10 candidate qualified on observed Linux/macOS runners | Source 14971e8 passed 51 Rust and 152 Python/native tests per runner, no skips, plus the repeated 104-case subset and 192 comparative observations; [workflow 46207567423](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46207567423); no warnings, one macOS capacity notice |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Current engineering cycle | D027 M7–M9 scoped gates complete; M10 in development | Public alpha, bounded batches and trusted manifests; [M8](M8-QUALIFICATION.md), [M9](M9-QUALIFICATION.md). D028 authorizes efficiency-focused replanning after M10 |
+| Current engineering cycle | D027 M7–M10 scoped engineering gates complete | Public alpha, bounded batches, trusted manifests and verified immutable ranges; [M10](M10-QUALIFICATION.md). Exact public 0.2 distribution is pending; D028 authorizes the following efficiency cycle |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
 | Release and security support | Public experimental 0.1.0a1; development 0.2.0a1 | [M7 exact public bytes/install evidence](M7-QUALIFICATION.md); observed CPython 3.14 targets only; no production readiness |
 
@@ -275,3 +275,11 @@ build/source-byte/API/workflow checks now pass. The exact fresh wheel passed a
 separate 192-observation local comparison. [70-input evidence](evidence/2026-11-29-m10/summary.json)
 retains failures/limits. Local OSV returned 403; final Linux/macOS/current-advisory
 and composite qualification remains pending. M10 is not closed yet.
+
+**D027 M10 verified exit:** Corrected 14971e8 passed both runners in 46207567423
+with 51 Rust/152 Python tests, repeated 104 job cases and all ten gates each.
+[Archived evidence](evidence/ci-46207567423/summary.json) verifies 20 raw reports,
+four ZIP digests, eight files and 70 source inputs. All 192 comparative trials
+per runner match full-record truth; no general latency/RSS lead follows. M10
+is closed in scope. Earlier local/pending statements are historical. Public
+0.2.0a1 upload/install remains separate; next-cycle replanning is authorized.

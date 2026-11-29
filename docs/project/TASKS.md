@@ -225,7 +225,9 @@ M1's broader contract and preserved next-cycle items need new planning.
   complete reference workflow, installed command and fault checks.
 - [x] M9: strict private trusted manifests/producer, query/version/length/digest/
   chunk identity and pre-effect mismatch/metadata checks.
-- [ ] M10: native immutable-object validated ranges and synced verified chunk
+- [x] M10: native immutable-object validated ranges and synced verified chunk
   cache; actual crash/storage/corruption/expiry/cancellation/retry checks.
-- [ ] Qualify current source/artifacts on both observed CI targets, verify exact
+- [x] Qualify current source/artifacts on both observed CI targets, verify exact
   reports/downloads, reconcile milestones/status/docs and preserve history.
+- [ ] Publish unchanged qualified 0.2.0a1 files and verify public installations
+  of batch, trusted manifests and immutable resume on both observed targets.

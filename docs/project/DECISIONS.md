@@ -775,3 +775,12 @@ Decisions record rationale and limits, not implementation claims.
   initial fce743d CI run 46206552502 was cancelled, not passed; its replacement
   must freshly qualify all gates. Targeted resume/cache faults and a new isolated
   source-derived installed package passed; historical local reports are preserved.
+
+- **M10 observed exit:** Corrected 14971e8 passed 46207567423 on both targets:
+  51 Rust, 152 Python/native tests and repeated 104 job cases each, no skips;
+  34 resume/44 cache faults and 192 comparative observations each. All ten gates,
+  fresh-target installed artifacts, actual/embedded Rust 1.93.0 and current package
+  advisory queries passed. [Twenty raw reports](evidence/ci-46207567423/summary.json),
+  four ZIP digests, eight files and 70 frozen source inputs are verified. No
+  warning/failure annotations; macOS capacity notice only. Scoped M10 is complete;
+  public 0.2 upload/install remains pending and no general indexed-HTSlib lead follows.
