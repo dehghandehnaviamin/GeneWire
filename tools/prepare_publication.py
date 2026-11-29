@@ -43,7 +43,9 @@ def inspect_registry(version,expected):
         with opener.open('https://pypi.org/pypi/genewire/'+version+'/json',timeout=30) as response:
             data=json.load(response)
     except urllib.error.HTTPError as failure:
-        if failure.code==404:return False
+        status=failure.code
+        failure.close()
+        if status==404:return False
         raise RuntimeError('registry verification unavailable') from None
     actual={entry['filename']:entry['digests']['sha256'] for entry in data['urls']}
     require(actual==expected,'existing registry version has different files/bytes')

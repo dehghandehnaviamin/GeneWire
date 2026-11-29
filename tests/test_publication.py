@@ -36,11 +36,15 @@ class PublicationTests(unittest.TestCase):
 
     def test_only_404_means_a_version_is_absent(self):
         with patch('prepare_publication.urllib.request.build_opener') as opener:
-            opener.return_value.open.side_effect=urllib.error.HTTPError('https://pypi.org/',404,'missing',{},None)
+            missing=urllib.error.HTTPError('https://pypi.org/',404,'missing',{},None)
+            opener.return_value.open.side_effect=missing
             self.assertFalse(inspect_registry('0.1.0a1',{}))
-            opener.return_value.open.side_effect=urllib.error.HTTPError('https://pypi.org/',403,'denied',{},None)
+            self.assertTrue(missing.closed)
+            denied=urllib.error.HTTPError('https://pypi.org/',403,'denied',{},None)
+            opener.return_value.open.side_effect=denied
             with self.assertRaisesRegex(RuntimeError,'verification unavailable'):
                 inspect_registry('0.1.0a1',{})
+            self.assertTrue(denied.closed)
 
     def test_additional_workflows_preserve_public_file_provenance_and_refresh_index(self):
         # Exercise the report assembly with all features. Workflow JSON must not

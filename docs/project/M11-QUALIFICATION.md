@@ -153,3 +153,16 @@ Current install provenance records actual pysam/HTSlib build features before
 timing. CLI diagnostics use file-backed bounded reads to avoid full-pipe stalls
 for large cleanup reports. Historical complete performance studies retain their
 own exact source archives. New Linux/macOS CI studies remain pending.
+
+
+## Explicit registry-error response ownership
+
+The successful Ubuntu job in 46242504852 emitted two runtime ResourceWarnings:
+synthetic HTTPError 404/403 responses were implicitly closed during later GC.
+The registry inspector owned real error responses too, so it now closes them
+before handling absence/denial. The existing regression asserts both responses
+are closed; all four publication tests pass with ResourceWarning promoted to
+error. The preliminary d3812c9 CI 46243896868 was deliberately cancelled during
+native build to include this correction; it is not a successful qualification.
+The next complete workflow must qualify the corrected source. Earlier 167-case
+and local matrix observations retain their exact historical identities.
