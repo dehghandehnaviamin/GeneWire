@@ -70,3 +70,27 @@ network filesystems and production/private-data deployment are outside this alph
 preparation. No unresolved issue is hidden behind a claim of universal security;
 these boundaries are retained in support/release documentation. Any future public
 distribution must use the exact qualified artifacts and recheck advisory freshness.
+
+## D027 focused extension review — 0.2.0a1 line
+
+Reviewed 2026-11-29 by the implementing agent. This extends the same limited
+source/control review, not an independent audit. Native HTTP policy is shared
+with explicit immutable ranges: static admission occurs before job effects;
+every redirect still uses origin/IP/TLS checks, and control credentials remain
+absent from data requests. Strong validators and exact 206/range/total/length,
+identity encoding and full/chunk digests are separately exercised.
+
+| ID | Finding | Resolution/control |
+| --- | --- | --- |
+| R05 | A late-invalid batch configuration or colliding input/output could start earlier work | Parse and retain the entire private plan, validate native policy/credentials and canonical parent/ancestor collisions before admission; actual bad-later-config and alias tests prove zero requests/workspaces. |
+| R06 | A deadline timer can retain an immutable inner stream after its outer integrity wrapper is dropped | Client tracks the actual resource owner, serializes immutable stream admission/close, cancels native waits and joins timers; client-close test confirms timer and original cache-lock release. |
+| R07 | Cache content could become stale, corrupt or mixed across source versions; premature cleanup could erase recoverable work | Identity-bound stable flock, bounded known names and complete metadata preflight; rehash/sync retained prefixes before requests, verify complete chunk before rename, retain full-source/BAM output gates. Actual process/storage/corruption/validator tests exercise fresh retry; explicit clean alone repairs known corrupt suffixes. |
+| R08 | Redundant corrupt cache content could block release after output acceptance | Accepted recovery uses result hash/original inode independently; accepted clean validates metadata without requiring redundant payload contents, including oversized corrupted chunks. Unsafe metadata still prevents all deletion. |
+
+Private cache/manifest data is plaintext under the same owner-controlled local
+POSIX assumptions. Source authenticity still comes from external provenance;
+checksums/ETags do not establish consent, latest source, server completeness or
+clinical correctness. No device power-loss, network filesystem, malicious same-
+user, decoder sandbox or total-RSS guarantee is added. Kernel/filesystem calls
+have no hard cancellation bound. Storage errors conservatively leave cleanup or
+retention unconfirmed. Native byte counters exclude cache replay/hash allocations.

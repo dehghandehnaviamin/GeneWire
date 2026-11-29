@@ -27,6 +27,7 @@ class RecoveryReport:
     # Only a network attempt observed in this invocation; never reconstructed.
     transport: Report | None
     cleanup_complete: bool = True
+    source_cache: dict | None = None
 
 
 def _fail(category: str) -> None:
@@ -151,6 +152,8 @@ def _request_token(client, object_id, reference, start, end, expected_sha256,
                    for n in (max_source_bytes, max_output_bytes))
             or (cancellation is not None and not isinstance(cancellation, Cancellation))):
         _fail("InvalidQuery")
+    validator=getattr(client,'_validate_bam_request',None)
+    if validator is not None:validator(object_id,reference,start,end,expected_sha256,max_source_bytes)
     return cancellation if cancellation is not None else Cancellation()
 
 
@@ -377,6 +380,8 @@ def recover_bam(
     try:
         token._check()
         target, job = _job_paths(destination, workspace)
+        bind=getattr(client,'_bind_bam_workspace',None)
+        if bind is not None:bind(target,job)
         parent = target.parent
         fingerprint = _job_fingerprint(client, object_id, reference, start, end, target,
                                        expected_sha256, max_source_bytes, max_output_bytes)
@@ -426,11 +431,12 @@ def recover_bam(
                     try:
                         stream.close()
                     finally:
-                        transport = stream.result()
-                        cleanup_ok = transport.cleanup_complete
+                        source_report = stream.result()
+                        transport = source_report if getattr(stream,'network_attempted',True) else None
+                        cleanup_ok = source_report.cleanup_complete
                 finally:
                     unsubscribe()
-            if transport.state != "TransportComplete" or not transport.cleanup_complete:
+            if source_report.state != "TransportComplete" or not source_report.cleanup_complete:
                 _fail("CleanupTimeout")
             os.replace(job / "source.partial", job / "source.bam")
             _sync_dir(job)
@@ -502,5 +508,5 @@ def recover_bam(
         "Complete" if error is None and synced else "Failed", error,
         state["phase"] if state else "New", reused,
         state["source_bytes"] if state else 0, state["output_bytes"] if state else 0,
-        committed, synced, transport, cleanup_ok,
+        committed, synced, transport, cleanup_ok, getattr(client,'source_cache_report',None),
     )

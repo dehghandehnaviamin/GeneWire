@@ -44,3 +44,17 @@ Preparation is complete for compiler-pinned 915237e under
 [run 46177630775](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46177630775).
 [Exact final evidence](evidence/ci-46177630775/summary.json) records all gates and
 verified bytes. The separate later-publication boundary above remains unchanged.
+
+## D027 public and 0.2.0a1 candidate refinements
+
+M7 public 0.1.0a1 distribution and independent PyPI installations are verified in
+[its ledger](M7-QUALIFICATION.md). Historical preparation statements above refer
+to D026. M8/M9 are CI-qualified at their own snapshots; M10's current gate is
+[tracked separately](M10-QUALIFICATION.md). Do not publish an unqualified 0.2.0a1.
+Each source archive now builds in a fresh isolated target to prevent stale native
+objects under normalized archive mtimes. Require source-byte/native-API checks
+and the installed batch/manifest/resume workflows, all source-bound failure
+observations and the actual complete comparative matrix on both targets.
+Before upload, retain exact artifact/provenance hashes and a successful fresh
+known-advisory query. After upload, verify all public bytes and all features
+recorded in that qualified package's provenance, not merely an import/version.

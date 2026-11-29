@@ -2,28 +2,94 @@
 from dataclasses import replace
 import hashlib
 import threading
+import weakref
 
 from . import Client, GeneWireError, Stream
 from .manifests import SourceManifest
 
 
 class ManifestClient(Client):
-    def __init__(self, manifest, destinations, **options):
+    def __init__(self, manifest, destinations, *, cleanup_timeout_s=5, **options):
         if not isinstance(manifest, SourceManifest):
             raise GeneWireError('InvalidQuery')
         manifest.validate()
-        if manifest.profile != 'HtsgetBamRegional':
-            # M10 supplies native immutable-object ranges; never silently treat
-            # that object as an htsget server or replace its declared semantics.
-            raise GeneWireError('Unsupported')
         super().__init__(manifest.service, destinations, **options)
         self.manifest = manifest
         self._service = manifest.service + '#manifest:' + manifest.identity
+        self._timeout_ms=options.get('timeout_ms',600000)
+        self._cleanup_timeout=cleanup_timeout_s
+        self._cache_path=None
+        self._streams=weakref.WeakSet()
+        self._admission=threading.Lock()
+        self._closed=False
+        self._cache_report=None
+        if manifest.profile=='ImmutableBamObject':
+            from ._source_cache import empty_report
+            self._cache_report=empty_report()
+            try:self._native.validate_range(manifest.object_url,manifest.etag,manifest.source_bytes,0,manifest.source_bytes-1)
+            except BaseException:
+                super().close();raise
+
+    @property
+    def source_cache_report(self):
+        if self._cache_report is None:return None
+        return dict(self._cache_report,removed_files=list(self._cache_report['removed_files']))
+
+    def _validate_bam_request(self,object_id,reference,start,end,digest,budget):
+        if (self.manifest.query!=(self.manifest.service,object_id,reference,start,end)
+                or digest!=self.manifest.sha256 or budget<self.manifest.source_bytes):
+            raise GeneWireError('InvalidQuery')
+
+    def _bind_bam_workspace(self,target,workspace):
+        if self.manifest.profile!='ImmutableBamObject':return
+        cache=workspace.with_name(workspace.name+'.source')
+        if cache==target or (self._cache_path is not None and self._cache_path!=cache):
+            raise GeneWireError('InvalidQuery')
+        self._cache_path=cache
+
+    def _manage_source_cache(self,token,*,accepted,clean):
+        if self.manifest.profile!='ImmutableBamObject':return None
+        from ._source_cache import SourceCache, empty_report
+        self._cache_report=empty_report()
+        cache=SourceCache(self._cache_path,self.manifest,token,self._cache_report)
+        try:
+            cache.open(create=False,accepted=accepted,repair=clean and not accepted)
+            return cache
+        except BaseException as failure:
+            cache.failed(str(failure) if isinstance(failure,GeneWireError) else 'StorageFailure')
+            cache.close()
+            raise
 
     def open(self, object_id, reference, start, end):
-        if (self.manifest.service, object_id, reference, start, end) != self.manifest.query:
+        if (any(type(n) is not int for n in (start,end))
+                or (self.manifest.service, object_id, reference, start, end) != self.manifest.query):
             raise GeneWireError('InvalidQuery')
-        return ManifestStream(super().open(object_id, reference, start, end), self.manifest)
+        with self._admission:
+            if self._closed:raise GeneWireError('InvalidState')
+            if self.manifest.profile=='ImmutableBamObject':
+                if self._cache_path is None or any(not stream._closed for stream in self._streams):
+                    raise GeneWireError('InvalidState')
+                from ._source_cache import ImmutableStream, empty_report
+                self._cache_report=empty_report()
+                inner=ImmutableStream(self,self._cache_path,self.manifest,self._timeout_ms,self._cleanup_timeout,self._cache_report)
+            else:inner=super().open(object_id, reference, start, end)
+            stream=ManifestStream(inner,self.manifest)
+            # Track the resource owner itself: the timer keeps an abandoned
+            # immutable inner alive even if its integrity wrapper is dropped.
+            self._streams.add(inner)
+            return stream
+
+    def close(self):
+        error=None
+        with self._admission:
+            self._closed=True
+            streams=tuple(self._streams)
+        for stream in streams:
+            try:stream.close()
+            except GeneWireError as failure:error=error or failure
+        try:super().close()
+        except GeneWireError as failure:error=error or failure
+        if error is not None:raise error
 
 
 class ManifestStream(Stream):
@@ -35,6 +101,10 @@ class ManifestStream(Stream):
         self._verified = False
         self._failure = None
         self._reader = threading.Lock()
+
+    @property
+    def network_attempted(self):
+        return getattr(self._inner,'network_attempted',True)
 
     def _fail(self):
         self._failure = 'IntegrityFailed'

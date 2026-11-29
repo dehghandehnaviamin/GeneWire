@@ -16,6 +16,7 @@ pub(crate) enum Block {
         url: Url,
         headers: HeaderMap,
         range: Option<(u64, u64)>,
+        identity: Option<Box<(String, u64)>>,
     },
 }
 
@@ -212,6 +213,7 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<Block>> {
                     })
                     .transpose()?;
                 Ok(Block::Http {
+                    identity: None,
                     url,
                     headers,
                     range,

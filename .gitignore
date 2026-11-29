@@ -62,3 +62,9 @@ scratch/
 *.partial
 *.private-job.json
 synthetic-example/
+
+# Private verified-source caches and generated examples
+*.source/
+*.private-manifest.json
+synthetic-batch-example/
+synthetic-resume-example/

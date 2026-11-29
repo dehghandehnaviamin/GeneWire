@@ -251,6 +251,7 @@ def _client_for(job):
         from ._manifest_client import ManifestClient
         factory=ManifestClient
         options['manifest']=job.manifest
+        options['cleanup_timeout_s']=job.cleanup_timeout_s
     else:
         options['service']=job.service
     return factory(destinations=job.destinations, **options, control_token=secret,
@@ -260,6 +261,8 @@ def _client_for(job):
 
 
 def execute(operation, job, token):
+    if operation=='fetch' and job.manifest is not None and job.manifest.profile=='ImmutableBamObject':
+        return {'operation':operation,'ok':False,'error':'Unsupported'},1
     if operation in ("fetch", "recover") and util.find_spec("pysam") is None:
         return {"operation": operation, "ok": False, "error": "MissingAnalysisDependency",
                 "hint": "Install the analysis extra from the same GeneWire wheel."}, 3
@@ -308,6 +311,8 @@ def main(argv=None):
     demo.add_argument("--directory", required=True, help="New private directory for generated example files")
     batch_demo = commands.add_parser("batch-demo", help="Run a synthetic independent-job analysis workflow")
     batch_demo.add_argument("--directory", required=True, help="New private example directory")
+    resume_demo = commands.add_parser('resume-demo', help='Run a synthetic verified-prefix recovery example')
+    resume_demo.add_argument('--directory',required=True,help='New private example directory')
     batch = commands.add_parser("batch", help="Run bounded independent recoverable BAM jobs")
     batch.add_argument("--plan", required=True, help="Private version-1 JSON batch plan")
     manifest = commands.add_parser('manifest', help='Produce a private manifest from an externally trusted local BAM source')
@@ -317,7 +322,10 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         operation = args.operation
-        if operation in ("demo", "batch-demo"):
+        if operation=='resume-demo':
+            from ._resume_demo import run_resume_demo
+            result,code=run_resume_demo(Path(args.directory))
+        elif operation in ("demo", "batch-demo"):
             from ._demo import run_demo
             result, code = run_demo(Path(args.directory), batch=operation == "batch-demo")
         else:

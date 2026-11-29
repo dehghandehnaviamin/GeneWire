@@ -63,8 +63,10 @@ planning stop without implying a new binary protocol or extra format.
 
 ## Preserved next-cycle scope
 
-The original full recovery/format roadmap is deferred, not claimed complete:
-byte-offset and multi-object recovery, trusted source/version manifests, generic
+The original full recovery/format roadmap is deferred, not claimed complete.
+D027 below implements a specific trusted-manifest and immutable-chunk subset;
+it does not silently close the remaining generic requirements:
+generic byte-offset and multi-object recovery, generic
 acknowledgements, filesystem/device power-loss qualification, a production
 consumer/completeness contract, CRAM/VCF/BCF/FASTA/FASTQ extensions and broader
 platform/interpreter support. Each needs its own accepted contract and executable
@@ -94,3 +96,10 @@ mean publication occurred and does not stop independent engineering. See D027.
 **M7 observed exit:** [Public alpha and comparison qualification](docs/project/M7-QUALIFICATION.md)
 completed with exact artifact hashes and isolated PyPI installations on both
 observed targets. M8–M10 remain open and use a separate candidate version.
+
+**Observed M8/M9 exits:** [M8](docs/project/M8-QUALIFICATION.md) and
+[M9](docs/project/M9-QUALIFICATION.md) passed their own complete Linux/macOS
+artifact/comparative gates. [M10](docs/project/M10-QUALIFICATION.md) has local
+native/cache/failure and installed-workflow evidence; final CI remains pending.
+After M10, D028 authorizes a new efficiency-focused cycle with explicit measured
+baselines, multiple benefit dimensions and honest tradeoffs before implementation.

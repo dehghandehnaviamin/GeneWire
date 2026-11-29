@@ -72,6 +72,37 @@ impl NativeClient {
     fn close(&self, py: Python<'_>) -> PyResult<()> {
         py.detach(|| self.inner.close()).map_err(error)
     }
+    fn validate_range(
+        &self,
+        py: Python<'_>,
+        url: String,
+        etag: String,
+        total: u64,
+        start: u64,
+        end: u64,
+    ) -> PyResult<()> {
+        py.detach(|| self.inner.validate_range(&url, &etag, total, start, end))
+            .map_err(error)
+    }
+    fn open_range(
+        &self,
+        py: Python<'_>,
+        url: String,
+        etag: String,
+        total: u64,
+        start: u64,
+        end: u64,
+    ) -> PyResult<NativeStream> {
+        py.detach(|| {
+            self.inner
+                .open_range(&url, &etag, total, start, end)
+                .map(|inner| NativeStream {
+                    inner,
+                    python_copy_bytes: AtomicU64::new(0),
+                })
+        })
+        .map_err(error)
+    }
 }
 
 #[pyclass(frozen, module = "genewire._native")]

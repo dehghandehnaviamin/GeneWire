@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0a1 — development candidate
+
+- Add bounded independent batches, complete preflight, failure isolation and a
+  synthetic all-results-before-aggregate workflow.
+- Bind trusted source manifests to query/version/length/full and chunk hashes;
+  provide a private trusted-local producer and sanitized CLI integration.
+- Add opt-in immutable-object ranges using native policy, strong validators and
+  exact response checks; reuse only rehashed/synced verified cache chunks.
+- Preserve complete-source BAM/output admission, original accepted inode and
+  network-free accepted retry; report local reuse/network/storage/cleanup separately.
+- Add actual cache SIGKILL/storage/corruption/validator/cancellation checks and an
+  installed synthetic resume example. Exact qualification/publication is recorded
+  in the project ledger; 0.1.0a1 public bytes are unchanged.
+
 ## 0.1.0a1 — public experimental alpha, 2026-11-29
 
 - Add fetch/recover/inspect/clean CLI and a generated loopback BAM example.

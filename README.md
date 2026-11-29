@@ -11,7 +11,7 @@
 <p align="center"><strong>Genomics · Networking · Systems Engineering</strong></p>
 
 <p align="center">
-  <a href="docs/project/STATUS.md">Experimental · Public alpha 0.1.0a1</a>
+  <a href="docs/project/STATUS.md">Experimental · Scoped BAM alpha</a>
   &nbsp;|&nbsp; <a href="LICENSE">Apache-2.0</a>
   &nbsp;|&nbsp; <a href="CONTRIBUTING.md">Contributions welcome</a>
 </p>
@@ -70,10 +70,13 @@ private configuration and loopback traffic. Real jobs use an explicit private
 JSON configuration and operator-approved service/IP pins. Recovery requires an
 externally trusted digest; the tool does not invent source authenticity.
 
-Development candidate 0.2.0a1 adds bounded independent `batch` jobs and a
-`batch-demo` complete-analysis example; see the [CLI guide](docs/cli.md#independent-batches-020a1-development). These are absent from public 0.1.0a1. Trusted source manifests and a local
-producer in this candidate bind query/version/length/full and chunk hashes;
-partial immutable-object recovery remains under M10 development.
+The 0.2.0a1 line adds bounded independent `batch` jobs and a
+`batch-demo` complete-analysis example; see the [CLI guide](docs/cli.md#independent-batches-020a1-development). These are absent from 0.1.0a1. Trusted source manifests and a local
+producer bind query/version/length/full and chunk hashes. Opt-in immutable-object
+recovery reuses verified chunks through native HTTP ranges; htsget partials still
+restart. Run `genewire resume-demo --directory ./synthetic-resume-example` for a
+complete synthetic example. Exact publication/qualification status remains in
+the [project ledger](docs/project/STATUS.md).
 
 The [controlled BAM comparison](docs/benchmarks/bam-alpha.md) retains complete
 results, including higher GeneWire process-tree RSS and no general latency lead
@@ -108,20 +111,21 @@ biological validity, consent, or permission to share a dataset.
 
 ## Proposed architecture
 
-The proposed M1 subset separates an existing ticket/data service, a bounded Rust
-stream engine, the Python boundary and a supervised analysis consumer.
+The scoped BAM workflow separates existing htsget or explicit immutable-object
+sources, a bounded Rust HTTP reader, private Python job/cache management and a
+supervised BAM consumer.
 Transport completion, successful analysis and an independent oracle match are
 different outcomes. Read the [draft contracts](docs/spec/README.md) for their limits.
 
 <p align="center">
-  <img src="assets/diagrams/architecture.svg" alt="Proposed M1 architecture: existing htsget services feed a policy-checked Rust stream engine, a Python bridge and a supervised analysis consumer; Rust and Python have local partial implementations; the complete design remains unqualified" width="100%">
+  <img src="assets/diagrams/architecture.svg" alt="Experimental BAM workflow: htsget or manifest-defined immutable sources use the pinned native reader, bounded Python batch jobs, verified private cache and supervised output admission; the evidence ledger defines qualification" width="100%">
 </p>
 
 | Proposed layer | Responsibility | Status |
 | --- | --- | --- |
-| Upstream adapter | Existing htsget request, ticket and ordered data blocks | Local prototype |
+| Upstream adapter | Existing htsget tickets or explicit immutable-object ranges | Experimental scoped implementation |
 | Rust stream engine | Bounded delivery, exposure-based retry, cancellation and terminal reports | Local prototype |
-| Python integration | Owned byte chunks, typed errors and explicit close | Local prototype |
+| Python integration | Owned chunks, trusted manifests, bounded batches and explicit close | Experimental scoped implementation |
 | Analysis boundary | Full decode/filter and separate analysis-completion outcome | Local supervised BAM adapter with provisional staging |
 | Network/security policy | Credential isolation, destination checks and finite budgets | Local controls; further review required |
 
@@ -158,8 +162,10 @@ ledger defines what has actually been exercised.
 - **Qualified BAM job scope:** expanded span/flag/multiplicity/field checks and
   accepted-output recovery passed CI. The concrete current backlog is complete;
   [further milestone scope needs replanning](docs/project/CONTRACT-REVIEW.md).
-- **Later / under research:** byte-offset resume, object manifests, multi-object
-  recovery and broader storage/durability qualification.
+- **0.2.0a1 line:** private source manifests, independent batch jobs and validated
+  immutable-object chunk reuse; [contracts and qualification](docs/project/STATUS.md).
+- **Later / under research:** general multi-object recovery, more formats and
+  broader storage/durability qualification.
 - **Under research:** authenticated transport and authorization integration.
 - **Under research:** format-aware extensions without changing scientific content.
 - **Planned:** reproducible interoperability, correctness, and performance tooling.

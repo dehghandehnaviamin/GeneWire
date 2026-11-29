@@ -14,7 +14,7 @@ import urllib.parse
 import urllib.request
 import venv
 
-from prepare_publication import require
+from prepare_publication import require, publication_features
 
 
 def run(provenance_path,requirements):
@@ -23,6 +23,12 @@ def run(provenance_path,requirements):
     summary_path=root/'docs/project/evidence'/('ci-'+str(provenance['qualification_run']))/'summary.json'
     require(hashlib.sha256(summary_path.read_bytes()).hexdigest()==provenance['qualification_summary_sha256'],'qualification summary changed')
     summary=json.loads(summary_path.read_text())
+    job=summary['jobs'][0]
+    package_name=job['runner']+'-package.json'
+    package_path=summary_path.parent/package_name
+    require(hashlib.sha256(package_path.read_bytes()).hexdigest()==job['archived_report_sha256'][package_name],'qualified feature evidence changed')
+    features=publication_features(json.loads(package_path.read_text()))
+    require(provenance.get('verified_features',[])==features,'publication feature provenance changed')
     expected={}
     for job in summary['jobs']:
         for item in job['artifact_files']:
@@ -68,10 +74,22 @@ def run(provenance_path,requirements):
         require(result.returncode==0,'public installed lifecycle failed')
         demo=json.loads(result.stdout)
         require(demo['ok'] and demo['report']['records']==['B','C','D'] and demo['report']['new_requests_after_release']==0,'public installed truth/recovery mismatch')
+        if 'trusted_source_manifest' in features:require(demo['report']['manifest_verified'],'public manifest workflow failed')
+        for feature,operation in [('independent_batch','batch-demo'),('immutable_source_resume','resume-demo')]:
+            if feature not in features:continue
+            result=subprocess.run([str(command),operation,'--directory',str(base/operation)],cwd=base,env=clean,capture_output=True,timeout=300)
+            require(result.returncode==0,'public installed additional workflow failed')
+            observed=json.loads(result.stdout);require(observed['ok'],'public installed additional workflow incomplete')
+            value=observed['report']
+            if feature=='independent_batch':require(value['complete_analysis'] and value['new_requests_on_retry']==0,'public batch truth mismatch')
+            else:require(value['full_record_digest_matched'] and value['records']==8000 and value['bytes_reused']==65536
+                         and value['new_network_bytes']==value['source_bytes']-65536 and value['new_requests_after_release']==0
+                         and value['output_identity_preserved'],'public immutable resume truth mismatch')
     return dict(successful=True,version=version,qualified_source_commit=provenance['qualified_source_commit'],
         qualification_run=provenance['qualification_run'],public_files=observed,
         platform=platform.platform(),python=platform.python_version(),installed_outside_checkout=True,
         installed_with_locked_hashes=True,synthetic_records=['B','C','D'],new_requests_after_release=0,
+        verified_features=features,
         verifier_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
 
 

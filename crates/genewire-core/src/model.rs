@@ -122,6 +122,7 @@ impl Configuration {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UpstreamProfile {
     HtsgetBamRegional,
+    ImmutableBamObject,
 }
 
 #[derive(Clone)]

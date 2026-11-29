@@ -195,9 +195,56 @@ receipt. Complete retained sources keep the existing M3 integrity/recovery gate;
 partial htsget responses still restart. `demo` now exercises the actual local
 producer, bound recover/inspect/clean and network-free accepted retry.
 
-The manifest schema also defines `ImmutableBamObject`, adding a strong quoted
-ETag and object URL. That opt-in transport remains an explicit M10 gate; the M9
-increment rejects it as Unsupported rather than interpreting it as htsget.
-Locators may contain credentials; keep the manifest private. A locator cannot
-authorize a destination absent from the native policy. URL/ETag refresh alone
-preserves identity only for otherwise identical trusted encoded source metadata.
+`ImmutableBamObject` adds a strong quoted ETag and explicit object URL. The M10
+extension implements it for recover/inspect/clean; direct `fetch` of this profile
+remains Unsupported. Locators may contain credentials; keep the manifest private.
+A locator cannot authorize an origin/IP absent from native policy. URL/ETag
+refresh alone preserves identity only for otherwise identical trusted encoded
+source metadata. Control credentials are never forwarded to this object.
+
+## Verified immutable-object recovery (0.2.0a1 line)
+
+The exercised synthetic example creates a private manifest, stops after one
+verified chunk, requests only the remaining chunks, checks all 8,000 records,
+releases retained input and retries without network or decode:
+
+```bash
+genewire resume-demo --directory ./synthetic-resume-example
+```
+
+In an operator-trusted private producer descriptor, select `ImmutableBamObject`
+and include `object_url` and a quoted strong ASCII `etag` alongside the version fields.
+This source can be a whole BAM object; output is still filtered to the bound
+region. This profile is not an htsget response, generic offset appending or
+format-aware ranged decoding. Missing chunks use the same native pinned HTTP
+engine with exact Range/If-Match and require 206, exact range/total/length,
+identity encoding and matching ETag. 200 fallback, denial/expiry, changed or weak
+validators, truncation and incorrect chunk/full hashes fail without accepting
+partial output. Refresh a locator only through newly trusted metadata.
+
+A private `<workspace>.source` sibling holds a stable lock, identity receipt and
+at most 1024 known chunk files. Only complete length/digest-verified, file-synced,
+renamed and directory-synced chunks are reused. Every retained prefix is rehashed
+before requests; incomplete `chunk.partial` is discarded. Verified prefix bytes
+are replayed locally into the ordinary complete-source spool, so this avoids
+network transfer while retaining extra local reads/writes and storage. It does
+not provide a zero-copy append or physical power-loss guarantee.
+
+`source_cache` reports actual invocation `bytes_reused`/`bytes_downloaded`, logical
+`retained_source_bytes`, `verified_prefix_bytes`, sync and cleanup separately.
+Unknown retention after a storage failure is null. Native payload/copy counters
+cover new native transfers, not Python cache replay, hashing allocations, the
+spool, decoder or total process RSS. A complete cached replay can therefore have
+`transport=null`; no network attempt was needed. Source bytes in the ordinary
+receipt remain historical as before. `source_reused` keeps its M3 complete-spool
+meaning; chunk replay is reported separately in `source_cache`.
+
+Inspection creates nothing and performs no sync or requests. Clean preflights
+all cache metadata under its original lock before changing the job; it preserves
+valid incomplete prefixes, removes a known corrupt/gapped suffix only through
+explicit clean, and releases accepted-job chunks while retaining lock/identity.
+Accepted output recovery needs no redundant cache contents. Unsafe metadata or
+foreign entries still prevent deletion. Cache release is retryable after crash;
+public output and original accepted inode are preserved. These are cooperating-
+owner local POSIX process-crash checks, not secure erasure or network-filesystem
+qualification. Keep all private configs, manifests, caches and fixtures outside Git.

@@ -141,6 +141,9 @@ pub struct Client {
 impl Client {
     pub fn new(config: Configuration) -> Result<Self> {
         config.limits.validate()?;
+        if config.upstream_profile != UpstreamProfile::HtsgetBamRegional {
+            return err(Category::Unsupported);
+        }
         if let Some(pem) = &config.additional_ca_pem {
             if pem.is_empty() || pem.len() > 65536 {
                 return err(Category::InvalidQuery);
@@ -182,6 +185,83 @@ impl Client {
         })
     }
     pub fn open(&self, query: Query) -> Result<Stream> {
+        self.open_prepared(Some(query), None, UpstreamProfile::HtsgetBamRegional)
+    }
+    fn range_block(
+        &self,
+        url: &str,
+        etag: &str,
+        total: u64,
+        start: u64,
+        end: u64,
+    ) -> Result<Block> {
+        if url.len() > 4096
+            || url.bytes().any(|b| b.is_ascii_control())
+            || !(2..=512).contains(&etag.len())
+            || !etag.starts_with('"')
+            || !etag.ends_with('"')
+            || etag.as_bytes()[1..etag.len() - 1]
+                .iter()
+                .any(|b| !(33..=126).contains(b) || *b == b'"')
+            || total == 0
+            || start > end
+            || end >= total
+        {
+            return err(Category::InvalidQuery);
+        }
+        if total > self.owner.config.limits.result_bytes {
+            return err(Category::ResourceLimit);
+        }
+        let url = url::Url::parse(url).map_err(|_| Error::new(Category::InvalidQuery))?;
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "range",
+            format!("bytes={start}-{end}")
+                .parse()
+                .map_err(|_| Error::new(Category::InvalidQuery))?,
+        );
+        headers.insert(
+            "if-match",
+            etag.parse()
+                .map_err(|_| Error::new(Category::InvalidQuery))?,
+        );
+        network::admit(&self.owner.config, &url, &headers, false)?;
+        Ok(Block::Http {
+            url,
+            headers,
+            range: Some((start, end)),
+            identity: Some(Box::new((etag.into(), total))),
+        })
+    }
+    /// Validate configuration/identity without a request or stream admission.
+    pub fn validate_range(
+        &self,
+        url: &str,
+        etag: &str,
+        total: u64,
+        start: u64,
+        end: u64,
+    ) -> Result<()> {
+        self.range_block(url, etag, total, start, end).map(|_| ())
+    }
+    /// One explicit immutable range, using the ordinary pinned HTTP reader.
+    pub fn open_range(
+        &self,
+        url: &str,
+        etag: &str,
+        total: u64,
+        start: u64,
+        end: u64,
+    ) -> Result<Stream> {
+        let block = self.range_block(url, etag, total, start, end)?;
+        self.open_prepared(None, Some(vec![block]), UpstreamProfile::ImmutableBamObject)
+    }
+    fn open_prepared(
+        &self,
+        query: Option<Query>,
+        blocks: Option<Vec<Block>>,
+        profile: UpstreamProfile,
+    ) -> Result<Stream> {
         if tokio::runtime::Handle::try_current().is_ok() {
             return err(Category::InvalidState);
         }
@@ -207,7 +287,7 @@ impl Client {
                 may_have_partial_output: false,
                 cleanup: Cleanup::NotStarted,
                 cleanup_error: None,
-                upstream_profile: self.owner.config.upstream_profile,
+                upstream_profile: profile,
                 capability_evidence: CapabilityEvidence::Configured,
                 memory: MemoryReport::default(),
             }),
@@ -227,7 +307,7 @@ impl Client {
             shared,
             reader: Mutex::new(Reader {
                 query,
-                blocks: None,
+                blocks: blocks.map(Into::into),
                 current: None,
                 pending: Bytes::new(),
                 pending_storage_bytes: 0,
@@ -460,7 +540,7 @@ impl Stream {
 }
 
 struct Reader {
-    query: Query,
+    query: Option<Query>,
     blocks: Option<VecDeque<Block>>,
     current: Option<Response>,
     pending: Bytes,
@@ -504,6 +584,8 @@ impl Reader {
                     .into(),
             );
             shared.payload(self.retained_payload(), 0, 0);
+            shared.state(State::Fetching);
+        } else {
             shared.state(State::Fetching);
         }
         loop {
@@ -598,6 +680,7 @@ impl Reader {
                     url,
                     headers,
                     range,
+                    identity,
                 } => {
                     self.attempts += 1;
                     let response = network::get(config, url.clone(), headers.clone(), false).await;
@@ -636,6 +719,15 @@ impl Reader {
                         {
                             return err(Category::ResponseInvalid);
                         }
+                        if let Some((etag, expected_total)) = identity.as_deref()
+                            && (total != expected_total.to_string()
+                                || length != Some(b - a + 1)
+                                || response.headers().get_all("content-range").iter().count() != 1
+                                || response.headers().get_all("etag").iter().count() != 1
+                                || header(&response, "etag").as_deref() != Some(etag.as_str()))
+                        {
+                            return err(Category::ResponseInvalid);
+                        }
                         self.expected = Some(b - a + 1);
                     } else {
                         if response.status() != 200 {
@@ -668,7 +760,11 @@ impl Reader {
         }
     }
     async fn ticket(&self, config: &Configuration, shared: &Shared) -> Result<Vec<Block>> {
-        let url = self.query.url(&config.service)?;
+        let url = self
+            .query
+            .as_ref()
+            .ok_or(Error::new(Category::InvalidState))?
+            .url(&config.service)?;
         for attempt in 1..=3 {
             let response = network::get(config, url.clone(), HeaderMap::new(), true).await;
             let response = match response {

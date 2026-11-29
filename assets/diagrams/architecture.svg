@@ -1,36 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="780" viewBox="0 0 1280 780" role="img" aria-labelledby="title desc">
 <title id="title">GeneWire scoped BAM alpha architecture</title>
-<desc id="desc">Existing htsget services feed a policy-checked Rust stream engine and Python bridge. A supervised analysis consumer has a separate completion gate. The optional M3 job layer retains a SHA-256-pinned complete source, supports cooperative cancellation and serializes cancellation with output-link admission. A synced receipt recognizes publication after a crash; incomplete downloads restart without byte-offset resume. Read-only inspection and explicit recoverable source release use the same lock and retain the accepted result alias and receipt. The alpha CLI uses private versioned configuration, sanitized JSON reports and a signal wakeup adapter; source-derived wheels are checked by isolated installation.</desc>
+<desc id="desc">Existing source services and explicit immutable HTTP objects use the same policy-checked Rust reader. Private operator configuration and externally trusted manifests bind query, source version, length and full/chunk digests. The Python workflow runs at most four independent jobs. Immutable sources reuse only rehashed, synced verified chunks in a private locked sibling cache, replaying them into the complete source spool; htsget partials restart. The supervised BAM consumer and atomic accepted-output gate remain separate from transport. Inspection and recoverable source/cache release retain receipt/lock inodes and accepted output. Native payload counters do not bound total process memory; local POSIX process-crash evidence does not establish physical power-loss safety or a performance advantage.</desc>
 <style>text { font-family: Arial, Helvetica, sans-serif; } path { stroke-linecap: round; stroke-linejoin: round; }</style>
 <rect width="1280" height="780" fill="#f3f7f0"/>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#527262"/></marker></defs>
 <text x="40" y="48" font-size="30" fill="#17201d" font-weight="700" text-anchor="start">Regional streaming architecture</text>
-<text x="40" y="78" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">BAM alpha candidate: policy-checked stream, recoverable jobs, CLI and isolated artifact checks</text>
+<text x="40" y="78" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">Experimental BAM: trusted intent, pinned transport, verified progress and explicit output admission</text>
 <rect x="1000" y="25" width="240" height="34" rx="12" fill="#e5f3d7" stroke="#e5f3d7"/>
 <text x="1120" y="48" font-size="12" fill="#3d6329" font-weight="700" text-anchor="middle">BAM / ALPHA CANDIDATE</text>
 <rect x="40" y="155" width="310" height="175" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
-<text x="60" y="189" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Existing htsget services</text>
-<text x="60" y="221" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Ticket / ordered fragments</text>
-<text x="60" y="247" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">HTTPS and bounded inline data</text>
-<text x="60" y="273" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Source semantics remain trusted</text>
+<text x="60" y="189" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Existing source services</text>
+<text x="60" y="221" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">htsget tickets / immutable objects</text>
+<text x="60" y="247" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">HTTPS / explicit source identity</text>
+<text x="60" y="273" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">No inferred source authenticity</text>
 <rect x="410" y="130" width="430" height="420" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
-<text x="430" y="164" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Rust core (local)</text>
+<text x="430" y="164" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Rust policy + stream core</text>
 <text x="430" y="196" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">HTTP + destination policy</text>
-<text x="430" y="222" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Credential isolation / ticket checks</text>
+<text x="430" y="222" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Ticket / strong range validation</text>
 <rect x="430" y="255" width="390" height="88" rx="12" fill="#e5f3d7" stroke="#c6d2c9"/>
 <text x="450" y="288" font-size="21" fill="#3d6329" font-weight="700" text-anchor="start">Bounded encoded-byte stream</text>
 <text x="450" y="318" font-size="17" fill="#3d6329" font-weight="400" text-anchor="start">Ordered delivery / backpressure</text>
 <text x="450" y="387" font-size="20" fill="#17201d" font-weight="700" text-anchor="start">Exposure-based retry</text>
 <text x="450" y="417" font-size="18" fill="#52665b" font-weight="400" text-anchor="start">Cancellation / task joins</text>
 <text x="450" y="447" font-size="18" fill="#52665b" font-weight="400" text-anchor="start">Immutable terminal outcome</text>
-<text x="450" y="494" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">Tokio core; local evaluation only</text>
+<text x="450" y="494" font-size="16" fill="#52665b" font-weight="400" text-anchor="start">Pinned HTTP; isolated credentials</text>
 <rect x="900" y="155" width="340" height="175" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
 <text x="920" y="189" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Python API + CLI</text>
-<text x="920" y="221" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Owned byte chunks / typed errors</text>
-<text x="920" y="247" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Synchronous pull reader</text>
-<text x="920" y="273" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Private config / JSON reports</text>
+<text x="920" y="221" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Private plans / 1–4 active jobs</text>
+<text x="920" y="247" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Trusted query + source manifests</text>
+<text x="920" y="273" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Private source cache / JSON reports</text>
 <rect x="900" y="405" width="340" height="145" rx="12" fill="#ffffff" stroke="#c6d2c9"/>
-<text x="920" y="439" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Analysis adapter (local)</text>
+<text x="920" y="439" font-size="22" fill="#17201d" font-weight="700" text-anchor="start">Supervised BAM analysis</text>
 <text x="920" y="471" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Full decode + declared filtering</text>
 <text x="920" y="497" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Supervised process / staging</text>
 <text x="920" y="523" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Provisional until final gate</text>
@@ -45,8 +45,8 @@
 <text x="1088" y="374" font-size="14" fill="#52665b" font-weight="400" text-anchor="start">Provisional bytes</text>
 <path d="M410 460 L350 460" fill="none" stroke="#527262" stroke-width="2.5" marker-end="url(#arrow)"/>
 <path d="M1070 155 V108 H195 V155" fill="none" stroke="#527262" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="640" y="102" font-size="14" fill="#52665b" font-weight="400" text-anchor="middle">Configured query using existing htsget</text>
-<text x="40" y="584" font-size="17" fill="#3d6329" font-weight="700">BAM jobs: pinned source → cancellable analysis → accepted output → receipt → safe source release (RFC 0002)</text>
+<text x="640" y="102" font-size="14" fill="#52665b" font-weight="400" text-anchor="middle">Configured htsget query or explicit immutable range</text>
+<text x="40" y="584" font-size="17" fill="#3d6329" font-weight="700">BAM jobs: trusted identity → verified cache → complete spool → accepted result → safe input release</text>
 <rect x="40" y="610" width="1200" height="100" rx="12" fill="#e5f3d7" stroke="#c6d2c9"/>
 <text x="65" y="644" font-size="21" fill="#3d6329" font-weight="700" text-anchor="start">Transport complete</text>
 <text x="65" y="676" font-size="16" fill="#3d6329" font-weight="400" text-anchor="start">Ordered bytes + HTTP checks</text>
@@ -54,5 +54,5 @@
 <text x="475" y="676" font-size="16" fill="#3d6329" font-weight="400" text-anchor="start">Full consumer success</text>
 <text x="875" y="644" font-size="21" fill="#3d6329" font-weight="700" text-anchor="start">Oracle matched</text>
 <text x="875" y="676" font-size="16" fill="#3d6329" font-weight="400" text-anchor="start">Independent synthetic truth</text>
-<text x="40" y="752" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">No byte-offset resume. M3 reuse requires a trusted digest; no power-loss or performance advantage claim.</text>
+<text x="40" y="752" font-size="17" fill="#52665b" font-weight="400" text-anchor="start">Htsget partials restart; immutable sources reuse verified chunks. Local POSIX; no power-loss or speed claim.</text>
 </svg>

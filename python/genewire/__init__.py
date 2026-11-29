@@ -91,6 +91,13 @@ class Client:
     def close(self) -> None:
         self._native.close()
 
+    def open_range(self, url: str, etag: str, total: int, start: int, end: int) -> Stream:
+        """Explicit inclusive immutable-object byte range; no genomic inference."""
+        if (type(url) is not str or type(etag) is not str
+                or any(type(n) is not int or not 0 <= n <= 2**63-1 for n in (total,start,end))):
+            raise GeneWireError('InvalidQuery')
+        return Stream(self._native.open_range(url,etag,total,start,end))
+
     def __enter__(self) -> Client:
         return self
 

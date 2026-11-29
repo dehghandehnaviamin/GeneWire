@@ -11,7 +11,7 @@ Version 1 binds the configured service/object/reference/half-open interval,
 an opaque operator-selected source version, exact encoded source byte length,
 full SHA-256, chunk size and ordered chunk SHA-256 values. Supported profiles are
 `HtsgetBamRegional` and opt-in `ImmutableBamObject`. The latter additionally
-supplies one explicit HTTPS object locator and a strong quoted ETag. Local test
+supplies one explicit HTTPS object locator and a strong quoted ASCII ETag. Local test
 HTTP remains loopback-only. The source can be a complete BAM object; output is
 still filtered to the bound query. It is not advertised as an htsget response.
 
@@ -57,7 +57,9 @@ are reported separately from destination acceptance.
 
 Inspection never creates a cache or issues requests. Explicit clean releases
 owned cache chunks after the ordinary job clean gate while retaining the cache
-identity/lock; it never recursively removes arbitrary directories or erases the
+identity/lock. For incomplete jobs, explicit clean can discard a known corrupt
+or gapped suffix after preflighting every file type/owner/link/permission, keeping
+only the verified prefix. It never recursively removes arbitrary directories or erases the
 accepted destination. It cannot claim all genomic copies were securely erased.
 Corrupt redundant cache content cannot invalidate an accepted result; unsafe
 metadata still prevents cache deletion. Contending operations report busy.

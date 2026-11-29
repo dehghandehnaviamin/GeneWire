@@ -49,3 +49,19 @@ arbitrary descendant reaping after supervisor SIGKILL, a sandbox against a parse
 exploit, malicious same-user mutation protection, source completeness, generic
 exactly-once side effects or byte-offset/multi-object recovery. Those are separate
 contracts and evaluation targets, not silently completed alpha requirements.
+
+## D027 compatibility extensions in the 0.2.0a1 line
+
+The preceding contract describes the 0.1.0a1 htsget base and is unchanged for that
+profile. [RFC 0004](../rfcs/0004-independent-bam-batches.md) adds bounded independent
+jobs without merged-region semantics. [RFC 0003](../rfcs/0003-trusted-bam-source-manifests.md)
+adds explicit externally trusted source versions/length/full and chunk digests.
+The immutable-object profile reuses exact validated native HTTP ranges and a
+private verified-chunk cache, then replays the complete source through the same
+BAM decoder/admission gate. It does not splice fresh htsget responses or change
+the version-1 M3 receipt schema. Source identity enters its existing request
+fingerprint; changing version/query/encoded identity cannot reuse an old job.
+The optional source_cache report distinguishes actual new network bytes, local
+prefix reuse and logical retained input. Direct fetch of immutable sources is
+Unsupported; use the recoverable workflow. See the [CLI guide](../cli.md) for
+executed examples and the [current ledger](../project/STATUS.md) for exact gates.

@@ -21,6 +21,7 @@ class WorkspaceReport:
     removed_files: tuple[str, ...]
     sync_confirmed: bool
     cleanup_complete: bool
+    source_cache: dict | None = None
 
 
 def _usage(job, entries, source_limit, result_limit, token):
@@ -82,9 +83,12 @@ def _manage(client, object_id, reference, start, end, destination, workspace, *,
     source_verified = result_verified = output_verified = synced = False
     cleanup_ok = True
     removed = []
+    cache=None
     try:
         token._check()
         target, job = store._job_paths(destination, workspace)
+        bind=getattr(client,'_bind_bam_workspace',None)
+        if bind is not None:bind(target,job)
         fingerprint = store._job_fingerprint(client, object_id, reference, start, end, target,
                                               expected_sha256, max_source_bytes, max_output_bytes)
         lock = store._open_job_lock(job, create=False)
@@ -94,6 +98,9 @@ def _manage(client, object_id, reference, start, end, destination, workspace, *,
             store._fail("CheckpointMissing")
         source_bytes, result_bytes, source_verified, result_verified, output_verified = _snapshot(
             job, target, state, entries, expected_sha256, max_source_bytes, max_output_bytes, token)
+        cache_manager=getattr(client,'_manage_source_cache',None)
+        accepted=state['phase'] in ('Committed','Releasing','Released') and output_verified
+        if cache_manager is not None:cache=cache_manager(token,accepted=accepted,clean=clean)
         if clean:
             phase = state["phase"]
             if phase == "Committed":
@@ -109,25 +116,36 @@ def _manage(client, object_id, reference, start, end, destination, workspace, *,
                 store._sync_dir(job)
             source_bytes, result_bytes = _usage(
                 job, store._scan_workspace(job), max_source_bytes, max_output_bytes, token)
+            if cache is not None:cache.clean(accepted=accepted)
             synced = True
     except GeneWireError as failure:
         error = str(failure)
+        if cache is not None:cache.failed(error)
     except FileNotFoundError:
         error = "CheckpointMissing" if lock is None else "CheckpointInvalid"
+        if cache is not None:cache.failed(error)
     except (OSError, ValueError):
         error = "StorageFailure"
         cleanup_ok = False
+        if cache is not None:cache.failed(error)
     finally:
+        if cache is not None:
+            try:cache.close()
+            except OSError:
+                cleanup_ok=False;error=error or 'StorageFailure'
         if lock is not None:
             try:
                 lock.close()
             except OSError:
                 error = error or "StorageFailure"
                 cleanup_ok = False
+    cache_report=getattr(client,'source_cache_report',None)
+    if cache_report is not None:cleanup_ok=cleanup_ok and cache_report['cleanup_complete']
     return WorkspaceReport(
         "Failed" if error else "Cleaned" if clean else "Inspected", error,
         state["phase"] if state else "New", source_bytes, result_bytes,
         source_verified, result_verified, output_verified, tuple(removed), synced, cleanup_ok,
+        cache_report,
     )
 
 

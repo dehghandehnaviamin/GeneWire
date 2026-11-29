@@ -371,3 +371,24 @@ also runs the actually installed `batch-demo` outside the checkout. The composit
 now requires comparative evidence and installed batch completeness; missing
 comparative reports cannot silently bypass that gate. Historical compiler-drift
 negative controls adapt only their in-memory version field to the new candidate.
+
+## D027 immutable-source range/cache extension
+
+`Client.open_range(url, etag, total, start, end)` reads an explicit inclusive
+immutable byte range with no inferred genomic meaning. The private CLI manifest
+adapter validates admission before filesystem effects, uses native HTTP for each
+missing chunk and replays only verified cached bytes into existing recovery.
+The exercised `genewire resume-demo --directory ./synthetic-resume-example`
+workflow covers trusted producer, one retained chunk, missing-only retry,
+8,000 full-record truth and network-free accepted output after clean.
+
+Full discovery and the repeated harness include `test_resume.py` and
+`test_cache_storage.py`. The latter runs actual SIGKILL and EIO before/after
+20 cache receipt/file/rename/directory/close/release boundaries plus four chunk
+short-write/ENOSPC/flush/close controls. The first local parent-directory fixture
+comparison used an unresolved macOS temporary alias and failed to reach two
+points; canonical path matching was corrected before all 44 observations passed.
+This was an injection-fixture error, not a passing crash observation.
+The package/composite gates require the actually installed resume workflow and
+complete structured cache matrix. Native payload counters exclude local replay
+and Python hashing. See [RFC 0003](rfcs/0003-trusted-bam-source-manifests.md).

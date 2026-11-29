@@ -252,14 +252,14 @@ class ManifestTests(unittest.TestCase):
                 process,result=invoke('recover',path);self.assertEqual(result['report']['error'],'CheckpointMismatch')
                 self.assertEqual(len(seen),count);self.assertEqual((root/'output.bam').stat().st_ino,inode)
 
-    def test_batch_output_cannot_overlap_manifest_and_immutable_profile_is_not_silently_reinterpreted(self):
+    def test_batch_output_cannot_overlap_manifest_and_immutable_fetch_is_explicitly_unsupported(self):
         with TemporaryDirectory() as directory,service() as (origin,seen,_):
             root=Path(directory);path=job_with_manifest(root,origin,b'ABCD',destination='manifest.json')
             batch=private(root/'plan.json',dict(version=1,jobs=[path.name]))
             with self.assertRaises(cli.ConfigError):load_plan(batch)
             m=manifest(b'ABCD',origin,profile='ImmutableBamObject',object_url=origin+'/file',etag='"strong"')
             path=job_with_manifest(root,origin,b'ABCD',m)
-            process,result=invoke('recover',path);self.assertEqual(result['error'],'Unsupported')
+            process,result=invoke('fetch',path);self.assertEqual(result['error'],'Unsupported')
             self.assertEqual(seen,[]);self.assertFalse((root/'job').exists())
 
 

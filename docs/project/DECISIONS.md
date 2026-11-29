@@ -757,3 +757,14 @@ Decisions record rationale and limits, not implementation claims.
   [M9](evidence/ci-46201449129/summary.json) preserve 20 raw reports per run,
   bound to 60/63 distinct snapshot inputs. Scoped M8/M9 are complete; M10 remains
   separately in development. No public 0.2.0a1 release is implied.
+
+- **M10 frozen local gate:** 51 Rust, 152 Python and repeated 104 job checks
+  passed without skips, including 44 new cache faults and 34 resume observations.
+  Exact fresh-target installed artifacts pass all three demos and a separate
+  192-trial comparison; [70-input raw evidence](evidence/2026-11-29-m10/summary.json)
+  retains honest losses. No general indexed-HTSlib latency/RSS advantage follows.
+  The first local source archive had current bytes but a reused build target
+  yielded stale native code; actual installed resume rejected it. Fresh target,
+  archive/wheel source-byte and native API checks are now mandatory. No bad
+  M10 artifact was published. Local OSV 403 is unavailable, not clean evidence;
+  final remote current-advisory/composite gates remain required before M10 exit.

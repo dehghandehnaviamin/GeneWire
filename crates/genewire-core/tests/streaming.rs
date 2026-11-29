@@ -1089,3 +1089,192 @@ fn mixed_large_blocks_reserve_inline_and_pending_payload_without_replay() {
     stream.close().unwrap();
     assert_eq!(stream.result().memory.current_payload_bytes, 0);
 }
+
+#[test]
+fn immutable_range_uses_exact_identity_and_never_forwards_control_credentials() {
+    let server = Server::new(|request, _| {
+        let request = request.to_ascii_lowercase();
+        assert!(request.starts_with("get /object?access=synthetic "));
+        assert!(request.contains("range: bytes=1-2\r\n"));
+        assert!(request.contains("if-match: \"v1\"\r\n"));
+        assert!(request.contains("accept-encoding: identity\r\n"));
+        assert!(!request.contains("authorization:"));
+        b"HTTP/1.1 206 Partial Content\r\nContent-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\nConnection: close\r\n\r\nBC".to_vec()
+    });
+    let mut config = server.config();
+    config.control_token = Some("synthetic-secret".into());
+    let client = Client::new(config).unwrap();
+    let stream = client
+        .open_range(
+            &format!("{}/object?access=synthetic", server.origin),
+            "\"v1\"",
+            4,
+            1,
+            2,
+        )
+        .unwrap();
+    let mut bytes = Vec::new();
+    loop {
+        let part = stream.read_chunk(1).unwrap();
+        if part.is_empty() {
+            break;
+        }
+        bytes.extend(part);
+    }
+    assert_eq!(bytes, b"BC");
+    assert_eq!(
+        stream.finish().unwrap().upstream_profile,
+        genewire_core::UpstreamProfile::ImmutableBamObject
+    );
+    stream.close().unwrap();
+    client.close().unwrap();
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn immutable_range_rejects_fallback_missing_changed_or_ambiguous_metadata() {
+    let variants = [
+        (
+            200,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\n",
+        ),
+        (206, "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\n"),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: W/\"v1\"\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: \"changed\"\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/*\r\nETag: \"v1\"\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/5\r\nETag: \"v1\"\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 0-1/4\r\nETag: \"v1\"\r\n",
+        ),
+        (206, "Content-Range: bytes 1-2/4\r\nETag: \"v1\"\r\n"),
+        (
+            206,
+            "Content-Length: 3\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\nContent-Encoding: gzip\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\nETag: \"v1\"\r\n",
+        ),
+        (
+            206,
+            "Content-Length: 2\r\nContent-Range: bytes 1-2/4\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\n",
+        ),
+    ];
+    for (status, headers) in variants {
+        let server = Server::new(move |_, _| {
+            format!("HTTP/1.1 {status} Synthetic\r\n{headers}Connection: close\r\n\r\nBC")
+                .into_bytes()
+        });
+        let client = Client::new(server.config()).unwrap();
+        let stream = client
+            .open_range(&format!("{}/object", server.origin), "\"v1\"", 4, 1, 2)
+            .unwrap();
+        assert_eq!(
+            stream.read_chunk(16).unwrap_err().category,
+            Category::ResponseInvalid
+        );
+        stream.close().unwrap();
+        client.close().unwrap();
+    }
+}
+
+#[test]
+fn immutable_range_static_admission_is_network_free() {
+    let server = Server::new(|_, _| panic!("invalid immutable request reached server"));
+    let client = Client::new(server.config()).unwrap();
+    let url = format!("{}/object", server.origin);
+    for (etag, total, start, end) in [
+        ("W/\"v1\"", 4, 0, 3),
+        ("v1", 4, 0, 3),
+        ("\"v1\"", 0, 0, 0),
+        ("\"v1\"", 4, 3, 2),
+        ("\"v1\"", 4, 0, 4),
+    ] {
+        assert_eq!(
+            client
+                .validate_range(&url, etag, total, start, end)
+                .unwrap_err()
+                .category,
+            Category::InvalidQuery
+        );
+    }
+    assert_eq!(
+        client
+            .validate_range("http://unlisted.invalid/object", "\"v1\"", 4, 0, 3)
+            .unwrap_err()
+            .category,
+        Category::NetworkPolicy
+    );
+    assert_eq!(
+        client
+            .validate_range(&url, "\"v1\"", u64::MAX, 0, 3)
+            .unwrap_err()
+            .category,
+        Category::ResourceLimit
+    );
+    client.validate_range(&url, "\"v1\"", 4, 0, 3).unwrap();
+    let stream = client.open_range(&url, "\"v1\"", 4, 0, 3).unwrap();
+    stream.close().unwrap();
+    client.close().unwrap();
+    assert!(server.requests.lock().unwrap().is_empty());
+    assert!(
+        matches!(client.open_range(&url,"\"v1\"",4,0,3),Err(error) if error.category==Category::InvalidState)
+    );
+}
+
+#[test]
+fn immutable_range_denial_and_declared_body_truncation_fail_closed() {
+    for status in [401, 403, 412, 416] {
+        let server = Server::new(move |_, _| {
+            format!("HTTP/1.1 {status} Synthetic\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .into_bytes()
+        });
+        let client = Client::new(server.config()).unwrap();
+        let stream = client
+            .open_range(&format!("{}/object", server.origin), "\"v1\"", 4, 1, 2)
+            .unwrap();
+        let expected = if status == 401 || status == 403 {
+            Category::AccessDenied
+        } else {
+            Category::ResponseInvalid
+        };
+        assert_eq!(stream.read_chunk(16).unwrap_err().category, expected);
+        stream.close().unwrap();
+        client.close().unwrap();
+    }
+    let server = Server::new(|_, _| {
+        b"HTTP/1.1 206 Partial Content\r\nContent-Length: 2\r\nContent-Range: bytes 1-2/4\r\nETag: \"v1\"\r\nConnection: close\r\n\r\nB".to_vec()
+    });
+    let client = Client::new(server.config()).unwrap();
+    let stream = client
+        .open_range(&format!("{}/object", server.origin), "\"v1\"", 4, 1, 2)
+        .unwrap();
+    loop {
+        match stream.read_chunk(16) {
+            Ok(bytes) => assert!(!bytes.is_empty()),
+            Err(error) => {
+                assert_eq!(error.category, Category::ResponseInvalid);
+                break;
+            }
+        }
+    }
+    stream.close().unwrap();
+    client.close().unwrap();
+}

@@ -37,13 +37,22 @@ def check(directory,artifacts):
     require(package["successful"] and package["version"]==version,"artifact qualification failed")
     compiler=package.get("rustc",{})
     require(compiler.get("release")=="1.93.0" and compiler.get("commit-hash")=="254b59607d4417e9dffbc307138ae5c86280fe4c","artifact Rust compiler is not the evaluated pinned toolchain")
+    cache_storage=[row for observation in recovery['observations'] for row in observation.get('cache_storage',[])]
+    require(len(cache_storage)==44 and all(row['fresh_retry_correct'] for row in cache_storage), 'verified-cache failure matrix missing/failed')
+    require(sum(len(o.get('resume',[])) for o in recovery['observations'])>=34, 'range/cache behavioral observations missing')
     require((directory/'competitive.json').is_file(), 'competitive qualification report missing')
     names+=('competitive',)
     reports['competitive']=json.loads((directory/'competitive.json').read_text())
     require(reports['competitive']['implementation_file_sha256']==hashes, 'evidence source mismatch: competitive')
     require(package["observations"]["installed"]["installed_outside_checkout"] and package["observations"]["analysis_installed_with_locked_hashes"],"isolated install missing")
+    require(all(package['observations'].get(name) is True for name in ('fresh_isolated_build_target','archive_source_bytes_matched',
+            'wheel_python_source_bytes_matched','installed_native_range_api')), 'fresh source-derived native artifact qualification missing')
     require(package["observations"]["demo"]["new_requests_after_release"]==0,"installed released job refetched input")
     require(package['observations']['demo']['manifest_verified'], 'installed manifest integrity missing')
+    resume=package['observations']['resume_demo']
+    require(resume['full_record_digest_matched'] and resume['records']==8000 and resume['bytes_reused']==65536
+            and resume['new_network_bytes']==resume['source_bytes']-65536 and resume['new_requests_after_release']==0
+            and resume['output_identity_preserved'], 'installed immutable resume evidence missing/incorrect')
     require(package['observations']['batch_demo']['complete_analysis']
             and package['observations']['batch_demo']['new_requests_on_retry']==0,
             'installed batch workflow missing/incorrect')
@@ -75,9 +84,9 @@ def check(directory,artifacts):
     return dict(successful=True,version=version,implementation_file_sha256=hashes,
                 input_report_sha256={name+".json":hashlib.sha256((directory/(name+".json")).read_bytes()).hexdigest() for name in names},
                 security_review_sha256=hashlib.sha256(review.read_bytes()).hexdigest(),
-                scope="scoped BAM candidate including M8 batch and M9 manifests on this observed runner; no registry publication/deployment or general production support",
+                scope="scoped M8-M10 BAM candidate on this observed runner; no registry publication/deployment or general production support",
                 gates=["source_bound_reports","job_failures_and_correctness","independent_server","resource_copies",
-                       "contract_reference_index","sdist_wheel_isolated_install","installed_batch_analysis","installed_manifest_integrity","competitive_matrix","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
+                       "contract_reference_index","sdist_wheel_isolated_install","installed_batch_analysis","installed_manifest_integrity","immutable_resume_fault_matrix","installed_immutable_resume","competitive_matrix","repeated_measurements","current_known_advisories","license_materials","focused_security_review"],
                 limits="advisory absence is time-bound and not proof of security; review is not an independent audit; repeated timings are observations, not a cross-platform or language speed ranking")
 
 

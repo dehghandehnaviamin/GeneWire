@@ -29,9 +29,13 @@ def run(artifacts):
     environment["PYTHONNOUSERSITE"] = "1"
     rustc = dict(line.split(": ", 1) for line in subprocess.check_output(
         ["rustc", "-Vv"], cwd=root, env=environment, text=True, timeout=30).splitlines()[1:] if ": " in line)
-    build = subprocess.run([str(maturin), "build", "--sdist", "--release", "--locked", "--offline",
-                            "--interpreter", sys.executable, "--target-dir", str(root / "target"),
-                            "--out", str(artifacts)], cwd=root, env=environment, capture_output=True, timeout=1200)
+    # Sdists normalize file timestamps. Sharing an older target directory can
+    # therefore reuse stale native objects even when extracted source bytes
+    # changed. Qualify each archive in a fresh target without deleting user cache.
+    with TemporaryDirectory(prefix='genewire-artifact-build-') as build_directory:
+        build = subprocess.run([str(maturin), "build", "--sdist", "--release", "--locked", "--offline",
+                                "--interpreter", sys.executable, "--target-dir", str(Path(build_directory)/'target'),
+                                "--out", str(artifacts)], cwd=root, env=environment, capture_output=True, timeout=1200)
     if build.returncode:
         (artifacts / "build.log").write_bytes(build.stdout + build.stderr)
         raise RuntimeError("sdist-derived wheel build failed; local build.log retained")
@@ -53,6 +57,12 @@ def run(artifacts):
             raise RuntimeError("incomplete source archive")
         if any(n.endswith((".bam", ".so", ".dylib", ".pem", ".key")) for n in names):
             raise RuntimeError("unexpected private/generated source archive content")
+        sources=[* (root/'python/genewire').glob('*.py'),* (root/'crates').rglob('*.rs')]
+        for path in sources:
+            relative=str(path.relative_to(root))
+            matches=[m for m in members if m.name.endswith('/'+relative)]
+            if len(matches)!=1 or archive.extractfile(matches[0]).read()!=path.read_bytes():
+                raise RuntimeError('source archive differs from qualified source bytes')
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         metadata_file = next(n for n in names if n.endswith(".dist-info/METADATA"))
@@ -65,8 +75,11 @@ def run(artifacts):
             entry = next((n for n in names if n.endswith(".dist-info/licenses/" + name)), None)
             if entry is None or archive.read(entry) != (root / name).read_bytes():
                 raise RuntimeError("missing/changed wheel license material")
-        if not all(name in names for name in ("genewire/cli.py", "genewire/_demo.py", "genewire/jobs.py", "genewire/batch.py", "genewire/manifests.py", "genewire/_manifest_client.py")):
+        if not all(name in names for name in ("genewire/cli.py", "genewire/_demo.py", "genewire/jobs.py", "genewire/batch.py", "genewire/manifests.py", "genewire/_manifest_client.py", "genewire/_source_cache.py", "genewire/_resume_demo.py")):
             raise RuntimeError("missing wheel modules")
+        for path in (root/'python/genewire').glob('*.py'):
+            if archive.read(str(path.relative_to(root/'python')))!=path.read_bytes():
+                raise RuntimeError('wheel Python source differs from qualification inputs')
     with TemporaryDirectory(prefix="genewire-clean-install-") as directory:
         clean = Path(directory); venv_path = clean / "environment"
         venv.EnvBuilder(with_pip=False).create(venv_path)
@@ -80,6 +93,8 @@ def run(artifacts):
         check = '''import genewire,importlib.metadata,json,sys
 from pathlib import Path
 assert Path(genewire.__file__).is_relative_to(Path(sys.prefix))
+from genewire._native import NativeClient
+assert hasattr(NativeClient,'open_range') and hasattr(NativeClient,'validate_range')
 print(json.dumps({"version":importlib.metadata.version("genewire"),"installed_outside_checkout":True}))
 '''
         installed = json.loads(execute([str(python), "-c", check]))
@@ -101,15 +116,24 @@ print(json.dumps({"version":importlib.metadata.version("genewire"),"installed_ou
         batch_demo = json.loads(execute([str(command), "batch-demo", "--directory", str(clean / "batch-demo")], timeout=210))
         if not batch_demo['ok'] or not batch_demo['report']['complete_analysis'] or batch_demo['report']['new_requests_on_retry'] != 0:
             raise RuntimeError('installed batch analysis failed')
+        resume_demo=json.loads(execute([str(command),'resume-demo','--directory',str(clean/'resume-demo')],timeout=240))
+        resume=resume_demo['report']
+        if (not resume_demo['ok'] or not resume['full_record_digest_matched'] or resume['records']!=8000
+                or resume['bytes_reused']!=65536 or resume['new_network_bytes']!=resume['source_bytes']-65536
+                or resume['new_requests_after_release']!=0 or not resume['output_identity_preserved']):
+            raise RuntimeError('installed immutable resume workflow failed')
         observations = dict(installed=installed, console_version_matched=True,
+                            fresh_isolated_build_target=True,archive_source_bytes_matched=True,
+                            wheel_python_source_bytes_matched=True,installed_native_range_api=True,
                             core_does_not_require_pysam=bool(missing),
                             analysis_installed_with_locked_hashes=True,
                             batch_demo=batch_demo['report'],
+                            resume_demo=resume,
                             demo=demo["report"])
     artifact_paths=(wheel,source,artifacts/"analysis-requirements.txt")
     (artifacts/"SHA256SUMS").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n" for p in artifact_paths))
     return dict(successful=True, version=expected, python=platform.python_version(), platform=platform.platform(), rustc=rustc,
-                method="maturin --sdist --release --locked --offline; wheel installed in isolated venv outside checkout; locked analysis extra",
+                method="maturin --sdist --release --locked --offline with fresh isolated target; exact archive/wheel Python and archive Rust source bytes checked; wheel installed outside checkout with locked analysis extra",
                 limits="observed runner/interpreter only; wheel tags are not broad platform qualification; no registry upload",
                 implementation_file_sha256=source_hashes(), observations=observations,
                 artifacts=[dict(name=p.name, sha256=hashlib.sha256(p.read_bytes()).hexdigest(), bytes=p.stat().st_size)

@@ -23,6 +23,14 @@ def require(value,message):
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def publication_features(package):
+    observations=package['observations'];features=[]
+    if observations.get('batch_demo',{}).get('complete_analysis'):features.append('independent_batch')
+    if observations.get('demo',{}).get('manifest_verified'):features.append('trusted_source_manifest')
+    if observations.get('resume_demo',{}).get('full_record_digest_matched'):features.append('immutable_source_resume')
+    return sorted(features)
+
+
 def gh(path):
     result=subprocess.run(['gh','api','repos/'+REPOSITORY+'/'+path],capture_output=True,timeout=120)
     require(result.returncode==0,'GitHub artifact/metadata request failed')
@@ -55,7 +63,7 @@ def prepare(run_id,output,*,bundle_root=None,registry=True):
         actual=subprocess.check_output(['git','show',revision+':'+name],cwd=root)
         require(hashlib.sha256(actual).hexdigest()==expected,'qualified source differs from Git history')
     output.mkdir(mode=0o700,exist_ok=False);distributions=output/'distributions';distributions.mkdir()
-    versions=set();selected=[];platforms=[]
+    versions=set();selected=[];platforms=[];features=None
     with TemporaryDirectory(prefix='genewire-publication-') as directory:
         temporary=Path(directory)
         for job in summary['jobs']:
@@ -69,6 +77,9 @@ def prepare(run_id,output,*,bundle_root=None,registry=True):
             age=(datetime.now(timezone.utc)-datetime.fromisoformat(advisory['checked_at_utc'])).total_seconds()
             require(advisory['successful'] and not advisory['findings'] and -300<=age<=86400,'advisory evidence is not current/clean')
             package=json.loads((reports/(runner+'-package.json')).read_text());versions.add(package['version'])
+            observed_features=publication_features(package)
+            if features is None:features=observed_features
+            else:require(features==observed_features,'installed features differ across runners')
             require(package['successful'] and package['rustc']['release']=='1.93.0','package/compiler qualification failed')
             if bundle_root is None:
                 artifact=next(a for a in job['artifacts'] if a['name'].startswith('alpha-candidate-'))
@@ -100,6 +111,7 @@ def prepare(run_id,output,*,bundle_root=None,registry=True):
                     qualification_summary_sha256=digest(summary_path),distributions=selected,platforms=platforms,
                     analysis_requirements_sha256=digest(output/'analysis-requirements.txt'),
                     registry_already_published=existing,method='unchanged qualified artifact selection; Ubuntu source archive; no build or version rewrite')
+    if features:provenance['verified_features']=features
     (output/'release-provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
     files=[*sorted(distributions.iterdir()),output/'analysis-requirements.txt',output/'release-provenance.json']
     (output/'SHA256SUMS').write_text(''.join(digest(p)+'  '+('distributions/' if p.parent==distributions else '')+p.name+'\n' for p in files))

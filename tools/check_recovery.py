@@ -27,6 +27,8 @@ class EvidenceResult(unittest.TextTestResult):
             "cli": getattr(test, "cli_observations", []),
             "batch": getattr(test, "batch_observations", []),
             "manifests": getattr(test, "manifest_observations", []),
+            "resume": getattr(test, "resume_observations", []),
+            "cache_storage": getattr(test, "cache_storage_observations", []),
         })
 
 
@@ -38,14 +40,14 @@ def main():
     sys.path.insert(0, str(root / "tests"))
     suite = unittest.TestSuite(
         unittest.defaultTestLoader.discover(str(root / "tests"), pattern=pattern)
-        for pattern in ("test_recovery.py", "test_cancellation.py", "test_jobs.py", "test_storage.py", "test_bam_semantics.py", "test_cli.py", "test_batch.py", "test_manifests.py")
+        for pattern in ("test_recovery.py", "test_cancellation.py", "test_jobs.py", "test_storage.py", "test_bam_semantics.py", "test_cli.py", "test_batch.py", "test_manifests.py", "test_resume.py", "test_cache_storage.py")
     )
     result = unittest.TextTestRunner(verbosity=2, resultclass=EvidenceResult).run(suite)
     report = {
         "platform": platform.platform(), "python": platform.python_version(),
         "implementation_file_sha256": source_hashes(),
         "method": "synthetic loopback BAM; actual SIGKILL and explicit cancellation boundaries; injected filesystem errors; one local run",
-        "limits": "process-crash recovery only; no byte-offset resume, power-loss or broad platform qualification; expected digest supplied by fixture",
+        "limits": "process-crash recovery only; immutable manifest sources have verified-chunk range reuse, htsget partials still restart; no power-loss or broad platform qualification; trusted metadata supplied by synthetic fixture",
         "tests_run": result.testsRun, "failures": len(result.failures),
         "errors": len(result.errors), "skips": len(result.skipped),
         "successful": result.wasSuccessful() and not result.skipped,

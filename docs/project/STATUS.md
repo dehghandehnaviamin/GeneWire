@@ -266,3 +266,12 @@ artifact comparison and all ten gates; no skips/warnings. Both sets of 20 raw
 reports/four ZIPs/eight files are archived against their own 60/63 source inputs.
 M8 and M9 are complete; M10 native range/cache work is local and unqualified.
 D028 authorizes defining and executing efficiency-focused milestones after M10.
+
+**D027 M10 local implementation:** Native immutable ranges, verified private
+chunk cache and existing BAM/output gates pass 51 Rust/152 Python tests and the
+repeated 104-case harness (44 cache-storage and 34 resume observations), no skips.
+The installed artifact gate caught a stale reused-target binary; fresh isolated
+build/source-byte/API/workflow checks now pass. The exact fresh wheel passed a
+separate 192-observation local comparison. [70-input evidence](evidence/2026-11-29-m10/summary.json)
+retains failures/limits. Local OSV returned 403; final Linux/macOS/current-advisory
+and composite qualification remains pending. M10 is not closed yet.

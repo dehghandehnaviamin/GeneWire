@@ -11,7 +11,8 @@ reviews are as valuable as code.
 > research/design documents. Follow [local development](docs/development.md) for
 > verified setup/check commands and [M2 evidence](docs/project/M2-LOCAL.md) for
 > exact scope. The narrow reference path passed [Linux/macOS CI](docs/project/CI-VALIDATION.md).
-> No software release exists.
+> [Public alpha status](docs/project/M7-QUALIFICATION.md) and later candidate gates
+> are separate; preserve exact published bytes.
 
 The subsequent [M3 job wrapper](docs/project/M3-LOCAL.md) has an observed
 Linux/macOS CI run for its first subset. Changes to it require the recovery fault
@@ -208,3 +209,17 @@ After lockfile changes, regenerate target license materials with
 `--check` mode. The alpha gates also query current public dependency advisories.
 
 For general questions, see [SUPPORT.md](SUPPORT.md).
+
+## D027 batches, manifests and immutable recovery
+
+Changes to these paths require the full Python/native suite, repeated job harness
+and actual installed `demo`, `batch-demo` and `resume-demo` outside checkout.
+The harness records batch/manifest/resume and cache-storage observations separately;
+counts from the repeated subset are not additional unique tests. Preserve the
+actual native range policy and exact response validation, source identity, stable
+cache lock and admission/cancellation/cleanup distinctions. Test SIGKILL and
+storage faults with fresh subprocess clients. Keep private manifests, `.source`
+caches and synthetic examples outside Git; hash/digest evidence is source-bound.
+Benchmark optimizations against recorded baselines and disclosed workloads,
+retaining losses, variability and correctness gates. See D028 for the owner-
+authorized efficiency cycle after M10; desired wins are not measured wins.

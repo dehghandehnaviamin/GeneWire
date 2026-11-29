@@ -6,6 +6,58 @@ use reqwest::{
 use std::net::{IpAddr, SocketAddr};
 use url::Url;
 
+/// Static admission shared by explicit immutable ranges and every HTTP hop.
+pub(crate) fn admit(
+    config: &Configuration,
+    url: &Url,
+    headers: &HeaderMap,
+    control: bool,
+) -> Result<Vec<SocketAddr>> {
+    if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
+        return err(Category::NetworkPolicy);
+    }
+    let destination = config
+        .destinations
+        .iter()
+        .find(|d| d.origin.origin() == url.origin())
+        .ok_or(Error::new(Category::NetworkPolicy))?;
+    if control && url.origin() != config.service.origin() {
+        return err(Category::NetworkPolicy);
+    }
+    if !control && headers.contains_key("authorization") && !destination.allow_ticket_authorization
+    {
+        return err(Category::NetworkPolicy);
+    }
+    url.host_str().ok_or(Error::new(Category::NetworkPolicy))?;
+    let port = url
+        .port_or_known_default()
+        .ok_or(Error::new(Category::NetworkPolicy))?;
+    let addresses: Vec<SocketAddr> = match url.host() {
+        Some(url::Host::Ipv4(a)) => vec![SocketAddr::new(a.into(), port)],
+        Some(url::Host::Ipv6(a)) => vec![SocketAddr::new(a.into(), port)],
+        _ => destination
+            .addresses
+            .iter()
+            .map(|ip| SocketAddr::new(*ip, port))
+            .collect(),
+    };
+    if addresses.is_empty()
+        || addresses
+            .iter()
+            .any(|a| !destination.addresses.contains(&a.ip()))
+    {
+        return err(Category::NetworkPolicy);
+    }
+    if url.scheme() != "https"
+        && !(url.scheme() == "http"
+            && config.loopback_http_for_tests
+            && addresses.iter().all(|a| a.ip().is_loopback()))
+    {
+        return err(Category::NetworkPolicy);
+    }
+    Ok(addresses)
+}
+
 /// Pin the connector to operator-supplied IPs; do not invoke ambient DNS.
 /// No proxy, ambient credentials, automatic redirect, retry or content decoding.
 pub(crate) async fn get(
@@ -16,54 +68,11 @@ pub(crate) async fn get(
 ) -> Result<Response> {
     let original_origin = url.origin();
     for hop in 0..=3 {
-        if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
-            return err(Category::NetworkPolicy);
-        }
-        let destination = config
-            .destinations
-            .iter()
-            .find(|d| d.origin.origin() == url.origin())
-            .ok_or(Error::new(Category::NetworkPolicy))?;
-        if control && url.origin() != config.service.origin() {
-            return err(Category::NetworkPolicy);
-        }
-        // Cross-origin credential remapping is deliberately unsupported in this increment.
         if url.origin() != original_origin {
             return err(Category::NetworkPolicy);
         }
-        if !control
-            && headers.contains_key("authorization")
-            && !destination.allow_ticket_authorization
-        {
-            return err(Category::NetworkPolicy);
-        }
+        let addresses = admit(config, &url, &headers, control)?;
         let host = url.host_str().ok_or(Error::new(Category::NetworkPolicy))?;
-        let port = url
-            .port_or_known_default()
-            .ok_or(Error::new(Category::NetworkPolicy))?;
-        let addresses: Vec<SocketAddr> = match url.host() {
-            Some(url::Host::Ipv4(a)) => vec![SocketAddr::new(a.into(), port)],
-            Some(url::Host::Ipv6(a)) => vec![SocketAddr::new(a.into(), port)],
-            _ => destination
-                .addresses
-                .iter()
-                .map(|ip| SocketAddr::new(*ip, port))
-                .collect(),
-        };
-        if addresses.is_empty()
-            || addresses
-                .iter()
-                .any(|a| !destination.addresses.contains(&a.ip()))
-        {
-            return err(Category::NetworkPolicy);
-        }
-        if url.scheme() != "https"
-            && !(url.scheme() == "http"
-                && config.loopback_http_for_tests
-                && addresses.iter().all(|a| a.ip().is_loopback()))
-        {
-            return err(Category::NetworkPolicy);
-        }
         let mut builder = reqwest::Client::builder()
             .no_proxy()
             .no_gzip()
