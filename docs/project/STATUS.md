@@ -18,7 +18,7 @@ Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 | M2 reference implementation | Narrow engineering gate complete | Rust/Python byte reader and supervised BAM adapter; [exit evidence and limits](CI-VALIDATION.md) |
 | M3 recovery | Scoped BAM operational contract adopted under D026 | [RFC 0002](../rfcs/0002-recoverable-bam-jobs.md) and [evidence](M3-LOCAL.md); complete-source reuse and publication receipts; broader recovery deferred |
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
-| Testing and CI | Compiler-pinned M10 candidate qualified on observed Linux/macOS runners | Source 14971e8 passed 51 Rust and 152 Python/native tests per runner, no skips, plus the repeated 104-case subset and 192 comparative observations; [workflow 46207567423](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46207567423); no warnings, one macOS capacity notice |
+| Testing and CI | Compiler-pinned M10 candidate qualified on observed Linux/macOS runners | Early 0.3 source ee194d7 passed 51 Rust and 154 Python/native tests per runner, no skips, repeated 104 and 192 comparative observations; [workflow 46236876110](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46236876110). Later M11 measurement tools are local; no warnings, one macOS capacity notice |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
 | Current engineering cycle | D027 M7–M10 scoped engineering gates complete | Public alpha, bounded batches, trusted manifests and verified immutable ranges; [M10](M10-QUALIFICATION.md). Exact public 0.2 distribution/install is verified; D029 efficiency cycle is in progress |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
@@ -303,3 +303,11 @@ independent public installations with all three features. [Exact public evidence
 retains seven raw files, three ZIP digests and original release/registry hashes.
 M7–M10 are complete in scope. Candidate 0.3 CI at ee194d7 is separate and pending;
 M11 profiling/stronger-baseline qualification continues.
+
+**D029 evidence update:** Early candidate 0.3 corrections at ee194d7 passed both
+runners in 46236876110; all 20 reports/four ZIPs/eight files match 70 inputs.
+The [local six-client baseline](../benchmarks/bam-efficiency-results.md) separately
+retains 288 correct frozen-0.2 observations and its own 73-input source snapshot.
+Standalone samtools is the stronger measured reference; no general latency/RSS
+lead is established. M11 still needs component/cache/retry accounting and wider
+measurement qualification before M12/M13 optimization.

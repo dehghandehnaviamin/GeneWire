@@ -6,13 +6,13 @@ import os
 from pathlib import Path
 import platform
 import random
-import resource
 import statistics
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
 import shutil
+import stat
 import venv
 import zipfile
 
@@ -24,12 +24,41 @@ from _evidence import source_hashes
 KINDS = ('genewire', 'htslib_htsget', 'indexed_remote', 'full_copy')
 
 
-def cpu():
-    r=resource.getrusage(resource.RUSAGE_CHILDREN)
-    return r.ru_utime+r.ru_stime
+def sample_storage(directory):
+    logical=unique=0;seen=set()
+    for path in directory.rglob('*'):
+        try:info=path.lstat()
+        except FileNotFoundError:continue
+        if not stat.S_ISREG(info.st_mode):continue
+        logical+=info.st_size
+        identity=(info.st_dev,info.st_ino)
+        if identity not in seen:unique+=info.st_size;seen.add(identity)
+    return logical,unique
 
 
-def trial(kind, directory, origin, start, end, expected, meter, server_process, timeout=120, client_python=None):
+def poll_child_usage(process):
+    pid,status,usage=os.wait4(process.pid,os.WNOHANG)
+    if pid:
+        process.returncode=os.waitstatus_to_exitcode(status)
+        return usage
+    return None
+
+
+def kernel_rss_bytes(usage):
+    # Linux reports KiB; Darwin reports bytes. This is a single-process
+    # high-water statistic (including reaped-child accounting), not a tree sum.
+    return int(usage.ru_maxrss)*(1 if sys.platform=='darwin' else 1024)
+
+
+def metric_summary(rows,metric):
+    values=[row[metric] for row in rows if row[metric] is not None]
+    return dict(minimum=min(values) if values else None,
+        median=statistics.median(values) if values else None,
+        maximum=max(values) if values else None,unavailable=len(rows)-len(values))
+
+
+def trial(kind, directory, origin, start, end, expected, meter, server_process, timeout=120, client_python=None,
+          command_override=None,staged_output=None,expected_header=None,sample_interval=.01):
     directory.mkdir(mode=0o700); target=directory/'output.bam'
     args=dict(destination=str(target),reference='chrSynthetic',start=start,end=end,
               data_url=origin+meter.data_path,
@@ -41,24 +70,32 @@ def trial(kind, directory, origin, start, end, expected, meter, server_process, 
                   destination=str(target),loopback_http_for_tests=True,timeout_s=60)
     path.write_text(json.dumps(args));path.chmod(0o600)
     executable=str(client_python or sys.executable)
-    command=([executable,'-m','genewire','fetch','--config',str(path)] if kind=='genewire' else
+    command=command_override or ([executable,'-m','genewire','fetch','--config',str(path)] if kind=='genewire' else
              [executable,str(Path(__file__).with_name('_competitive_worker.py')),kind,str(path)])
     meter.reset(); server_view=psutil.Process(server_process.pid)
-    before_server=sum(server_view.cpu_times()[:2]);before_cpu=cpu();began=time.perf_counter_ns()
+    before_server=sum(server_view.cpu_times()[:2]);began=time.perf_counter_ns()
     environment={k:v for k,v in os.environ.items() if k not in ('PYTHONPATH','PYTHONHOME','VIRTUAL_ENV') and not k.upper().endswith('_PROXY')}
     environment.update(PYTHONNOUSERSITE='1',NO_PROXY='127.0.0.1,localhost')
     process=subprocess.Popen(command,cwd=directory,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
-    view=psutil.Process(process.pid);rss=storage=samples=0;timed_out=False;known={}
-    while process.poll() is None:
+    view=psutil.Process(process.pid);rss=storage=unique_storage=samples=0
+    memory_observations=file_observations=memory_denials=0;timed_out=False;known={}
+    usage=None
+    while True:
+        usage=poll_child_usage(process)
+        if usage is not None:break
         try:
             members=[view,*view.children(recursive=True)]
             resident=0
             for member in members:
                 try:
-                    resident+=member.memory_info().rss;known[member.pid]=(member,member.create_time())
-                except (psutil.NoSuchProcess,psutil.AccessDenied):pass
+                    resident+=member.memory_info().rss;memory_observations+=1
+                    known[member.pid]=(member,member.create_time())
+                except psutil.NoSuchProcess:pass
+                except psutil.AccessDenied:memory_denials+=1
             rss=max(rss,resident);samples+=1
-            storage=max(storage,sum(p.stat().st_size for p in directory.iterdir() if p.is_file()))
+            logical,unique=sample_storage(directory)
+            file_observations+=1
+            storage=max(storage,logical);unique_storage=max(unique_storage,unique)
         except (psutil.NoSuchProcess,FileNotFoundError):pass
         if (time.perf_counter_ns()-began)/1e9>timeout:
             timed_out=True
@@ -67,27 +104,59 @@ def trial(kind, directory, origin, start, end, expected, meter, server_process, 
                     if member.create_time()==created: member.kill()
                 except (psutil.NoSuchProcess,psutil.AccessDenied):pass
             process.kill();break
-        time.sleep(.01)
-    stdout,stderr=process.communicate(timeout=10);elapsed=time.perf_counter_ns()-began
-    try: report=json.loads(stdout)
-    except (ValueError,UnicodeError):report={'ok':False,'error':'InvalidWorkerReport'}
-    observed=truth(target) if target.exists() else None
-    valid=process.returncode==0 and report.get('ok') is True and observed==expected and not timed_out
-    result=dict(kind=kind,ok=valid,exit_code=process.returncode,timed_out=timed_out,
-                elapsed_ns=elapsed,client_tree_cpu_seconds=max(0,cpu()-before_cpu),
-                sampled_client_tree_peak_rss_bytes=rss,sampled_peak_logical_storage_bytes=storage,
-                rss_samples=samples,server_cpu_seconds=max(0,sum(server_view.cpu_times()[:2])-before_server),
+        time.sleep(sample_interval)
+    stdout,stderr=process.communicate(timeout=10)
+    if command_override is not None:
+        report={'ok':False,'error':'StandaloneFailed'}
+        if process.returncode==0 and staged_output is not None:
+            try:
+                os.link(staged_output,target,follow_symlinks=False)
+                staged_output.unlink()
+                report={'ok':True}
+            except OSError:pass
+    else:
+        try: report=json.loads(stdout)
+        except (ValueError,UnicodeError):report={'ok':False,'error':'InvalidWorkerReport'}
+    elapsed=time.perf_counter_ns()-began
+    observed=None;header_matched=None
+    try:
+        if target.exists():
+            observed=truth(target)
+            if expected_header is not None:
+                with pysam.AlignmentFile(target,'rb') as decoded:
+                    header_matched=decoded.header.to_dict()==expected_header
+    except (OSError,ValueError,EOFError):header_matched=False
+    output_correct=(process.returncode==0 and report.get('ok') is True and observed==expected
+                    and (expected_header is None or header_matched is True) and not timed_out)
+    measured_rss=rss if memory_observations and rss>0 and memory_denials==0 else None
+    measurement_complete=usage is not None and measured_rss is not None and file_observations>0
+    valid=output_correct and measurement_complete
+    kernel_peak=kernel_rss_bytes(usage) if usage is not None else None
+    result=dict(kind=kind,ok=valid,output_correct=output_correct,measurement_complete=measurement_complete,
+                exit_code=process.returncode,timed_out=timed_out,
+                elapsed_ns=elapsed,client_tree_cpu_seconds=usage.ru_utime+usage.ru_stime if usage is not None else None,
+                sampled_client_tree_peak_rss_bytes=measured_rss,
+                sampled_peak_logical_storage_bytes=storage if file_observations else None,
+                sampled_peak_unique_file_payload_bytes=unique_storage if file_observations else None,
+                kernel_child_max_rss_bytes=kernel_peak,
+                rss_diagnostic_max_bytes=max(rss,kernel_peak or 0),
+                header_matched=header_matched,sample_interval_seconds=sample_interval,
+                rss_samples=samples,rss_memory_observations=memory_observations,file_observations=file_observations,
+                rss_access_denials=memory_denials,
+                server_cpu_seconds=max(0,sum(server_view.cpu_times()[:2])-before_server),
                 expected_records=expected[0],observed_records=observed[0] if observed else None,
                 expected_record_sha256=expected[1],observed_record_sha256=observed[1] if observed else None,
                 **meter.snapshot())
     # Preserve every error, but never dump raw URLs/config/worker diagnostics.
-    if not valid:result['error']=report.get('error','OutputMismatch')
+    if not valid:result['error']='MeasurementUnavailable' if output_correct else report.get('error','OutputMismatch')
     for p in directory.iterdir():p.unlink()
     directory.rmdir()
     return result
 
 
 def comparison(gene, baseline, seed=20261128):
+    if len(gene)!=len(baseline) or any(a is None or b is None or b<=0 for a,b in zip(gene,baseline)):
+        return None
     ratios=[a/b for a,b in zip(gene,baseline) if b>0]
     if len(ratios)!=len(gene) or not ratios:return None
     rng=random.Random(seed)
@@ -156,8 +225,7 @@ def run(binary,counts,repetitions,warmups,profiles,bundle=None,qualification=Non
             for kind in KINDS:
                 rows=sorted((x for x in cell if x['kind']==kind),key=lambda x:x['repeat'])
                 summaries.append(dict(source_records=count,profile=profile,kind=kind,runs=len(rows),
-                    failures=sum(not x['ok'] for x in rows),metrics={m:dict(minimum=min(x[m] for x in rows),
-                    median=statistics.median(x[m] for x in rows),maximum=max(x[m] for x in rows)) for m in metrics}))
+                    failures=sum(not x['ok'] for x in rows),metrics={m:metric_summary(rows,m) for m in metrics}))
             if all(x['ok'] for x in cell):
                 gene=sorted((x for x in cell if x['kind']=='genewire'),key=lambda x:x['repeat'])
                 for kind in KINDS[1:]:

@@ -825,3 +825,15 @@ Decisions record rationale and limits, not implementation claims.
   release/tag/assets and unchanged 14971e8 distributions are verified. Original
   pre-upload and repeat post-upload provenance are both retained distinctly.
   M7–M10 are closed in scope; M11 and candidate 0.3 CI continue separately.
+
+- **Early 0.3 CI:** ee194d7 passed 46236876110 on both observed targets: 51 Rust,
+  154 Python/native, repeated 104 and 192 comparative observations each; no skips.
+  Twenty raw reports/four ZIPs/eight files match 70 frozen inputs and Rust 1.93.
+  M11 measurement-source changes remain separate and unqualified by that run.
+- **M11 frozen-baseline finding:** The predeclared six-client local matrix passes
+  288 full-record/header observations, including 240 measured and 48 warmups.
+  [Complete losses and source snapshot](evidence/2026-11-29-m11-fetch/summary.json)
+  show standalone samtools materially faster/lower sampled RSS than frozen 0.2.
+  This motivates component measurement, not a general superiority claim or M11
+  exit. Kernel/combined statistics remain diagnostic; inherited-launch ambiguity
+  prevents using them as universal post-exec/process-tree benefit labels.

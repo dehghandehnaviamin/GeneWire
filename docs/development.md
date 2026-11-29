@@ -398,3 +398,30 @@ qualified at 14971e8/46207567423. The [M10 ledger](project/M10-QUALIFICATION.md)
 tracks the initial public-verifier failure and corrected follow-up separately.
 The [efficiency cycle](project/EFFICIENCY-CYCLE.md) strengthens tool baselines
 and accounting before transport/data optimizations.
+
+## M11 standalone reference and measurement tools
+
+The local reference tools require a C compiler, make, pkg-config and libdeflate
+development files. Obtain the original [samtools 1.25 source archive](https://github.com/samtools/samtools/releases/tag/1.25)
+outside the checkout; the builder requires its exact 9,521,878 bytes and SHA-256
+8bbd2b3cb447953149a74ab0b00e3ec4e88a789a27b8373a31fa6b5b2dee02b1.
+The output directory must be new and outside the checkout. The following tool
+interfaces were exercised locally; choose existing source/server input paths.
+
+```bash
+.venv/bin/python tools/build_samtools.py --source ../samtools-1.25.tar.bz2 --output ../samtools-reference --report ../reference-build.json
+.venv/bin/python tools/check_samtools.py --binary ../samtools-reference/samtools-1.25/samtools --build-report ../reference-build.json --server ../htsget-build/debug/htsget-axum --report ../reference-truth.json
+```
+
+The first builds pinned standalone samtools/HTSlib with HTTP and libdeflate;
+the second checks original full-field/multiplicity/header semantics and actual
+remote indexed/htsget paths. They are measurement infrastructure, not product
+distributions or additional format support. `check_efficiency.py` requires an
+original qualified four-file bundle and its package report, plus that exact
+standalone binary/build report. The [predeclared method](benchmarks/bam-efficiency.md)
+and [local observations](benchmarks/bam-efficiency-results.md) distinguish fixed
+0.2 client artifacts from measurement code and retain a complete source snapshot.
+Smoke runs are not qualifying performance evidence. Kernel/combined RSS remains
+diagnostic and is excluded from benefit labels; sampled tree RSS is still a
+lower bound, not physical allocation. M11 component/cache/retry and wider-target
+measurement gates remain open.
