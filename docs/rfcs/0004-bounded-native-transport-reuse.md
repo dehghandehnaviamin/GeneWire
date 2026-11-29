@@ -1,7 +1,7 @@
 # RFC 0004: bounded native transport reuse
 
-State: Proposed M12 implementation contract, 2026-11-29. Preparatory design
-while M11 wider-target qualification runs; no transport implementation changed.
+State: Adopted for M12 evaluation, 2026-11-29. M11 wider-target qualification
+has passed; no transport implementation changed at this adoption snapshot.
 [The efficiency cycle](../project/EFFICIENCY-CYCLE.md) governs acceptance.
 
 ## Problem and sequence
