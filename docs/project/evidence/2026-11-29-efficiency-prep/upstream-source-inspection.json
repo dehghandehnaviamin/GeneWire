@@ -1,0 +1,43 @@
+{
+  "checked_at_utc": "2026-11-29T01:03:00Z",
+  "kind": "upstream source inspection; not an advisory audit or binary reachability proof",
+  "current_decoder": "pysam 0.24.1 reports bundled samtools/HTSlib 1.24; GeneWire production decoder iterates AlignmentFile and writes BAM; does not invoke samtools CLI commands",
+  "upstream_latest_release": "https://github.com/samtools/samtools/releases/tag/1.25",
+  "upstream_prs": [
+    {
+      "url": "https://github.com/samtools/samtools/pull/2364",
+      "scope": "mpileup reference cache lifetime; production decoder does not use mpileup"
+    },
+    {
+      "url": "https://github.com/samtools/samtools/pull/2366",
+      "files": [
+        "bam.c",
+        "bam_ampliconclip.c",
+        "bam_color.c",
+        "bam_consensus.c",
+        "bam_fastq.c",
+        "bam_md.c",
+        "bam_sort.c",
+        "bam_tview.c",
+        "doc/samtools-stats.1",
+        "sam_view.c",
+        "stats.c"
+      ],
+      "scope": "aux string-type checks across CLI commands; sam_view.c hunk applies to configured read-group selection; production decoder does not use this CLI path"
+    }
+  ],
+  "advisory_retrieval": [
+    {
+      "ghsa_id": "GHSA-3j6q-r48h-wvm3",
+      "github_global_api_status": 404,
+      "web_status": "unavailable"
+    },
+    {
+      "ghsa_id": "GHSA-xj7m-w8mc-xvf2",
+      "github_global_api_status": 404,
+      "web_status": "unavailable"
+    }
+  ],
+  "inference": "Inspected patches do not establish an affected path in the current GeneWire decoder. This is scoped source inspection, not proof that bundled C code is vulnerability-free. Current package advisory queries exclude independent auditing of bundled C/system libraries.",
+  "next_gate": "M11 must build pinned current standalone samtools and evaluate bundled dependency updates separately; retain exact public 0.2 distribution bytes."
+}

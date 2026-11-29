@@ -1,0 +1,13 @@
+{
+  "source_commit": "14971e85228d45cef63c18d6d9a03f137df9deac",
+  "scope": "preparatory local component prototype and upstream source inspection only; not M11 completion, qualified artifact comparison or product change",
+  "files": {
+    "component-diagnostic.json": "295501dd7dcabf49dfd64d5e1e8d2c468afb65bb8c225552bf84005102115775",
+    "upstream-source-inspection.json": "10ced33cd9a3cfea619d997a7f1be8eefa2b573c3024aab66fc69ca586036e40"
+  },
+  "full_record_observations": 36,
+  "measured_observations": 30,
+  "warmups": 6,
+  "finding": "Tested HTSlib input-expression prototype was 4\u20137% slower at 1%,50%,100% selection; reject as a speed optimization",
+  "limits": "Original diagnostic script hashes retained in raw report; temporary driver is not archived because it contains machine-specific invocation paths. This is not a self-contained reproduction bundle or M11 exit evidence."
+}

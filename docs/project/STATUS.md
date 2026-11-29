@@ -283,3 +283,8 @@ four ZIP digests, eight files and 70 source inputs. All 192 comparative trials
 per runner match full-record truth; no general latency/RSS lead follows. M10
 is closed in scope. Earlier local/pending statements are historical. Public
 0.2.0a1 upload/install remains separate; next-cycle replanning is authorized.
+
+**D029 activated:** [M11–M14](EFFICIENCY-CYCLE.md) define the next autonomous
+efficiency cycle. M11 is in progress; later transport/data optimizations are
+hypotheses until measured correctness/effect or no-go gates pass. No CRAM/beta
+contract is inferred. Version 0.2.0a1 public upload/install is tracked separately.

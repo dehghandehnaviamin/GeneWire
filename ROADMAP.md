@@ -110,3 +110,13 @@ on both observed targets with all ten gates. The [M10 ledger](docs/project/M10-Q
 retains exact counts, hashes and all comparative costs. M7–M10 engineering scope
 is complete; unchanged public 0.2.0a1 publication/install checks remain separate.
 Earlier pending statements above describe their historical snapshots.
+
+## D029 — Measured efficiency cycle
+
+The owner delegated definition and execution after M10. [M11–M14](docs/project/EFFICIENCY-CYCLE.md)
+replace the earlier unaccepted M11/CRAM and M12/beta proposals for this next
+cycle. M11 measures real costs and strengthens current tool baselines; M12
+evaluates bounded transport reuse; M13 reduces demonstrated local data costs;
+M14 qualifies and publishes the resulting efficiency envelope. Later features
+remain hypotheses until their correctness and measured-effect/no-go gates pass.
+Multiple competitive benefits are desired outcomes, not assumed acceptance facts.

@@ -231,3 +231,14 @@ M1's broader contract and preserved next-cycle items need new planning.
   reports/downloads, reconcile milestones/status/docs and preserve history.
 - [ ] Publish unchanged qualified 0.2.0a1 files and verify public installations
   of batch, trusted manifests and immutable resume on both observed targets.
+
+## D029 — Measured efficiency cycle
+
+- [ ] M11: pinned standalone samtools baseline, component/lifecycle accounting,
+  exact BAM truth, reproducible source/artifact-bound cost observations.
+- [ ] M12: bounded transport reuse with every-hop policy and actual connection/
+  cancellation controls; measured useful effect or explicit no-go.
+- [ ] M13: reduce demonstrated local I/O/storage/filter costs under a written
+  ownership contract; complete changed-boundary truth/fault checks or no-go.
+- [ ] M14: fair repeated competitive efficiency envelope, all cells/losses,
+  exact new candidate artifacts and public install evidence on observed targets.

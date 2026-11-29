@@ -784,3 +784,19 @@ Decisions record rationale and limits, not implementation claims.
   four ZIP digests, eight files and 70 frozen source inputs are verified. No
   warning/failure annotations; macOS capacity notice only. Scoped M10 is complete;
   public 0.2 upload/install remains pending and no general indexed-HTSlib lead follows.
+
+## D029 — Execute the measured efficiency cycle
+
+- **Basis:** D028 authorizes autonomous replanning after the completed M10
+  engineering gate; 14971e8/46207567423 supplies the frozen reference artifacts.
+- **Sequence:** [M11–M14 contract](EFFICIENCY-CYCLE.md): measure component and
+  lifecycle costs with stronger current baselines, evaluate bounded transport
+  reuse, reduce demonstrated local data/filter costs, then publish the measured
+  efficiency envelope. Current M11 is in progress; later features are hypotheses.
+- **Gate:** Exact output/policy/cancellation/storage truth precedes measured
+  benefit. Retain negative results, including the slower preparatory HTSlib
+  expression prototype. Declare multiple benefits only when actual independent
+  dimensions support them; no-go/revert is a valid engineering outcome.
+- **Versions:** Preserve 0.1.0a1 and qualified 0.2.0a1 bytes. Next engineering
+  candidate is 0.3.0a1; 0.2 actual public installation is tracked independently.
+  No beta/stable/production or broader-format contract is inferred.

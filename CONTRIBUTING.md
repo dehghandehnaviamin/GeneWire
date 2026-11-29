@@ -223,3 +223,8 @@ caches and synthetic examples outside Git; hash/digest evidence is source-bound.
 Benchmark optimizations against recorded baselines and disclosed workloads,
 retaining losses, variability and correctness gates. See D028 for the owner-
 authorized efficiency cycle after M10; desired wins are not measured wins.
+
+The [M11–M14 efficiency cycle](docs/project/EFFICIENCY-CYCLE.md) starts with
+stronger pinned baselines and source/artifact-bound cost accounting. Preserve
+all comparison cells, losses and no-go results. A component prototype is not a
+qualified end-to-end performance claim; output/policy/failure truth remains a gate.
