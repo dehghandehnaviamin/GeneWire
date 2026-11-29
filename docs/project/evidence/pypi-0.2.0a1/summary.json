@@ -1,0 +1,81 @@
+{
+  "successful": true,
+  "version": "0.2.0a1",
+  "workflow_run_id": 46236899215,
+  "workflow_source_commit": "ee194d73004d3e8624889dff139b5bdc8788a89a",
+  "qualification_run": 46207567423,
+  "qualified_source_commit": "14971e85228d45cef63c18d6d9a03f137df9deac",
+  "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46236899215",
+  "initial_upload_run": 46235514014,
+  "initial_upload_overall_conclusion": "failure; initial upload succeeded, initial verifier did not fully qualify",
+  "release_url": "https://github.com/dehghandehnaviamin/GeneWire/releases/tag/v0.2.0a1",
+  "registry_url": "https://pypi.org/project/genewire/0.2.0a1/",
+  "artifacts": [
+    {
+      "id": 15300302964,
+      "name": "public-install-ubuntu-latest",
+      "github_archive_sha256": "f5d9cc5943a16ad5316bfd48cf0d5786df0eda24441b563b865f9b8ee79a5df5",
+      "downloaded_archive_sha256": "f5d9cc5943a16ad5316bfd48cf0d5786df0eda24441b563b865f9b8ee79a5df5"
+    },
+    {
+      "id": 15300193206,
+      "name": "publication-provenance-0.2.0a1",
+      "github_archive_sha256": "7c3b15176077dd0ab6ece300f212a97a5fe3c2c61db0fbaa70cd5afc1602e5a1",
+      "downloaded_archive_sha256": "7c3b15176077dd0ab6ece300f212a97a5fe3c2c61db0fbaa70cd5afc1602e5a1"
+    },
+    {
+      "id": 15299743247,
+      "name": "public-install-macos-latest",
+      "github_archive_sha256": "2aa9fdba5ce245da89f7cb90684a6a99d7c579f51321862d35d811ccb4d81673",
+      "downloaded_archive_sha256": "2aa9fdba5ce245da89f7cb90684a6a99d7c579f51321862d35d811ccb4d81673"
+    }
+  ],
+  "archived_report_sha256": {
+    "SHA256SUMS": "65233a4331d4d5552aec6e686c1e620770d208ec85bc04804bf5d06d158d5d11",
+    "analysis-requirements.txt": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+    "macos-public-install.json": "a56f2d8895e11b2a663c5b5471f234663d5da5fd66fc57407d568f8e3f02036b",
+    "release-provenance.json": "24113db01a22e8c488ecf8a6f1231a045a7f4c8388f9da5878cbf17ba36e1585",
+    "ubuntu-public-install.json": "6cd55a46ac1db15d407c80f8511cddaa76adbf38018091ccb8bdb4c13d999ebc",
+    "workflow-SHA256SUMS": "665ed486c691199e057760ce80febcb582ff175e8c52108e44ddb50860468b88",
+    "workflow-release-provenance.json": "655d6ed9f5717eba192b10e22aa44b39ff9a198510635d9882594e9588044448"
+  },
+  "public_distributions": {
+    "genewire-0.2.0a1-cp310-abi3-manylinux_2_38_x86_64.whl": "6ca4101e8134a132afc06db76f0d8581153d1eb14074c7753c9b6e1eb962391f",
+    "genewire-0.2.0a1.tar.gz": "e71712fa66cdb41f3841ae092b96e36d593d7d725589854efe2ffbe6557d29d0",
+    "genewire-0.2.0a1-cp310-abi3-macosx_11_0_arm64.whl": "0eb03b73f2624ced6cab01be89fcf8951a7b2d8983fd2ac36e9df084bfe17cb9"
+  },
+  "jobs": [
+    {
+      "id": 141264825932,
+      "name": "publish",
+      "conclusion": "success"
+    },
+    {
+      "id": 141264882943,
+      "name": "verify (macos-latest)",
+      "conclusion": "success"
+    },
+    {
+      "id": 141264882947,
+      "name": "verify (ubuntu-latest)",
+      "conclusion": "success"
+    }
+  ],
+  "idempotent_upload_skipped": true,
+  "verified_features": [
+    "immutable_source_resume",
+    "independent_batch",
+    "trusted_source_manifest"
+  ],
+  "verifier_sha256": "6648792054d6261ed5a966ecf4af704514714c70088c7a542fb12d72a359c52d",
+  "github_release_assets_sha256": {
+    "genewire-0.2.0a1-cp310-abi3-macosx_11_0_arm64.whl": "0eb03b73f2624ced6cab01be89fcf8951a7b2d8983fd2ac36e9df084bfe17cb9",
+    "genewire-0.2.0a1-cp310-abi3-manylinux_2_38_x86_64.whl": "6ca4101e8134a132afc06db76f0d8581153d1eb14074c7753c9b6e1eb962391f",
+    "genewire-0.2.0a1.tar.gz": "e71712fa66cdb41f3841ae092b96e36d593d7d725589854efe2ffbe6557d29d0",
+    "release-provenance.json": "24113db01a22e8c488ecf8a6f1231a045a7f4c8388f9da5878cbf17ba36e1585",
+    "analysis-requirements.txt": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+    "SHA256SUMS": "65233a4331d4d5552aec6e686c1e620770d208ec85bc04804bf5d06d158d5d11"
+  },
+  "provenance_note": "Original release provenance records registry_already_published=false; unchanged-byte verification retry provenance records true. Both exact files/manifests are retained; distribution bytes are identical.",
+  "scope": "Exact public alpha bytes, independent CPython 3.14 Linux/macOS installation and demo/batch/manifest/immutable resume workflows; no production qualification"
+}

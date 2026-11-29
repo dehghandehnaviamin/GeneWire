@@ -817,3 +817,11 @@ Decisions record rationale and limits, not implementation claims.
   unconfirmed and forbids output admission after signal failure. Injected exited/
   live-child controls and all 17 analysis tests pass; final full-source checks
   remain pending in the [M11 ledger](M11-QUALIFICATION.md).
+
+- **Public 0.2 verified:** Corrected 46236899215 succeeded on both targets;
+  exact public downloads, isolated installs and all three features pass. The
+  repeat skipped upload because registry bytes already matched qualification.
+  [Three ZIPs/seven raw files](evidence/pypi-0.2.0a1/summary.json), original
+  release/tag/assets and unchanged 14971e8 distributions are verified. Original
+  pre-upload and repeat post-upload provenance are both retained distinctly.
+  M7–M10 are closed in scope; M11 and candidate 0.3 CI continue separately.

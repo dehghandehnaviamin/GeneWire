@@ -229,7 +229,7 @@ M1's broader contract and preserved next-cycle items need new planning.
   cache; actual crash/storage/corruption/expiry/cancellation/retry checks.
 - [x] Qualify current source/artifacts on both observed CI targets, verify exact
   reports/downloads, reconcile milestones/status/docs and preserve history.
-- [ ] Publish unchanged qualified 0.2.0a1 files and verify public installations
+- [x] Publish unchanged qualified 0.2.0a1 files and verify public installations
   of batch, trusted manifests and immutable resume on both observed targets.
 
 ## D029 — Measured efficiency cycle

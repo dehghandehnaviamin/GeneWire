@@ -51,3 +51,10 @@ match 70 frozen inputs. Fresh 154 Python/native tests, repeated 104 job cases,
 0.3 artifacts pass all three installed demos. The original 153-case EPERM
 failure is retained separately. No new advisory/comparative success or M11 exit
 is claimed. Corrected remote public verification and fresh CI are pending.
+
+Corrected public 0.2 verification subsequently passed both targets in 46236899215;
+[exact evidence](evidence/pypi-0.2.0a1/summary.json) retains all three public files
+and features. Candidate 0.3 remains a separate development/CI result.
+The libdeflate-enabled standalone baseline passed B01–B12 indexed full-field/
+multiplicity/header controls and actual remote indexed/htsget paths on the
+pinned server. These are baseline truth checks, not comparative observations.

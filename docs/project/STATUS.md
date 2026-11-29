@@ -1,6 +1,6 @@
 # Project status
 
-**Experimental — scoped M3–M10 engineering gates complete; public 0.2 verification pending**
+**Experimental — scoped M3–M10 complete; public 0.2 verified; M11 in progress**
 
 Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 
@@ -20,9 +20,9 @@ Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
 | Testing and CI | Compiler-pinned M10 candidate qualified on observed Linux/macOS runners | Source 14971e8 passed 51 Rust and 152 Python/native tests per runner, no skips, plus the repeated 104-case subset and 192 comparative observations; [workflow 46207567423](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46207567423); no warnings, one macOS capacity notice |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Current engineering cycle | D027 M7–M10 scoped engineering gates complete | Public alpha, bounded batches, trusted manifests and verified immutable ranges; [M10](M10-QUALIFICATION.md). Exact public 0.2 distribution is pending; D028 authorizes the following efficiency cycle |
+| Current engineering cycle | D027 M7–M10 scoped engineering gates complete | Public alpha, bounded batches, trusted manifests and verified immutable ranges; [M10](M10-QUALIFICATION.md). Exact public 0.2 distribution/install is verified; D029 efficiency cycle is in progress |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
-| Release and security support | Public experimental 0.2.0a1; development 0.3.0a1 | [M10 exact bytes and verification follow-up](M10-QUALIFICATION.md); corrected remote public-install evidence pending; observed CPython 3.14 targets only; no production readiness |
+| Release and security support | Public experimental 0.2.0a1; development 0.3.0a1 | [M10 exact bytes and verification follow-up](M10-QUALIFICATION.md); corrected remote public-install evidence verified; observed CPython 3.14 targets only; no production readiness |
 
 Diagrams show the design target and partial local components. Only the behavior
 in the M2/M3 ledgers has evidence; broader format support remains prospective.
@@ -297,3 +297,9 @@ verification passes all three public-file hashes and all workflows; its new
 provenance regression rejects the original tool. [Initial evidence](evidence/pypi-0.2.0a1-initial/summary.json)
 retains the failure. Corrected remote verification is pending. Development is
 now 0.3.0a1, with unchanged dependency versions and immutable public 0.2 bytes.
+
+**Public 0.2 verified:** 46236899215 passed unchanged-byte preparation and both
+independent public installations with all three features. [Exact public evidence](evidence/pypi-0.2.0a1/summary.json)
+retains seven raw files, three ZIP digests and original release/registry hashes.
+M7–M10 are complete in scope. Candidate 0.3 CI at ee194d7 is separate and pending;
+M11 profiling/stronger-baseline qualification continues.

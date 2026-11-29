@@ -1,7 +1,6 @@
 # M10 verified immutable-source recovery
 
-State: scoped M10 Linux/macOS qualification complete; public 0.2.0a1 distribution
-pending. Snapshot 2026-11-29. Earlier pending statements below are historical.
+State: scoped M10 and public 0.2.0a1 distribution/install verification complete. Snapshot 2026-11-29. Earlier pending statements below are historical.
 [RFC 0003](../rfcs/0003-trusted-bam-source-manifests.md) defines this opt-in
 immutable-object subset; ordinary htsget partials still restart.
 
@@ -150,3 +149,25 @@ three distribution hashes and demo/batch/resume. [Initial negative evidence](evi
 retains actual failed/successful jobs and original ZIP/report hashes. Corrected
 remote verification remains required; public version bytes are unchanged.
 Development moves to 0.3.0a1 under D029, separate from these qualified artifacts.
+
+## Verified public 0.2.0a1 exit
+
+[Corrected workflow 46236899215](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46236899215)
+passed all three jobs. It detected identical already-published files and skipped
+upload, preserving the original distribution bytes. Both observed CPython 3.14
+platforms installed from PyPI outside checkout under the exact hash lock and ran
+demo, trusted manifests, complete independent batches and immutable-source
+resume. Downloaded distribution observations remain separate from workflow JSON.
+
+[Public evidence](evidence/pypi-0.2.0a1/summary.json) verifies three ZIP digests,
+seven raw files, original GitHub release assets/tag and all three public file
+hashes. Original release provenance records registry absence before first upload;
+the unchanged-byte retry records its later presence. Both exact provenance and
+checksum files are retained with that distinction. Qualified source remains
+14971e8/46207567423; verification tooling is ee194d7. M7–M10 are complete for
+the defined alpha cycle. Earlier pending/failed statements remain historical.
+
+Known development follow-up: an OS-denied process-group signal could escape the
+0.2 supervisor cleanup path. [M11](M11-QUALIFICATION.md) records the conservative
+0.3 candidate correction; it is not silently backported into public 0.2 bytes.
+No stable/production, broader platform or general performance claim follows.
