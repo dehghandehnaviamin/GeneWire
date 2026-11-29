@@ -3,6 +3,9 @@
 State: Adopted for M12 evaluation, 2026-11-29. M11 wider-target qualification
 has passed; no transport implementation changed at this adoption snapshot.
 [The efficiency cycle](../project/EFFICIENCY-CYCLE.md) governs acceptance.
+Phase A closed as a no-go; D030 M14 evaluates phase 2 independently of it.
+Numbering note: this RFC shares 0004 with the batch RFC; both keep their paths
+so existing links and archived evidence stay valid.
 
 ## Problem and sequence
 

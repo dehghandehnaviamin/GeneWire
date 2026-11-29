@@ -10,6 +10,14 @@ from _evidence import source_hashes
 
 
 TARGETS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")
+# Packages published without their license file. The text is retained from the
+# package's declared repository at the exact published commit and digest-pinned.
+UPSTREAM_LICENSES = {
+    ("noodles-bgzf", "0.53.0"): (
+        "licenses/noodles-bgzf-0.53.0-LICENSE.txt",
+        "https://github.com/zaeleus/noodles/blob/5c808a9a59971c74441d71b69e420c400aeadc53/LICENSE.txt",
+        "fabb1552f03c2091f7eac99f3161a07698fd783b2b0ac1001431cd840f65a7a1"),
+}
 
 
 def generate(root):
@@ -37,6 +45,12 @@ def generate(root):
             candidate = folder / package["license_file"]
             if candidate.is_file():
                 files.add(candidate)
+        upstream = UPSTREAM_LICENSES.get((package["name"], package["version"]))
+        if not files and upstream:
+            retained = root / upstream[0]
+            if hashlib.sha256(retained.read_bytes()).hexdigest() != upstream[2]:
+                raise RuntimeError("retained upstream license digest mismatch")
+            files.add(retained); folder = root
         if not files or not package.get("license"):
             raise RuntimeError("target dependency lacks reviewable license material")
         item = dict(name=package["name"], version=package["version"], declared_license=package["license"],

@@ -44,7 +44,8 @@ def filter_bam(
 ) -> AnalysisReport:
     """Consume and close stream; commit filtered BAM only after both success gates.
 
-    Requires pysam in the owning interpreter. The destination must not exist.
+    Decoding uses the native RFC 0006 filter in a supervised child process;
+    pysam is not required for filtering. The destination must not exist.
     A report records failures without including child diagnostics or input values.
     """
     if (not isinstance(reference, str) or not reference or reference == "*"
@@ -55,7 +56,7 @@ def filter_bam(
     if stream.region != (reference, start, end):
         raise GeneWireError("InvalidQuery")
     return _supervise(
-        stream, [sys.executable, "-m", "genewire._bam_consumer", reference, str(start), str(end)],
+        stream, [sys.executable, "-m", "genewire._bam_native_consumer", reference, str(start), str(end)],
         destination, timeout_s=timeout_s, cleanup_timeout_s=cleanup_timeout_s,
         max_output_bytes=max_output_bytes,
         cancellation=cancellation,

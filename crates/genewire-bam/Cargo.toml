@@ -1,0 +1,16 @@
+[package]
+name = "genewire-bam"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Experimental native BAM overlap filter for the supervised GeneWire decoder"
+publish = false
+
+[dependencies]
+noodles-bgzf = { workspace = true }
+
+[[bin]]
+name = "genewire-bam-filter"
+path = "src/bin/genewire-bam-filter.rs"

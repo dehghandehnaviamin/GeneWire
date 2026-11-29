@@ -1,6 +1,7 @@
 # M12 bounded native transport evaluation
 
-State: in progress, 2026-11-29. M11's complete measurement gate has passed.
+State: closed as a phase-A no-go, 2026-11-29; see the final section. D030 reopens
+RFC 0004 phase 2 on its own merits under M14.
 [RFC 0004](../rfcs/0004-bounded-native-transport-reuse.md) defines separate
 client-configuration and socket-reuse evaluations. Public 0.2 bytes stay frozen.
 No product optimization, paired benefit, or M12 exit is established yet.

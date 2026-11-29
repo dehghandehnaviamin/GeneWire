@@ -29,7 +29,7 @@
 > cycle's M3 operational contract. Public experimental 0.2.0a1 adds the complete
 > BAM CLI, bounded batches, trusted manifests and verified immutable-source retry.
 > Exact source/artifact/public-install status is in the [M10 ledger](docs/project/M10-QUALIFICATION.md).
-> Development 0.3.0a1 starts the [measured efficiency cycle](docs/project/EFFICIENCY-CYCLE.md).
+> Development 0.3.0a1 follows the [D030 performance cycle](docs/project/PERFORMANCE-CYCLE.md).
 > No general conformance result or speedup claim is made.
 > The tagline states the project's goal, not an achieved guarantee.
 
@@ -180,8 +180,8 @@ specified separately.
 
 | Format family | Intended exploration | Earliest target |
 | --- | --- | --- |
-| SAM / BAM | Synthetic indexed BAM is the proposed first regional-evaluation fixture; SAM provides decoded context | Tiny BAM oracle exercised locally; broader extensions at M4 |
-| CRAM | Reference arrangements and index relationships need separate review | P1 evaluation · Under research |
+| SAM / BAM | Synthetic indexed BAM is the current regional-evaluation fixture; SAM provides decoded context | Implemented for the scoped single-region subset; real public data at M15 |
+| CRAM | Reference arrangements and index relationships need separate review | Planned for M16 · Under research |
 | VCF / BCF | Variant overlap, indexes and coordinate semantics need explicit fixtures and baseline checks | P1 evaluation · Under research |
 | FASTA / FASTQ | Reference lookup or secondary opaque-object exchange; no assumed reference-coordinate FASTQ API | Later / secondary · Under research |
 | BED | Feature intervals and coordinate conventions | Later extension · Under research |
@@ -229,6 +229,9 @@ reproducible methods before making performance claims.
 | M4 · Complete BAM Workflow | CLI lifecycle, private configuration, signals and synthetic example |
 | M5 · Installable Artifacts | Source-derived wheel, isolated installation and recorded platform/interpreter scope |
 | M6 · Alpha Preparation | Focused security/dependency review, repeated measurements and qualified artifact evidence |
+| M7–M10 · Alpha distribution and features | Public 0.1.0a1/0.2.0a1; batches, trusted manifests, verified immutable-source resume |
+| M11–M12 · Cost measurement | Component/lifecycle costs measured; M12 configuration cache rejected as a no-go |
+| M13–M17 · D030 performance cycle | Native decode parity, remote envelope, real public data, CRAM, presentation; [plan](docs/project/PERFORMANCE-CYCLE.md) |
 
 M1 remains provisional beyond the implemented subset; M2's narrow engineering
 gate is complete; D026 defines the scoped BAM alpha cycle. The
@@ -253,8 +256,8 @@ Substantial protocol changes begin with a lightweight RFC. For questions, see
 
 ## Security and privacy
 
-GeneWire is experimental and has not undergone a security audit. There is no
-supported software release. Do not use it for clinical decisions or real patient
+GeneWire is experimental and has not undergone a security audit. The public
+0.1.0a1 and 0.2.0a1 packages are experimental alphas without production support. Do not use it for clinical decisions or real patient
 data. Do not submit identifiable genomic data, credentials, or sensitive metadata
 in issues, pull requests, logs, or fixtures.
 

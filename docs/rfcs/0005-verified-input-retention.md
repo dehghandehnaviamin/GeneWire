@@ -1,7 +1,8 @@
 # RFC 0005: release redundant immutable chunks after verified spooling
 
-State: Proposed M13 ownership contract, 2026-11-29. Preparatory design only;
-no retention or recovery implementation changed. Finish M11/M12 gates first.
+State: Proposed ownership contract, moved to D030 M17, 2026-11-29. Preparatory
+design only; no retention or recovery implementation changed. Its storage effect
+is arithmetic and is reported as such, not as a measured efficiency finding.
 The [local lifecycle study](../benchmarks/bam-component-results.md) measures
 three independent payload copies at Committed, plus a hardlinked public name.
 

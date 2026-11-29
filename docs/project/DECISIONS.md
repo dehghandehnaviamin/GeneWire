@@ -865,3 +865,42 @@ Decisions record rationale and limits, not implementation claims.
   All four downloaded artifact ZIP digests matched GitHub metadata. The macOS
   capacity notice was a queue annotation only. Close M12 without merging the
   reverted cache; socket pooling remains out of scope and M13 is still planned.
+
+## D030 — Competitive performance and presentation cycle
+
+- **Date:** 2026-11-29
+- **State:** Accepted
+- **Authorization:** After reviewing the project plan, the owner set two goals:
+  GeneWire should be faster and more efficient than existing regional-access
+  tools while keeping its extra guarantees, and it should be presentable for
+  genetics/bioinformatics academic applications. The owner approved rewriting
+  the plans at the maintainer's discretion and continuing implementation.
+- **Reason:** M11 shows decode/filter/encode dominates elapsed time and that a
+  Python/pysam child process sets the RSS floor. M12 phase A targeted client
+  configuration, which was not the measured bottleneck. RFC 0005's storage
+  reduction is arithmetic rather than a speed lever. Every result so far is
+  synthetic, on loopback, which hides the remote/interruption scenarios where
+  GeneWire's design can avoid repeated work.
+- **Decision:** Replace D029's M13/M14 with the
+  [M13–M17 performance cycle](PERFORMANCE-CYCLE.md): native decode parity,
+  a remote latency/loss/interruption envelope (RFC 0004 phase 2 reopened on
+  its own merits), a real public-data use case, CRAM read support, then
+  presentation and a qualified 0.3 release with RFC 0005 folded in.
+- **Claim policy:** The target is a scoped claim. Expect parity with standalone
+  samtools for local decode, and measured leads only for remote scenarios whose
+  profiles are disclosed. "Faster in every respect" is not a goal the evidence
+  can support. The 20% paired rule, retained losses and mandatory correctness
+  gates are unchanged.
+- **Limits:** No production deployment, private genomic data or registry
+  publication without qualified bytes. Public open-access data may be fetched
+  at benchmark time but is never committed.
+
+- **M13 local result:** The RFC 0006 native filter replaced the pysam decoder
+  child. It passes 9 parity/rejection tests, 53 Rust and 179 Python/native
+  tests, the repeated 104-case recovery harness and the source-derived package
+  gate. Its [component study](../benchmarks/bam-native-filter-results.md) has 240
+  trials whose decompressed outputs are byte-identical across all methods.
+  Paired elapsed time against the pysam worker is 0.248–0.291, which meets the
+  20% rule. Against samtools 1.25 the medians are lower in all eight cells
+  (0.169–0.787), which is reported descriptively. The Python host leaves an
+  18 MiB RSS floor. Linux/macOS CI is pending.

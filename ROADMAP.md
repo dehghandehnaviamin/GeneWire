@@ -1,5 +1,9 @@
 # GeneWire roadmap
 
+**Current cycle: [D030 M13–M17](docs/project/PERFORMANCE-CYCLE.md) — native decode parity,
+remote efficiency envelope, real public data, CRAM, presentation.** Earlier cycles
+below are retained as history.
+
 **M0 is published; M1 is the design basis. The narrow M2 reference gate is complete.**
 D026 adopts that verified BAM-job subset as M3's exit for this cycle. M4–M6 now
 target a usable, installable and qualified BAM alpha candidate. The owner selected regional retrieval/streaming, a Rust core
@@ -128,3 +132,19 @@ bounded native transport under RFC 0004. M12 phase A was subsequently closed as
 a no-go: its exact reconstructed candidate passed Linux/macOS CI in
 [46270595522](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46270595522)
 but no paired metric met the disclosed 20% rule. M13/M14 remain subsequent gates.
+
+## D030 — Competitive performance and presentation cycle
+
+D030 supersedes D029's M13/M14 definition after reviewing the M11/M12 evidence.
+
+| Milestone | Concrete scope | Exit gate |
+| --- | --- | --- |
+| M13 — Native decode parity | Rust libdeflate-backed BAM filter replaces the supervised pysam child under [RFC 0006](docs/rfcs/0006-native-bam-filter.md) | Full truth and negative controls; paired matrix against pysam and samtools 1.25; integrated product suites and Linux/macOS CI |
+| M14 — Remote efficiency envelope | Latency/loss/interruption proxy; connection reuse, bounded parallel ranges and fetch/decode overlap | Each change separately correct and failure-checked; 20% paired rule against frozen 0.2 and samtools/htsget baselines, with all cells retained |
+| M15 — Real public data | Open-access GIAB/1000 Genomes regions fetched at benchmark time | Downstream variant calls identical to full-download baseline, including after interruption |
+| M16 — CRAM read support | Explicit reference resolution, then CRAM decode | Same truth, failure and measurement gates; reference dependency bound in recovery identity |
+| M17 — Presentation and 0.3 | README rewrite, technical report, RFC 0005 retention, CPython 3.12–3.14 | Qualified public 0.3 bytes and install evidence on observed targets |
+
+The goal is measured parity with standalone samtools for local decode and
+measured leads in disclosed remote scenarios, together with guarantees the other
+tools lack. A lead "in every respect" is not claimed. See D030.

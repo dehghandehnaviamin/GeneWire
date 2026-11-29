@@ -1,0 +1,44 @@
+{
+  "scope": "D030 M13 native filter component study (RFC 0006); child process only, not end-to-end, remote or recovery",
+  "protocol": "docs/benchmarks/bam-native-filter.md v1",
+  "protocol_sha256": "a422409fe8b92f618ae0b5710b7386ae0274295b3a321b34a297a9bee2307e30",
+  "source_inputs": 90,
+  "trials": 240,
+  "measured": 200,
+  "warmups": 40,
+  "truth": "per-query full-record SAM-text count/digest and header validated for all five methods; every trial matched its validated decompressed-payload SHA-256; decompressed payloads were byte-identical across all five methods in all four queries",
+  "successful": true,
+  "native_sha256": "3ade7cefdbfd0115622d72ee1bdfbe5ef703dfec83ab9c51ce9c5f37c1625e5f",
+  "samtools_binary_sha256": "93754e0cfa418061529d8ed84802dd032663f07203eaaf6bd6f2a173d654191a",
+  "raw_sha256": "b9c6c493e5754ce7e1e3c991ef260a5b6b718826af1dad5af5eedca7de4b1858",
+  "source_archive_sha256": "54ed242d4d9316ce25f6c2f24159e637639030af120d0bea452697f22d06b298",
+  "median_paired_elapsed_ratios": {
+    "one-percent": {
+      "native_1/pysam_worker": 0.291,
+      "native_4/pysam_worker": 0.106,
+      "native_1/samtools_1": 0.359,
+      "native_4/samtools_4": 0.169
+    },
+    "half": {
+      "native_1/pysam_worker": 0.265,
+      "native_4/pysam_worker": 0.089,
+      "native_1/samtools_1": 0.677,
+      "native_4/samtools_4": 0.539
+    },
+    "remaining": {
+      "native_1/pysam_worker": 0.252,
+      "native_4/pysam_worker": 0.081,
+      "native_1/samtools_1": 0.714,
+      "native_4/samtools_4": 0.638
+    },
+    "full": {
+      "native_1/pysam_worker": 0.248,
+      "native_4/pysam_worker": 0.081,
+      "native_1/samtools_1": 0.749,
+      "native_4/samtools_4": 0.787
+    }
+  },
+  "findings": "native_1 vs pysam_worker elapsed 0.248-0.291 (meets the 20% rule in every query; benefit label applies to this component). Against standalone samtools 1.25 the native filter had lower median elapsed in all eight cells (0.359-0.749 one-thread, 0.169-0.787 four-thread); the protocol predeclared no benefit label against samtools, so this is descriptive. Native one-thread peak RSS 2.4-2.5 MiB vs 6.6 MiB samtools and 24.3 MiB pysam worker.",
+  "limits": "single shared macOS arm64 host, warm caches; child-only CPU/RSS; samtools evaluates a generic -e expression and fully decodes/re-encodes records while the native filter copies record bytes; noodles/libdeflate vs HTSlib 1.25 builds differ; four-thread pools differ structurally; full-span four-thread interval 0.741-0.882 crosses 0.80; product child adds Python startup not measured here; Linux not yet observed",
+  "snapshot_note": "Three non-measurement inputs changed after the run started (THIRD-PARTY-NOTICES.txt, docs/project/SECURITY-REVIEW-ALPHA.md, tools/generate_notices.py); the archive holds their exact run-time HEAD bytes."
+}

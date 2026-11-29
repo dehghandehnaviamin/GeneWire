@@ -178,8 +178,34 @@ impl NativeStream {
     }
 }
 
+/// RFC 0006 filter from this process's stdin to stdout. Only the supervised
+/// decoder child calls this; it returns success without any diagnostics.
+#[pyfunction]
+fn filter_bam_stdio(
+    py: Python<'_>,
+    reference: String,
+    start: u32,
+    end: u32,
+    threads: usize,
+) -> bool {
+    py.detach(move || {
+        let (Some(threads), Ok(query)) = (
+            std::num::NonZero::new(threads),
+            genewire_bam::Query::new(&reference, start, end),
+        ) else {
+            return false;
+        };
+        let (Ok(input), Ok(output)) = (genewire_bam::stdin_file(), genewire_bam::stdout_file())
+        else {
+            return false;
+        };
+        genewire_bam::filter(input, output, &query, threads).is_ok()
+    })
+}
+
 #[pymodule(gil_used = true)]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(filter_bam_stdio, m)?)?;
     m.add_class::<NativeClient>()?;
     m.add_class::<NativeStream>()?;
     m.add("GeneWireError", m.py().get_type::<GeneWireError>())?;

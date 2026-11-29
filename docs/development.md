@@ -119,8 +119,10 @@ transport, exit_code, output_committed and cleanup_complete fields. The filter
 region must match stream.region, the tuple from the original Client.open call.
 Local invalid configuration raises GeneWireError before altering the stream.
 
-The built-in subprocess decodes all BAM through pysam/HTSlib and writes mapped
-records whose reference matches and whose alignment overlaps [start, end).
+The built-in subprocess decodes all BAM through the native [RFC 0006](rfcs/0006-native-bam-filter.md)
+filter (Rust, libdeflate-backed BGZF) and writes mapped records whose reference
+matches and whose alignment overlaps [start, end). pysam is the test oracle;
+`tests/test_native_filter.py` checks parity and stricter-rejection cases.
 AnalysisComplete requires both transport and decoder success. Existing output
 paths are refused. Output is written to a mode-0600 temporary file in the target
 directory and exposed by atomic no-overwrite hard-link creation after the gates.

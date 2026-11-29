@@ -1,10 +1,10 @@
 # D029 — Measured efficiency cycle, M11–M14
 
-State: approved under D028 autonomous replanning, 2026-11-29. M10 engineering
-qualification is complete at 14971e8 / run 46207567423. M11 is complete in scope;
-M12 is a qualified phase-A no-go; M13–M14 remain planned hypotheses, not
-implemented capabilities.
-The concrete [M13–M14 execution plan](M13-M14-PLAN.md) is the next sequence.
+State: closed after M12. M10 engineering qualification is complete at
+14971e8 / run 46207567423. M11 is complete in scope and M12 is a qualified
+phase-A no-go. **D030 supersedes the M13/M14 rows below**; the current plan is
+the [D030 performance cycle](PERFORMANCE-CYCLE.md). The rows remain as the
+historical D029 definition.
 Keep public 0.1.0a1 and qualified 0.2.0a1 distribution bytes immutable.
 Current engineering candidate is 0.3.0a1; publish only qualified bytes.
 Exact public 0.2 installation verification passed both targets in 46236899215.
@@ -44,10 +44,7 @@ hashes before documenting a command or claiming its behavior.
 
 ## Current gates
 
-- M13: implement and qualify only the opt-in RFC 0005 retention choice under
-  the source/receipt/accepted-output contract.
-- M14: begin only from M13's qualified artifact or documented no-go, then retain
-  the complete fair envelope rather than selecting favorable cells.
+Superseded by D030. See the [performance cycle](PERFORMANCE-CYCLE.md).
 
 Primary baseline sources: [samtools 1.25](https://github.com/samtools/samtools/releases/tag/1.25),
 [matched samtools 1.24](https://github.com/samtools/samtools/releases/tag/1.24),

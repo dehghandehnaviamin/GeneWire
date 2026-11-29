@@ -76,6 +76,10 @@ jobs:
           curl --fail --location --retry 2 --max-time 120 --max-filesize 9521878 --output "$RUNNER_TEMP/samtools-1.25.tar.bz2" https://github.com/samtools/samtools/releases/download/1.25/samtools-1.25.tar.bz2
           .venv/bin/python tools/build_samtools.py --source "$RUNNER_TEMP/samtools-1.25.tar.bz2" --output "$RUNNER_TEMP/samtools-reference" --report "$RUNNER_TEMP/reference-build.json"
           .venv/bin/python tools/check_samtools.py --binary "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --report "$RUNNER_TEMP/reference-truth.json"
+      - name: M13 native filter component study
+        run: |
+          cargo +1.93.0 build --release --locked -p genewire-bam
+          .venv/bin/python tools/check_native_filter.py --native target/release/genewire-bam-filter --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --report "$RUNNER_TEMP/native-filter.json"
       - name: Frozen public baseline and complete M11 cost studies
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then
@@ -124,6 +128,7 @@ jobs:
             ${{ runner.temp }}/lifecycle-costs.json
             ${{ runner.temp }}/efficiency-gate.json
             ${{ runner.temp }}/native-transport.json
+            ${{ runner.temp }}/native-filter.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7

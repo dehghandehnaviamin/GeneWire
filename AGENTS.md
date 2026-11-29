@@ -79,6 +79,12 @@ multiple competitive benefits. Keep GitHub current where needed. Finish the
 current gates first, then record the next concrete evidence-based cycle before
 implementation; retain negative results and tradeoffs rather than assuming wins.
 
+Later on 2026-11-29 the owner set the goals of measured competitive speed and
+efficiency plus academic presentability, and approved D030's M13–M17 cycle with
+implementation decisions at the maintainer's discretion. Commit/push checked
+increments and follow CI under the earlier instructions. Scoped claims only:
+the evidence gates and the retention of losses do not change.
+
 Read `docs/project/STATUS.md`, `docs/project/TASKS.md`,
 `docs/project/DECISIONS.md`, `CONTRIBUTING.md`, and `SECURITY.md` before work.
 Keep status, roadmap, architecture diagrams, and contributor instructions aligned

@@ -239,7 +239,24 @@ M1's broader contract and preserved next-cycle items need new planning.
 - [x] M12: bounded transport reuse with every-hop policy and actual connection/
   cancellation controls; configuration-cache phase rejected after exact-artifact
   Linux/macOS no-go qualification.
-- [ ] M13: reduce demonstrated local I/O/storage/filter costs under a written
-  ownership contract; complete changed-boundary truth/fault checks or no-go.
-- [ ] M14: fair repeated competitive efficiency envelope, all cells/losses,
-  exact new candidate artifacts and public install evidence on observed targets.
+- D029 M13/M14 are superseded by D030 below; RFC 0005 moves into M17.
+
+## D030 — Competitive performance and presentation cycle
+
+See the [performance cycle](PERFORMANCE-CYCLE.md).
+
+- [x] Record D030 and rewrite the roadmap, cycle plan and status ledger.
+- [x] M13: RFC 0006 contract for the native BAM filter.
+- [x] M13: Rust `genewire-bam-filter` with truth parity and negative controls.
+- [x] M13: paired component matrix against pysam and samtools 1.25 (local
+  macOS; [results](../benchmarks/bam-native-filter-results.md)).
+- [x] M13: integrate as the product decoder; local Rust/Python/recovery/package
+  gates pass.
+- [ ] M13: Linux/macOS CI with the component study on both runners.
+- [ ] M13: launch the native executable directly to remove the Python RSS floor.
+- [ ] M14: latency/loss/interruption proxy and predeclared profiles.
+- [ ] M14: connection reuse, bounded parallel ranges, fetch/decode overlap,
+  each separately measured and accepted or rejected.
+- [ ] M15: real open-access region use case with variant-call equivalence.
+- [ ] M16: CRAM reference contract and decode.
+- [ ] M17: README rewrite, technical report, RFC 0005, CPython 3.12–3.14, 0.3.

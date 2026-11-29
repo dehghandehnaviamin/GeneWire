@@ -2,6 +2,12 @@
 
 ## 0.3.0a1 — development candidate
 
+- Replace the supervised pysam decoder child with the native RFC 0006 BAM
+  overlap filter (Rust, libdeflate-backed BGZF). The predicate, admission and
+  supervision contract are unchanged; malformed input is rejected at least as
+  strictly as HTSlib. pysam remains the test oracle and demo fixture writer.
+- Adopt D030: the M13–M17 performance and presentation cycle replaces D029's
+  M13/M14 plan.
 - Start D029 efficiency measurement and stronger-baseline qualification; no new
   transport/data optimization or competitive advantage is claimed.
 - Preserve public distribution observations across additional workflow reports
