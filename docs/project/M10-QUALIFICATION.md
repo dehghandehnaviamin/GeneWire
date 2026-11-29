@@ -80,3 +80,23 @@ alongside qualification and its timings are not controlled competitive evidence.
 The local full composite is explicitly unexecuted because OSV was unavailable.
 Final CI must independently rebuild, measure and check current advisories before
 M10/publication can be declared complete.
+
+## Final report-semantics correction
+
+The initial remote run [46206552502](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46206552502)
+for fce743d was deliberately cancelled and is not qualification evidence.
+Review found that accepted-output recovery skips the redundant cache, so its
+`NotUsed` retention must be null rather than an unobserved zero. An inspected
+absent cache still reports zero without creating a directory or making requests.
+The new assertions cover both cases. The synthetic global-deadline fixture now
+allows 2,000 ms for CI scheduling; production deadlines are unchanged.
+
+Fresh targeted checks passed 13 resume and three cache-storage tests (all 44
+fault observations). A fresh isolated source-derived package passes all three
+installed demos. The eight archived local reports above remain the historical
+fce743d snapshot; final replacement CI must qualify the corrected source.
+
+[Corrected-source local evidence](evidence/2026-11-29-m10-retention/summary.json)
+binds 70 current inputs: fresh 152 Python/native tests and the repeated 104-case
+harness passed without skips, with byte-identical package/recovery reports.
+No new local comparative, advisory or composite success is claimed.

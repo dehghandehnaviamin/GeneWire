@@ -768,3 +768,10 @@ Decisions record rationale and limits, not implementation claims.
   archive/wheel source-byte and native API checks are now mandatory. No bad
   M10 artifact was published. Local OSV 403 is unavailable, not clean evidence;
   final remote current-advisory/composite gates remain required before M10 exit.
+
+- **M10 report-semantics correction:** Accepted-output recovery intentionally
+  avoids scanning redundant cache, so NotUsed retained bytes are unknown/null;
+  only observed absence implies zero. Added both regression assertions. The
+  initial fce743d CI run 46206552502 was cancelled, not passed; its replacement
+  must freshly qualify all gates. Targeted resume/cache faults and a new isolated
+  source-derived installed package passed; historical local reports are preserved.

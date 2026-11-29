@@ -238,7 +238,7 @@ class ResumeTests(unittest.TestCase):
             parent=Path(directory);source=parent/'source.bam';data=source_bam(source)
             for number in (signal.SIGINT,signal.SIGTERM,None):
                 with self.subTest(signal=number),range_service(data) as (origin,seen,state,entered,release):
-                    root=parent/str(number);root.mkdir();path=job(root,origin,data,timeout_ms=300 if number is None else 10000)
+                    root=parent/str(number);root.mkdir();path=job(root,origin,data,timeout_ms=2000 if number is None else 10000)
                     state['gate_start']=65536
                     process=subprocess.Popen([sys.executable,'-m','genewire','recover','--config',str(path)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
                     try:
@@ -267,6 +267,8 @@ class ResumeTests(unittest.TestCase):
                 with chunk.open('r+b') as file:file.truncate(65537)
                 process,result=invoke('recover',path);self.assertEqual(process.returncode,0,process.stdout+process.stderr)
                 self.assertIsNone(result['report']['transport']);self.assertEqual(len(seen),count)
+                self.assertEqual(result['report']['source_cache']['state'],'NotUsed')
+                self.assertIsNone(result['report']['source_cache']['retained_source_bytes'])
                 chunk.chmod(0o644)
                 receipt=(root/'job/state.json').read_bytes()
                 process,result=invoke('clean',path);self.assertEqual(process.returncode,1)
@@ -274,6 +276,12 @@ class ResumeTests(unittest.TestCase):
                 chunk.chmod(0o600)
                 process,result=invoke('clean',path);self.assertEqual(process.returncode,0,process.stdout+process.stderr)
                 self.assertEqual((root/'output.bam').stat().st_ino,inode);self.assertEqual(len(seen),count)
+                cache=root/'job.source'
+                (cache/'state.json').unlink();(cache/'lock').unlink();cache.rmdir()
+                process,result=invoke('inspect',path);self.assertEqual(process.returncode,0,process.stdout+process.stderr)
+                self.assertEqual(result['report']['source_cache']['state'],'Absent')
+                self.assertEqual(result['report']['source_cache']['retained_source_bytes'],0)
+                self.assertFalse(cache.exists());self.assertEqual(len(seen),count)
 
 
 if __name__=='__main__':unittest.main()

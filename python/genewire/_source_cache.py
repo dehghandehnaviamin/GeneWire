@@ -13,7 +13,7 @@ from . import recovery as store
 
 def empty_report():
     return dict(state='NotUsed', error=None, bytes_reused=0, bytes_downloaded=0,
-                retained_source_bytes=0, verified_prefix_bytes=0,
+                retained_source_bytes=None, verified_prefix_bytes=0,
                 sync_confirmed=False, cleanup_complete=True, removed_files=[])
 
 
@@ -48,7 +48,7 @@ class SourceCache:
     def open(self, *, create, accepted=False, sync=False, repair=False):
         self.token._check()
         if not create and not os.path.lexists(self.path):
-            self.report.update(state='Absent')
+            self.report.update(state='Absent',retained_source_bytes=0)
             return False
         self.lock=store._open_job_lock(self.path,create=create)
         self.report.update(state='Inspecting',cleanup_complete=False)

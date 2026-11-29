@@ -232,7 +232,8 @@ not provide a zero-copy append or physical power-loss guarantee.
 
 `source_cache` reports actual invocation `bytes_reused`/`bytes_downloaded`, logical
 `retained_source_bytes`, `verified_prefix_bytes`, sync and cleanup separately.
-Unknown retention after a storage failure is null. Native payload/copy counters
+Unknown retention is null, including `NotUsed` when accepted-output recovery
+does not inspect redundant cache contents. An observed absent cache reports zero. Native payload/copy counters
 cover new native transfers, not Python cache replay, hashing allocations, the
 spool, decoder or total process RSS. A complete cached replay can therefore have
 `transport=null`; no network attempt was needed. Source bytes in the ordinary
