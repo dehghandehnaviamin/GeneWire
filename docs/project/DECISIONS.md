@@ -903,4 +903,16 @@ Decisions record rationale and limits, not implementation claims.
   Paired elapsed time against the pysam worker is 0.248–0.291, which meets the
   20% rule. Against samtools 1.25 the medians are lower in all eight cells
   (0.169–0.787), which is reported descriptively. The Python host leaves an
-  18 MiB RSS floor. Linux/macOS CI is pending.
+  18 MiB RSS floor.
+- **M13 first CI and RSS correction:** Source 295eda0 passed 53 Rust, 179
+  Python/native and 104 recovery-harness tests on both runners in
+  [46286821703](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46286821703),
+  with no skips ([evidence](evidence/ci-46286821703/summary.json)). Its Linux
+  component study showed one RSS value for all five methods per query,
+  rising with the parent's memory. Linux keeps `ru_maxrss` across fork and
+  exec, so protocol v1's kernel peak RSS is not a child measurement on Linux.
+  Those figures are retained but not reported as results. Linux elapsed and
+  CPU are unaffected and agree with macOS: native_1/pysam 0.226–0.232 and
+  native_1/samtools_1 0.336–0.643. The
+  [v2 amendment](../benchmarks/bam-native-filter-v2.md), declared before any
+  v2 trial, measures through a small C launcher and reports a no-op floor.

@@ -1,0 +1,135 @@
+{
+  "source_commit": "295eda012176d47862eae7a532b9823fef4ac2bc",
+  "workflow_run_id": 46286821703,
+  "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46286821703",
+  "workflow_conclusion": "success",
+  "scope": "D030 M13 native filter integration on Linux/macOS under component protocol v1; Linux peak-RSS figures invalid (ru_maxrss inherited across fork/exec), elapsed and CPU valid; superseded for RSS by protocol v2",
+  "artifact_zip": {
+    "alpha-candidate-macos-latest": {
+      "sha256": "8447fad8c850a65a1a44c7cb85b6f3cfb4c420e3cfa9cb6c3b0c116f80f706b2",
+      "bytes": 3008758
+    },
+    "alpha-candidate-ubuntu-latest": {
+      "sha256": "e2cac464c00ae10350189056d8a38da9bdbac0c7a54d631bbba3f17102b4128c",
+      "bytes": 4290864
+    },
+    "evaluation-macos-latest": {
+      "sha256": "d0b08d70844e95597596838d3b2ed098a3e780b72ec98e415eae85e18ec1f8a9",
+      "bytes": 302202
+    },
+    "evaluation-ubuntu-latest": {
+      "sha256": "513aa7a34bc697b9d49b30fb267e695a0743ad52dc28eb06894ac4145f93911d",
+      "bytes": 286159
+    }
+  },
+  "jobs": [
+    {
+      "runner": "ubuntu",
+      "job_id": 141421236133,
+      "conclusion": "success",
+      "rust_tests_passed": 53,
+      "python_tests_passed": 179,
+      "job_harness_tests_passed": 104,
+      "skips": 0,
+      "evaluation_report_sha256": {
+        "advisories.json": "19ae63dce2b400c14f436b395d144efc1c2baf9d88723eaee5123b6239bc7657",
+        "benchmark.json": "8e20451d83bde1eef6471a8ce0034d92bbce2f1584b873cf3b2a094dce40e74f",
+        "competitive.json": "a955ac541e8f2218c05247fb6964f9a8d91841db923c2605cb0b84aa67ccb7f8",
+        "components.json": "c76c66ded7d9ee8bca3a763aeaa01cac3ec46a8d015018a1f99d88ac268690e0",
+        "contract-index.json": "52d2b0e7a9b9152479e690b533b8aa6e1987320b364e7c29971fed0a278f91ea",
+        "efficiency-gate.json": "c315f13f5217623d4fd61e35bc20588e9e42b5c7f43d1a857885dd92fb10c91e",
+        "efficiency.json": "3c845174bac221dbbdd9152e5090a20b7ea67b59f27c891e6cb31137b89c30e2",
+        "frozen-baseline.json": "5b67c4c841ad38ef387e863f6f8ae2286726712515e0372df20373fd749d7aac",
+        "interop.json": "c82e67c10b012c5fa3e26a94fe0f1e0855eb5e9a54ddf79b84bd006930d52d1d",
+        "licenses.json": "14319b7964991d8c679fd96c5c23f8445e4993180c8aed714078c09222fecfcf",
+        "lifecycle-costs.json": "705fd04869765eb4e89f27009e3159cfd3dd845668c7d1d0a1fffffd5fce2d4a",
+        "native-filter.json": "11c89711004341b5151a4cb376b77b8852fccaf48b448aeeaa65c1e59c15fd68",
+        "native-transport.json": "c5e09d27f3f2677d5f49bfff0d0769145836f201b30ed1b3e590d740e0e26584",
+        "package.json": "e248e864e4cafa0fe7413e4185eaa0aae6d3b18ee57b8ba41500a0fe09b8da18",
+        "recovery.json": "ca82a3d0df220c415859ab00f8cb2a834bed51b1b62f175d3a5884b13341adf3",
+        "reference-build.json": "68ee1777ea4fdefddd15d14b304d27a8d5cbc0b558fce8f37bdbb6aa127de36d",
+        "reference-truth.json": "8999a2a3edc9064ecf3ba3fc64d50a7a872068d485d823bdca9a23455a7ae9cd",
+        "release.json": "50fd17db087ba6c718cf26abe2513d7445aefd2c1d371ba199b62fb8a48213aa",
+        "resources.json": "e3cdea463d898192b55c2f8aa097a078b5769565e4fc43b1b51014dd942e54da"
+      },
+      "alpha_candidate_files": [
+        {
+          "name": "SHA256SUMS",
+          "sha256": "2966797f051289d5dc29d0d331d05a8ade97b24089be73e48bc5eca80c111748",
+          "bytes": 302
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "genewire-0.3.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+          "sha256": "6cd75294d9186d3e0f956cf8d1a346c4379ec4127714ce3c247364879bf76681",
+          "bytes": 4151439
+        },
+        {
+          "name": "genewire-0.3.0a1.tar.gz",
+          "sha256": "cb3bd2c88a2f5c6158bceed7ee59e688dbb349cf2ec9375c55cf2dfcead5eab2",
+          "bytes": 149060
+        }
+      ],
+      "archived_native_filter_sha256": "11c89711004341b5151a4cb376b77b8852fccaf48b448aeeaa65c1e59c15fd68",
+      "archived_byte_identical": true
+    },
+    {
+      "runner": "macos",
+      "job_id": 141421236373,
+      "conclusion": "success",
+      "rust_tests_passed": 53,
+      "python_tests_passed": 179,
+      "job_harness_tests_passed": 104,
+      "skips": 0,
+      "evaluation_report_sha256": {
+        "advisories.json": "ae290f2824489717ffe70e9615368223aa00b1948a65863e86d6ac204047fe97",
+        "benchmark.json": "b59ef4a86f98363e8fd38d1b25759a61b7624b15607078065953032c0c571b2e",
+        "competitive.json": "5cb6b9229ebbd4868593efdec17d603b6eee6cfeda5b3396f4c9935741fb8732",
+        "components.json": "1b2ac00c25b82c6838fb734c90e5af0a66e167af1ee78b00dd5ba520c0516a85",
+        "contract-index.json": "52d2b0e7a9b9152479e690b533b8aa6e1987320b364e7c29971fed0a278f91ea",
+        "efficiency-gate.json": "2646f70e9090a9054d2a1865dbaaad8aeec88b2b4fd5f2b8a69f82fe1c6bd4ab",
+        "efficiency.json": "19196296bfe6a16c3537aab35c1046549c83f2fc075f351a0b022a5d91f86240",
+        "frozen-baseline.json": "ee48861d1861c451b8b4a864907204609d80bc4bffd54036584fcfe96496cf7c",
+        "interop.json": "67f3c9974663357c394982ed8eb9135cac2309d21b2f3da48bf117ea18bc3929",
+        "licenses.json": "14319b7964991d8c679fd96c5c23f8445e4993180c8aed714078c09222fecfcf",
+        "lifecycle-costs.json": "ac0fa4f073c37d2d446c5de55ebbaceba8255d8fa8126e77cdbb0616ea74da48",
+        "native-filter.json": "0627ed57fd6c22070bd45a98e62c8b84d9af1e996193696fc4318284de675922",
+        "native-transport.json": "3ad3a03fe6930c6bbc63667fb85d16c0f4aa76f14eb21e10549f32ab0e52459b",
+        "package.json": "5ad4111e1342de7160d39c74deff2d24b9efcd3c226825b4cbf7f6e638e87525",
+        "recovery.json": "f6fe87a0164749c9257476b81619f60078c7c2ac1ab023cdacbfcf6057a7ce4c",
+        "reference-build.json": "49332d245bda652a3713ff01cc1ef4ef0ef212f1cfc513b1039c9f86cc4b6f44",
+        "reference-truth.json": "ec09b755aa8bbfea40e51947d66664ff301a749c22323508c6009a3f571881b3",
+        "release.json": "ce9dc6f687d531cd628b67868b18be68cabbcb4457df36f6749a15c93d25844f",
+        "resources.json": "884df6a37f0413c305f00272a64af4e0a02e40512e38b770f18ec74f48522b76"
+      },
+      "alpha_candidate_files": [
+        {
+          "name": "SHA256SUMS",
+          "sha256": "b0c6d9bb937759ae01e1c0fb4ea4d071326fcf0cb132c6006aa9787f3a5cea5d",
+          "bytes": 298
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "genewire-0.3.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+          "sha256": "4898cd53de8d9f67f7b5c75a0ac26513ad0c3645f21f26d10cdf30df152e572d",
+          "bytes": 2866128
+        },
+        {
+          "name": "genewire-0.3.0a1.tar.gz",
+          "sha256": "cb3bd2c88a2f5c6158bceed7ee59e688dbb349cf2ec9375c55cf2dfcead5eab2",
+          "bytes": 149060
+        }
+      ],
+      "archived_native_filter_sha256": "0627ed57fd6c22070bd45a98e62c8b84d9af1e996193696fc4318284de675922",
+      "archived_byte_identical": true
+    }
+  ]
+}

@@ -1,0 +1,3498 @@
+{
+  "protocol": "bam-native-filter v1",
+  "protocol_sha256": "a422409fe8b92f618ae0b5710b7386ae0274295b3a321b34a297a9bee2307e30",
+  "source_inputs": {
+    "Cargo.lock": "b382f4515c307795b4b79d0e2b5d6b6d20ecc294380953305dd274ba81dba1b6",
+    "Cargo.toml": "eb4785f130cd923bf144b8999dabf9b51f391f1bd205b8637ab764569fa0ebd9",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+    "README.md": "347c113eecd3843aef8d5614f22d2310064c7060a0b9712563824233cff2bb82",
+    "THIRD-PARTY-NOTICES.txt": "b3b7c971f4cfcd89e0c609008245be79c0e40a8d19697bb1d82e3687897eaec7",
+    "crates/genewire-bam/Cargo.toml": "4f1039cc0870cad5224fc3b893ee5ba24b3ac2b7505132eada51288f150756c0",
+    "crates/genewire-bam/src/bin/genewire-bam-filter.rs": "daf114165af813c0e84b27218bb656980f1d7977975733e02628282c44a7d472",
+    "crates/genewire-bam/src/lib.rs": "f4f46e2ffc443683fcb61146a855e7abcf7da43f5da819a090fe2149d4022122",
+    "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+    "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+    "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+    "crates/genewire-core/src/model.rs": "a34157bf9985cc4e3c3752bca3550ff0f45de35dad35d3227ad31886c7595bb9",
+    "crates/genewire-core/src/network.rs": "55ec7e128d76310fa359a60de5271e06cbb7b87e1c2038ed6a51e15956b7572f",
+    "crates/genewire-core/src/stream.rs": "74e7135c349a0860027cde4b84067420c589cfd604467d094d8892e36846de04",
+    "crates/genewire-core/src/ticket.rs": "331ca182b0d2a5721caf9a6451ff3a3f2db71d009e3edab56c2cc7a09aac8bfa",
+    "crates/genewire-core/tests/streaming.rs": "97289ee33d2719c04de252e68dcd059cf8a1ff2218f05950daabf81e92a98f66",
+    "crates/genewire-python/Cargo.toml": "474c2eaaac06a8b1ee900449eb40df3472457e9d6a7ae8e3fe165d5e3d371262",
+    "crates/genewire-python/src/lib.rs": "5dd7f71cf100a1a76905623c66c7fe51c52471fe80a2fe34b1c88cd81e9515b5",
+    "docs/project/SECURITY-REVIEW-ALPHA.md": "5f5a12c6441b2457ad4f5c3052de9891d819df558601c5fc3e8c40fced370891",
+    "docs/spec/bam-operational-contract.md": "1288aa2f6a0f92f460c47fd27759979caac04d0964a9d00bc9811426a2d8db5e",
+    "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+    "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+    "pyproject.toml": "4d17a51032ea26c025c8cbe8787f8bc768f2e46f81681310f4ddc7a010c9718e",
+    "python/genewire/__init__.py": "a62149ca90cf42d876105be719608219a305fa4f6d2db15250385f323a7bf394",
+    "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+    "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+    "python/genewire/_bam_native_consumer.py": "e23f2d6528fccf4b41c823388ae5cffb457ab81455aa7e2afe8318134da81d3c",
+    "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+    "python/genewire/_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+    "python/genewire/_manifest_client.py": "c63fadbea2aad6ff78efe14d3789adaa10ad03bae25f29eb7229d69f589f8179",
+    "python/genewire/_resume_demo.py": "d67302c0870e9377e4465ece0b7eed4cfc5bc9cc5fc0408d6aa176706bd0bd6c",
+    "python/genewire/_source_cache.py": "bb47f2af2ded4248aa7ff732a6a2b6a7ff46eabc5d6c01a60693ebeaeef2b69f",
+    "python/genewire/analysis.py": "6ed2294ee010af8ce2a942323b0506dd01d5c014f5ad9476bf60651617c2e9f8",
+    "python/genewire/batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+    "python/genewire/cli.py": "fa25d72c123921fa514b12368911dc9812ebb9c265300efcdc317e83c6c8b82c",
+    "python/genewire/jobs.py": "1c73874039e0692f706a7313fb6508724f844dc20bdac972d36f65bebec9e815",
+    "python/genewire/manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+    "python/genewire/recovery.py": "ac09e210b0b4a5460cde4c5f67878a56d00c1f8bed9faf1b9cdcce38a1472443",
+    "tests/_range_io_worker.py": "378bb1ddf276e0c656e7922e00b407c9f67c7cda9ea60c2c09a1ceab27c27eac",
+    "tests/_range_support.py": "7e2eee83eae974d0f259824c9eafb9d7a47d88a0226ba30bf8e983ef1aff77d2",
+    "tests/_range_worker.py": "1dc2e1b0d2378f6143c3a991e56426a9ed30920d2761f4470d1663feac81fe38",
+    "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+    "tests/test_analysis.py": "b0b3b7e1e51575f6443b0acc2b1a9cfa5881f4b0b32ae9f878f730ddbe042358",
+    "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+    "tests/test_batch.py": "174f7ad32d56e5d114500315fed235f360663f07828321d218c577c76e184330",
+    "tests/test_cache_storage.py": "f412f2d268c72c96c551a06b8690f0c465ce9b5d6116366147b3021fe216c76c",
+    "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+    "tests/test_cli.py": "2a7cfe2e59f1002e3987dad058fd744084c39891d78bcd691e0044396723c642",
+    "tests/test_competitive.py": "4984c4c55d3360fc35b8c57669fe87b69f8648bff022accc227f59b9f6bc758b",
+    "tests/test_efficiency.py": "648caf9e23e99973eca3bd772fdfb7ec0a95fe0e2329f3c21e97f7ade408e8c3",
+    "tests/test_efficiency_gate.py": "e2537facbf09c2b0285897bc3d5462f68318b1d6c63cfb263a1d237f2719a20e",
+    "tests/test_frozen_baseline.py": "28633c28ed9d657a4bbf65ff423eee2bb4542b428087474ef259dab860c122b5",
+    "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+    "tests/test_manifests.py": "69bd5a166e17c3a06a53675660d7fda8471fe175fd633538f78451eff248cc48",
+    "tests/test_native_filter.py": "3c0b207f891f729fd1b9b639c602a475cb1446e3c00276a3ad73138c518c4d5e",
+    "tests/test_publication.py": "aa0bb551ccd30a0f2ff6f8a730726ec35490f768ffc93318ac41c84a4fa35538",
+    "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+    "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+    "tests/test_release_tools.py": "318fd09fcb5d4451ff764a60cdc1ae6bfe7eec5d6876480355957dba945a5c3b",
+    "tests/test_resume.py": "8feef107259721b2c71ba1f22f78c83105bb77c6fc0a4c18471a9a3318381de3",
+    "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+    "tests/test_transport_measurement.py": "082a6c0dcb7143a96df51bb07c73ecad22b256e6c41960ab060dbc23f73df211",
+    "tools/_competitive_support.py": "fc8ac913aef0ea30ce3ac53dfe763b72c83d73c03e007254e0ce8f8afea669da",
+    "tools/_competitive_worker.py": "98eaf6d3a4e8e216897d658569146ab1264a12ae3c78f4090f93d9d08847b8d2",
+    "tools/_component_worker.py": "80c0ae83a9bae8ec0400fe1f7be53b72bc6e8d0a94953f48b3d930e3f6a10d2f",
+    "tools/_evidence.py": "e0df5b08c039a8c808352c05b256f514721c6acbdd24f43835f677f0192e7cd3",
+    "tools/_transport_worker.py": "d76a11ee3e2da46c449d3277567c3b6d8057ec5f9ec3d1c2986ace4e7c6ebfd9",
+    "tools/build_samtools.py": "dd216f2f66c7028d56950d880968f02d746b5ec956a87857caef30db9ca96dc8",
+    "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+    "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+    "tools/check_competitive.py": "f9b27755a4707c4d7d2d9e0759ce24d5ba97190331e816187a65e924f6a597fa",
+    "tools/check_components.py": "02163148968e3cb210c1927b242ef6cf6beaf0105589042560715e2250a4f448",
+    "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+    "tools/check_efficiency.py": "01f558bd4a5936ea3d3668d1451c271d450cbc2e6e6f830d48d0944b3f2ee819",
+    "tools/check_efficiency_gate.py": "75df8306f0b4917ac7f1ee4a1d99c5a0bf97d305d100e15f6686b5da7b3cd7d1",
+    "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+    "tools/check_lifecycle_costs.py": "9105b2daaac77015db6c75ff041f53d22f9a1c32a6191ea2bdf2bac4d8248a98",
+    "tools/check_native_filter.py": "7ff5a8e0122fbafeae2a651bf93ec965071e205b4111fc17d809d03003627d0f",
+    "tools/check_package.py": "2330606a322adcda305314fbaefa0514f5d2166172780c22b44cb1e9964eead5",
+    "tools/check_recovery.py": "31eb23946116373032b36757a860241697c2a18215bfd4ca08c07a9609e723b0",
+    "tools/check_release.py": "00a654c31bb6e7b3a8b2be9bbc6d84ecaf80da1d5aee4da7d2f13a341ce6ecf0",
+    "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+    "tools/check_samtools.py": "90334f453d956e92b3b53aab0cef67a25669aa964c9a56110042b91a2378bf25",
+    "tools/check_transport.py": "fff607cad459f3b8ede461cdc4502cdc78f64c62262c66eb370d752438aaa60b",
+    "tools/fetch_frozen_baseline.py": "826aa62ac84b3b2b6d4c09ed57d7fbadbeca59378c1a94f5d48ea89f052080ac",
+    "tools/generate_notices.py": "6da4d9c13d0fd7ab3073f8c0082a9a5ccc7b8f1ea6cd9d394d9720c343845d9d",
+    "tools/prepare_publication.py": "20e844899b95c9b9219d851c96c12c87f6375270e5bed8cbb6ca23a49a139327",
+    "tools/verify_publication.py": "6648792054d6261ed5a966ecf4af704514714c70088c7a542fb12d72a359c52d",
+    "uv.lock": "6f7c5a7977a9454e6f829422606e875de40fd6089e92526ae07988bf5e8e17bc"
+  },
+  "native_sha256": "76608cd8dbe8bdda008540944f8b08b6e4c55c1dbecd9e38527cfd715fb2ace2",
+  "samtools": {
+    "binary_sha256": "319d8be568a9d2e38953342cece4e67fb1b0355a896a7cb753c61e5cb14815bf",
+    "version": "1.25",
+    "htslib": "1.25",
+    "libdeflate": "1.23"
+  },
+  "pysam": "0.24.1",
+  "htslib_pysam": "1.24",
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.14.10",
+    "cpus": 4
+  },
+  "fixture": {
+    "records": 1000000,
+    "bytes": 39217215,
+    "sha256": "46c285191437cafcdfa741f14bde5f24116c5fe752616e18091fe5d60261a518"
+  },
+  "repetitions": 10,
+  "warmups": 2,
+  "seed": 20261129,
+  "validation": {
+    "one-percent": {
+      "records": 10009,
+      "sam_text_sha256": "3218e6f8ef5719035d966ee4364b5fb5b49e2973a21059431b3389fa3d28573b",
+      "payload_sha256": {
+        "pysam_worker": "e65db867ccb2ecedba64d5fc380420816d49f0c9be6fe4104a4f7b8ed6ce0f39",
+        "native_1": "e65db867ccb2ecedba64d5fc380420816d49f0c9be6fe4104a4f7b8ed6ce0f39",
+        "native_4": "e65db867ccb2ecedba64d5fc380420816d49f0c9be6fe4104a4f7b8ed6ce0f39",
+        "samtools_1": "e65db867ccb2ecedba64d5fc380420816d49f0c9be6fe4104a4f7b8ed6ce0f39",
+        "samtools_4": "e65db867ccb2ecedba64d5fc380420816d49f0c9be6fe4104a4f7b8ed6ce0f39"
+      },
+      "payloads_identical": true
+    },
+    "half": {
+      "records": 500009,
+      "sam_text_sha256": "887684fc2761b2e6ec5123876c9da565128985ff7c11d08d7d265129882b9a30",
+      "payload_sha256": {
+        "pysam_worker": "a02a6e4e55a70709034f5fb8b99c586999c488ccb0aac3b4b5b59c6e5ac6b463",
+        "native_1": "a02a6e4e55a70709034f5fb8b99c586999c488ccb0aac3b4b5b59c6e5ac6b463",
+        "native_4": "a02a6e4e55a70709034f5fb8b99c586999c488ccb0aac3b4b5b59c6e5ac6b463",
+        "samtools_1": "a02a6e4e55a70709034f5fb8b99c586999c488ccb0aac3b4b5b59c6e5ac6b463",
+        "samtools_4": "a02a6e4e55a70709034f5fb8b99c586999c488ccb0aac3b4b5b59c6e5ac6b463"
+      },
+      "payloads_identical": true
+    },
+    "remaining": {
+      "records": 750009,
+      "sam_text_sha256": "a0bdaf0bb687ccb2dd672af833fe406d9cc7080ac39047746a230af58abca8da",
+      "payload_sha256": {
+        "pysam_worker": "8db4bfeed99826aa6e46d2b7ad623958bda07c5b6eda332d39e772ed30f2472e",
+        "native_1": "8db4bfeed99826aa6e46d2b7ad623958bda07c5b6eda332d39e772ed30f2472e",
+        "native_4": "8db4bfeed99826aa6e46d2b7ad623958bda07c5b6eda332d39e772ed30f2472e",
+        "samtools_1": "8db4bfeed99826aa6e46d2b7ad623958bda07c5b6eda332d39e772ed30f2472e",
+        "samtools_4": "8db4bfeed99826aa6e46d2b7ad623958bda07c5b6eda332d39e772ed30f2472e"
+      },
+      "payloads_identical": true
+    },
+    "full": {
+      "records": 1000000,
+      "sam_text_sha256": "6697c974137f5d44c1b473b987a8fa5d76e454d438542d2d644b914219c90980",
+      "payload_sha256": {
+        "pysam_worker": "e74c13b4f789c7ce0503aa82473afbc407c4c62d5b2e2dad12f5f3ff283f21e8",
+        "native_1": "e74c13b4f789c7ce0503aa82473afbc407c4c62d5b2e2dad12f5f3ff283f21e8",
+        "native_4": "e74c13b4f789c7ce0503aa82473afbc407c4c62d5b2e2dad12f5f3ff283f21e8",
+        "samtools_1": "e74c13b4f789c7ce0503aa82473afbc407c4c62d5b2e2dad12f5f3ff283f21e8",
+        "samtools_4": "e74c13b4f789c7ce0503aa82473afbc407c4c62d5b2e2dad12f5f3ff283f21e8"
+      },
+      "payloads_identical": true
+    }
+  },
+  "summary": {
+    "one-percent": {
+      "medians": {
+        "pysam_worker": {
+          "elapsed_s": 1.1351802004999172,
+          "cpu_s": 1.1342805,
+          "max_rss_bytes": 41549824.0
+        },
+        "native_1": {
+          "elapsed_s": 0.255674038499933,
+          "cpu_s": 0.25548899999999997,
+          "max_rss_bytes": 41549824.0
+        },
+        "native_4": {
+          "elapsed_s": 0.1221812559999762,
+          "cpu_s": 0.4479895,
+          "max_rss_bytes": 41549824.0
+        },
+        "samtools_1": {
+          "elapsed_s": 0.7608546265000768,
+          "cpu_s": 0.760072,
+          "max_rss_bytes": 41549824.0
+        },
+        "samtools_4": {
+          "elapsed_s": 0.678094587500027,
+          "cpu_s": 0.9832574999999999,
+          "max_rss_bytes": 41549824.0
+        }
+      },
+      "paired_ratios": {
+        "native_1/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.2260169935494747,
+            "p10": 0.22332362829804514,
+            "p90": 0.22704419140162777,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.22598357347925607,
+            "p10": 0.22332436590269075,
+            "p90": 0.22702743905904682,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.10771997402912717,
+            "p10": 0.10539172906544836,
+            "p90": 0.11096713714448665,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.3950096484682327,
+            "p10": 0.38546459265028316,
+            "p90": 0.3999712269178084,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_1/samtools_1": {
+          "elapsed_s": {
+            "median": 0.3358622427104354,
+            "p10": 0.3341273986456888,
+            "p90": 0.3395533954400899,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.33592801109825826,
+            "p10": 0.3341734882278905,
+            "p90": 0.33962464633493733,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/samtools_4": {
+          "elapsed_s": {
+            "median": 0.1812865535536752,
+            "p10": 0.17101471304780982,
+            "p90": 0.19725483529126964,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.45798704094209475,
+            "p10": 0.4315030229824304,
+            "p90": 0.491011690259661,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        }
+      }
+    },
+    "half": {
+      "medians": {
+        "pysam_worker": {
+          "elapsed_s": 3.6704101699999683,
+          "cpu_s": 3.6679515,
+          "max_rss_bytes": 249249792.0
+        },
+        "native_1": {
+          "elapsed_s": 0.8400008040000557,
+          "cpu_s": 0.8397299999999999,
+          "max_rss_bytes": 249249792.0
+        },
+        "native_4": {
+          "elapsed_s": 0.4040612174999296,
+          "cpu_s": 1.4361164999999998,
+          "max_rss_bytes": 249249792.0
+        },
+        "samtools_1": {
+          "elapsed_s": 1.49708433349997,
+          "cpu_s": 1.4945274999999998,
+          "max_rss_bytes": 249249792.0
+        },
+        "samtools_4": {
+          "elapsed_s": 0.8907132604999788,
+          "cpu_s": 2.184252,
+          "max_rss_bytes": 249249792.0
+        }
+      },
+      "paired_ratios": {
+        "native_1/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.22912833440780012,
+            "p10": 0.227442787349294,
+            "p90": 0.22977260972079186,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.22918955874057512,
+            "p10": 0.2275266850135344,
+            "p90": 0.22984869221355528,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.11033082482664208,
+            "p10": 0.10888003033289914,
+            "p90": 0.11116782666630613,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.3914914244792974,
+            "p10": 0.3869049414169797,
+            "p90": 0.39591232079407496,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_1/samtools_1": {
+          "elapsed_s": {
+            "median": 0.5607058428899294,
+            "p10": 0.5566902361534792,
+            "p90": 0.5632590180143262,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.561464038783668,
+            "p10": 0.5574992958337054,
+            "p90": 0.5639289208753422,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/samtools_4": {
+          "elapsed_s": {
+            "median": 0.4554425668304498,
+            "p10": 0.4447988903001659,
+            "p90": 0.4719760523092062,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.6596733339378078,
+            "p10": 0.6521789404204222,
+            "p90": 0.6652533252584862,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        }
+      }
+    },
+    "remaining": {
+      "medians": {
+        "pysam_worker": {
+          "elapsed_s": 4.963772593499925,
+          "cpu_s": 4.9603470000000005,
+          "max_rss_bytes": 356388864.0
+        },
+        "native_1": {
+          "elapsed_s": 1.136866832500118,
+          "cpu_s": 1.136561,
+          "max_rss_bytes": 356388864.0
+        },
+        "native_4": {
+          "elapsed_s": 0.5431661709999389,
+          "cpu_s": 1.9521155000000001,
+          "max_rss_bytes": 356388864.0
+        },
+        "samtools_1": {
+          "elapsed_s": 1.8730283070000269,
+          "cpu_s": 1.8704454999999998,
+          "max_rss_bytes": 356388864.0
+        },
+        "samtools_4": {
+          "elapsed_s": 0.9815604100000428,
+          "cpu_s": 2.8017434999999997,
+          "max_rss_bytes": 356388864.0
+        }
+      },
+      "paired_ratios": {
+        "native_1/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.22916841375348676,
+            "p10": 0.2277413065843615,
+            "p90": 0.22978084623701217,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.2292322060987511,
+            "p10": 0.22782464353736312,
+            "p90": 0.2298531420841774,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.10943221448810965,
+            "p10": 0.10853573315319032,
+            "p90": 0.11051496209406467,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.393822955778054,
+            "p10": 0.390423854893737,
+            "p90": 0.39519930829062555,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_1/samtools_1": {
+          "elapsed_s": {
+            "median": 0.6069549705981832,
+            "p10": 0.6015599140107358,
+            "p90": 0.6114752194900281,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.6074963139821634,
+            "p10": 0.6023499524634397,
+            "p90": 0.6121193060536175,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/samtools_4": {
+          "elapsed_s": {
+            "median": 0.5550450708340858,
+            "p10": 0.540099590673898,
+            "p90": 0.5612296016661088,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.6985491968691949,
+            "p10": 0.6894812338906731,
+            "p90": 0.7022586143681917,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "n": 10
+          }
+        }
+      }
+    },
+    "full": {
+      "medians": {
+        "pysam_worker": {
+          "elapsed_s": 6.206057841000074,
+          "cpu_s": 6.2017005,
+          "max_rss_bytes": 492564480.0
+        },
+        "native_1": {
+          "elapsed_s": 1.4385045250000985,
+          "cpu_s": 1.4382465,
+          "max_rss_bytes": 492492800.0
+        },
+        "native_4": {
+          "elapsed_s": 0.68271500249989,
+          "cpu_s": 2.458857,
+          "max_rss_bytes": 492546048.0
+        },
+        "samtools_1": {
+          "elapsed_s": 2.24362005099988,
+          "cpu_s": 2.2404604999999997,
+          "max_rss_bytes": 492623872.0
+        },
+        "samtools_4": {
+          "elapsed_s": 1.0806431134999457,
+          "cpu_s": 3.3552505,
+          "max_rss_bytes": 492623872.0
+        }
+      },
+      "paired_ratios": {
+        "native_1/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.23201930888900313,
+            "p10": 0.23097949035039908,
+            "p90": 0.23597127983454969,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.23211451946275416,
+            "p10": 0.23107171455701905,
+            "p90": 0.23602940386435772,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 0.9999708951810735,
+            "p90": 1.0000146792159572,
+            "n": 10
+          }
+        },
+        "native_4/pysam_worker": {
+          "elapsed_s": {
+            "median": 0.11003193798842464,
+            "p10": 0.10823052835212119,
+            "p90": 0.11191583723414396,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.39654210674403023,
+            "p10": 0.3939489336263486,
+            "p90": 0.398092764939857,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 0.9999708951810735,
+            "p90": 1.0001537336662456,
+            "n": 10
+          }
+        },
+        "native_1/samtools_1": {
+          "elapsed_s": {
+            "median": 0.6432310028888462,
+            "p10": 0.6348341999173522,
+            "p90": 0.6501967273533856,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.6437157859538062,
+            "p10": 0.6352465533731262,
+            "p90": 0.6514286352522193,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 0.9997539087157081,
+            "p90": 1.0,
+            "n": 10
+          }
+        },
+        "native_4/samtools_4": {
+          "elapsed_s": {
+            "median": 0.6315823937077261,
+            "p10": 0.6118763749560874,
+            "p90": 0.649016864780972,
+            "n": 10
+          },
+          "cpu_s": {
+            "median": 0.7315416201332656,
+            "p10": 0.7234356008979012,
+            "p90": 0.7370152609461941,
+            "n": 10
+          },
+          "max_rss_bytes": {
+            "median": 1.0,
+            "p10": 0.9960839225421557,
+            "p90": 1.0,
+            "n": 10
+          }
+        }
+      }
+    }
+  },
+  "observations": [
+    {
+      "query": "one-percent",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.728891092999902,
+      "cpu_s": 1.0488819999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -2,
+      "warmup": true,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25547473500000706,
+      "cpu_s": 0.25525,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -2,
+      "warmup": true,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12334711700009393,
+      "cpu_s": 0.441803,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7620729830000528,
+      "cpu_s": 0.761293,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -2,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.129861482000024,
+      "cpu_s": 1.1290280000000001,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7601840010001979,
+      "cpu_s": 0.7588579999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -1,
+      "warmup": true,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.13125549699998373,
+      "cpu_s": 0.457489,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6970850469999732,
+      "cpu_s": 1.006834,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -1,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1384516460000214,
+      "cpu_s": 1.137615,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": -1,
+      "warmup": true,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.26290561800010437,
+      "cpu_s": 0.262709,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7582935030000044,
+      "cpu_s": 0.757573,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 0,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1355361729999913,
+      "cpu_s": 1.134583,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 0,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.1257781960000557,
+      "cpu_s": 0.453445,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6447148460001699,
+      "cpu_s": 0.9329839999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 0,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25683435800010557,
+      "cpu_s": 0.256606,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 1,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25563701600003697,
+      "cpu_s": 0.255463,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 1,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12100850299998456,
+      "cpu_s": 0.44189199999999995,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6090300170001228,
+      "cpu_s": 0.901255,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7646516719998999,
+      "cpu_s": 0.764026,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 1,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1481132530000195,
+      "cpu_s": 1.147277,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6974784110000201,
+      "cpu_s": 1.011487,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 2,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1446457879999343,
+      "cpu_s": 1.1437700000000002,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 2,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12540364400001636,
+      "cpu_s": 0.45519699999999996,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7641022349998821,
+      "cpu_s": 0.7632979999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 2,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.255711060999829,
+      "cpu_s": 0.255515,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 3,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.2604031739999755,
+      "cpu_s": 0.260187,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6144694130000516,
+      "cpu_s": 0.8991449999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 3,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12110904099995423,
+      "cpu_s": 0.44719,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 3,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.149719123000068,
+      "cpu_s": 1.14885,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.758721112999865,
+      "cpu_s": 0.75798,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.625917637999919,
+      "cpu_s": 0.903926,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 4,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12099513900011516,
+      "cpu_s": 0.438745,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 4,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1328670370000964,
+      "cpu_s": 1.132018,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7585944969998764,
+      "cpu_s": 0.757736,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 4,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.2560979029999544,
+      "cpu_s": 0.255888,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 5,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25530565600001864,
+      "cpu_s": 0.255092,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 5,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12325347099999817,
+      "cpu_s": 0.448789,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 5,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1298098269999173,
+      "cpu_s": 1.129119,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7098255109999627,
+      "cpu_s": 1.027791,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.760217485000112,
+      "cpu_s": 0.75937,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 6,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25545563299988316,
+      "cpu_s": 0.255228,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 6,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.134824227999843,
+      "cpu_s": 1.133978,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 6,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.11991021600010754,
+      "cpu_s": 0.437146,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7605288650001967,
+      "cpu_s": 0.7597649999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7001635169999645,
+      "cpu_s": 1.011826,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 7,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25523251699996763,
+      "cpu_s": 0.255017,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 7,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.125149810000039,
+      "cpu_s": 1.124286,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7093399109999154,
+      "cpu_s": 1.025181,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 7,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12689682199993513,
+      "cpu_s": 0.45285299999999995,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7678252279999924,
+      "cpu_s": 0.767069,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7632825180000964,
+      "cpu_s": 0.762398,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 8,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1368526129999736,
+      "cpu_s": 1.1359650000000001,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 8,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12350265200007016,
+      "cpu_s": 0.448955,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 8,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25521135500002856,
+      "cpu_s": 0.255056,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.7316316920000645,
+      "cpu_s": 1.052157,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.658710764000034,
+      "cpu_s": 0.9550279999999999,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 9,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1280215659999158,
+      "cpu_s": 1.127132,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 9,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.25815184699990823,
+      "cpu_s": 0.257936,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.761180387999957,
+      "cpu_s": 0.760379,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "one-percent",
+      "round": 9,
+      "warmup": false,
+      "method": "native_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.12039742199999637,
+      "cpu_s": 0.444992,
+      "max_rss_bytes": 41549824
+    },
+    {
+      "query": "half",
+      "round": -2,
+      "warmup": true,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8383467890000702,
+      "cpu_s": 0.8381149999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -2,
+      "warmup": true,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4115480210000442,
+      "cpu_s": 1.441968,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4991051790000256,
+      "cpu_s": 1.494977,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -2,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.680123522000031,
+      "cpu_s": 3.675979,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8705128960000366,
+      "cpu_s": 2.156286,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -1,
+      "warmup": true,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8397566529999949,
+      "cpu_s": 0.839472,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -1,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.658793928000023,
+      "cpu_s": 3.6559090000000003,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8707766750001156,
+      "cpu_s": 2.172299,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -1,
+      "warmup": true,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4134230160000243,
+      "cpu_s": 1.442857,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4888686700001017,
+      "cpu_s": 1.486976,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 0,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.672279357999969,
+      "cpu_s": 3.6698869999999997,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.902319800999976,
+      "cpu_s": 2.190436,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 0,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8378059709998524,
+      "cpu_s": 0.837535,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 0,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.3931933940000363,
+      "cpu_s": 1.426057,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.504799673999969,
+      "cpu_s": 1.5027240000000002,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.5065081079999345,
+      "cpu_s": 1.50223,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 1,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4037671999999475,
+      "cpu_s": 1.430615,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 1,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8377691799998956,
+      "cpu_s": 0.8375179999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.863830592000113,
+      "cpu_s": 2.15657,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 1,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6635558840000613,
+      "cpu_s": 3.661247,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4947967509999671,
+      "cpu_s": 1.49245,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 2,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4031186469999284,
+      "cpu_s": 1.4351909999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 2,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6749007549999533,
+      "cpu_s": 3.671521,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 2,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8429518219998045,
+      "cpu_s": 0.8427169999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8825947609998366,
+      "cpu_s": 2.17313,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 3,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.660985938999829,
+      "cpu_s": 3.658578,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 3,
+      "warmup": false,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.837982011999884,
+      "cpu_s": 0.837513,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 3,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4043552349999118,
+      "cpu_s": 1.4395499999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4974311210000906,
+      "cpu_s": 1.494478,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.902153343000009,
+      "cpu_s": 2.2068640000000004,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 4,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4035910350000904,
+      "cpu_s": 1.4236119999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 4,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6999181590001626,
+      "cpu_s": 3.697492,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8559511420000945,
+      "cpu_s": 2.143891,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 4,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8415307370000846,
+      "cpu_s": 0.8412419999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4948477420000472,
+      "cpu_s": 1.492944,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 5,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.4109594230001221,
+      "cpu_s": 1.437042,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8923907109999618,
+      "cpu_s": 2.202549,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 5,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.663964737000015,
+      "cpu_s": 3.6616,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 5,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8418457830000534,
+      "cpu_s": 0.8415499999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4967375459998493,
+      "cpu_s": 1.4945769999999998,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9088121680001677,
+      "cpu_s": 2.21069,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 6,
+      "warmup": false,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8384708710000268,
+      "cpu_s": 0.8382179999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 6,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.40515154900003836,
+      "cpu_s": 1.459854,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.5047920790000262,
+      "cpu_s": 1.5024419999999998,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 6,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6556740710000213,
+      "cpu_s": 3.652979,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 7,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.40659925599993585,
+      "cpu_s": 1.441527,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8539227279998158,
+      "cpu_s": 2.13166,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4952716519999285,
+      "cpu_s": 1.492622,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 7,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6796128870000757,
+      "cpu_s": 3.6765709999999996,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 7,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8368026150001242,
+      "cpu_s": 0.836522,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4946671530001368,
+      "cpu_s": 1.492394,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 8,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6685409819999677,
+      "cpu_s": 3.666016,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 8,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.40741828599993823,
+      "cpu_s": 1.4499050000000002,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9042519899999206,
+      "cpu_s": 2.200208,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 8,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8417743099998916,
+      "cpu_s": 0.8414839999999999,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 9,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 3.6766534050000246,
+      "cpu_s": 3.672714,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 9,
+      "warmup": false,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8450918839998849,
+      "cpu_s": 0.844746,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8890358099999958,
+      "cpu_s": 2.1780679999999997,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 9,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.40374895400009336,
+      "cpu_s": 1.42176,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "half",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.5043132739999692,
+      "cpu_s": 1.501797,
+      "max_rss_bytes": 249249792
+    },
+    {
+      "query": "remaining",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8745651950000592,
+      "cpu_s": 1.872345,
+      "max_rss_bytes": 356286464
+    },
+    {
+      "query": "remaining",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0089655849999417,
+      "cpu_s": 2.806193,
+      "max_rss_bytes": 356286464
+    },
+    {
+      "query": "remaining",
+      "round": -2,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.975446359999978,
+      "cpu_s": 4.970206,
+      "max_rss_bytes": 356286464
+    },
+    {
+      "query": "remaining",
+      "round": -2,
+      "warmup": true,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5358784069999274,
+      "cpu_s": 1.9247979999999998,
+      "max_rss_bytes": 356286464
+    },
+    {
+      "query": "remaining",
+      "round": -2,
+      "warmup": true,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1365074170000753,
+      "cpu_s": 1.136224,
+      "max_rss_bytes": 356286464
+    },
+    {
+      "query": "remaining",
+      "round": -1,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.96375827199995,
+      "cpu_s": 4.96138,
+      "max_rss_bytes": 356286464
+    },
+    {
+      "query": "remaining",
+      "round": -1,
+      "warmup": true,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.139564681000138,
+      "cpu_s": 1.1393680000000002,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": -1,
+      "warmup": true,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5325267739999617,
+      "cpu_s": 1.9444540000000001,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9650977310000144,
+      "cpu_s": 2.8048189999999997,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8657751410000856,
+      "cpu_s": 1.863158,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 0,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.969632840000031,
+      "cpu_s": 4.9670939999999995,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.872776247000047,
+      "cpu_s": 1.869765,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 0,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5574971650000862,
+      "cpu_s": 1.957487,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9809413279999717,
+      "cpu_s": 2.8099790000000002,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 0,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1386914310000975,
+      "cpu_s": 1.1383770000000002,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 1,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5483756539999831,
+      "cpu_s": 1.948267,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 1,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.993056865999961,
+      "cpu_s": 4.990132,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 1,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1444432679998044,
+      "cpu_s": 1.1441409999999999,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8732333030000063,
+      "cpu_s": 1.8707459999999998,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0015428469998824,
+      "cpu_s": 2.790103,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 2,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.963325713999893,
+      "cpu_s": 4.960046,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9628712979999818,
+      "cpu_s": 2.8090599999999997,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8728233110000474,
+      "cpu_s": 1.870145,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 2,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5396323669999674,
+      "cpu_s": 1.937886,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 2,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1384340739998606,
+      "cpu_s": 1.1379620000000001,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 3,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.978572906999943,
+      "cpu_s": 4.975639,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 3,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5447086950000539,
+      "cpu_s": 1.960083,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9821794920001139,
+      "cpu_s": 2.7920789999999998,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8872682659998645,
+      "cpu_s": 1.8844480000000001,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 3,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1359509210001306,
+      "cpu_s": 1.1356950000000001,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8658045450001737,
+      "cpu_s": 1.864007,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9664496180000697,
+      "cpu_s": 2.796716,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 4,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5394198300000426,
+      "cpu_s": 1.955964,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 4,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1274988070001655,
+      "cpu_s": 1.127247,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 4,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.962717119999979,
+      "cpu_s": 4.959932,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 5,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.948421611999947,
+      "cpu_s": 4.945737,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.975022982000155,
+      "cpu_s": 2.786389,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 5,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1349727730000723,
+      "cpu_s": 1.134738,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8964276530000461,
+      "cpu_s": 1.892824,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 5,
+      "warmup": false,
+      "method": "native_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5416236469998239,
+      "cpu_s": 1.9471859999999999,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 6,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.957476102999863,
+      "cpu_s": 4.955044999999999,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8769297809999443,
+      "cpu_s": 1.8750079999999998,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 6,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.132234280000148,
+      "cpu_s": 1.131993,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 6,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5453895000000557,
+      "cpu_s": 1.9577259999999999,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9940486600000895,
+      "cpu_s": 2.779101,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 7,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.962833132000014,
+      "cpu_s": 4.959169999999999,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8639822079999249,
+      "cpu_s": 1.8620349999999999,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 7,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1377827440001056,
+      "cpu_s": 1.137427,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 7,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5475487539999904,
+      "cpu_s": 1.939058,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0121529829998508,
+      "cpu_s": 2.8266850000000003,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 8,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.964219472999957,
+      "cpu_s": 4.960648000000001,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 8,
+      "warmup": false,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1590738410000085,
+      "cpu_s": 1.158773,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9732774159999735,
+      "cpu_s": 2.806771,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 8,
+      "warmup": false,
+      "method": "native_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5413638569998511,
+      "cpu_s": 1.964989,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8808695719999378,
+      "cpu_s": 1.8785999999999998,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.9997585500000241,
+      "cpu_s": 2.809082,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 9,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.5320986780000112,
+      "cpu_s": 1.938353,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 9,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 4.967905728000005,
+      "cpu_s": 4.9647499999999996,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 9,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.1316995320000842,
+      "cpu_s": 1.1313980000000001,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "remaining",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.8673694920000798,
+      "cpu_s": 1.8654419999999998,
+      "max_rss_bytes": 356388864
+    },
+    {
+      "query": "full",
+      "round": -2,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.224176922999959,
+      "cpu_s": 6.22056,
+      "max_rss_bytes": 473862144
+    },
+    {
+      "query": "full",
+      "round": -2,
+      "warmup": true,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.8062705560000722,
+      "cpu_s": 2.459568,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2348484449998978,
+      "cpu_s": 2.232745,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -2,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0788028420001865,
+      "cpu_s": 3.337734,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -2,
+      "warmup": true,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4304136149999067,
+      "cpu_s": 1.430129,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -1,
+      "warmup": true,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.197024462999707,
+      "cpu_s": 6.188974,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -1,
+      "warmup": true,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6771164010001485,
+      "cpu_s": 2.44603,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0780069249999542,
+      "cpu_s": 3.387821,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -1,
+      "warmup": true,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4322284139998374,
+      "cpu_s": 1.4317280000000001,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": -1,
+      "warmup": true,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.255638954999995,
+      "cpu_s": 2.253348,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": 0,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.1916774850001275,
+      "cpu_s": 6.188278,
+      "max_rss_bytes": 474357760
+    },
+    {
+      "query": "full",
+      "round": 0,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6841590720000568,
+      "cpu_s": 2.443973,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0801742579997153,
+      "cpu_s": 3.35575,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 0,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4478080870003396,
+      "cpu_s": 1.447539,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 0,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2577287560002333,
+      "cpu_s": 2.255783,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 1,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.208729597000001,
+      "cpu_s": 6.204688,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 1,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6960711040001115,
+      "cpu_s": 2.469994,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 1,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4384980240001823,
+      "cpu_s": 1.438216,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2294677449999654,
+      "cpu_s": 2.225483,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 1,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.095778715999586,
+      "cpu_s": 3.354751,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 2,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4385110260000147,
+      "cpu_s": 1.4382769999999998,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 2,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6941221600000063,
+      "cpu_s": 2.468089,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 2,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.203386085000147,
+      "cpu_s": 6.198713000000001,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2628447719998803,
+      "cpu_s": 2.260989,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 2,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0515529090002929,
+      "cpu_s": 3.3492990000000002,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 3,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6781148989998655,
+      "cpu_s": 2.455975,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2407099449997077,
+      "cpu_s": 2.2386179999999998,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 3,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.190271241999653,
+      "cpu_s": 6.187374999999999,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 3,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.437137150000126,
+      "cpu_s": 1.4368889999999999,
+      "max_rss_bytes": 474427392
+    },
+    {
+      "query": "full",
+      "round": 3,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.076737987999877,
+      "cpu_s": 3.3759170000000003,
+      "max_rss_bytes": 492421120
+    },
+    {
+      "query": "full",
+      "round": 4,
+      "warmup": false,
+      "method": "native_1",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4669235030000891,
+      "cpu_s": 1.466612,
+      "max_rss_bytes": 492421120
+    },
+    {
+      "query": "full",
+      "round": 4,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6717689080001037,
+      "cpu_s": 2.441209,
+      "max_rss_bytes": 492421120
+    },
+    {
+      "query": "full",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.2174470429999928,
+      "cpu_s": 3.472214,
+      "max_rss_bytes": 492564480
+    },
+    {
+      "query": "full",
+      "round": 4,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2387174529999356,
+      "cpu_s": 2.2367589999999997,
+      "max_rss_bytes": 492564480
+    },
+    {
+      "query": "full",
+      "round": 4,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.19257430100015,
+      "cpu_s": 6.189653,
+      "max_rss_bytes": 492564480
+    },
+    {
+      "query": "full",
+      "round": 5,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.212257637999755,
+      "cpu_s": 6.209701000000001,
+      "max_rss_bytes": 492564480
+    },
+    {
+      "query": "full",
+      "round": 5,
+      "warmup": false,
+      "method": "native_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4421591860000262,
+      "cpu_s": 1.441897,
+      "max_rss_bytes": 492564480
+    },
+    {
+      "query": "full",
+      "round": 5,
+      "warmup": false,
+      "method": "native_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6813197980000041,
+      "cpu_s": 2.471147,
+      "max_rss_bytes": 492670976
+    },
+    {
+      "query": "full",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0879174510000666,
+      "cpu_s": 3.3480839999999996,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 5,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.229424952000045,
+      "cpu_s": 2.226854,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 6,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6681148329998905,
+      "cpu_s": 2.443875,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 6,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.212850959000207,
+      "cpu_s": 6.2096219999999995,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.228745046000313,
+      "cpu_s": 2.226603,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 6,
+      "warmup": false,
+      "method": "native_1",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.43773266900007,
+      "cpu_s": 1.4374219999999998,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 6,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0801250859999527,
+      "cpu_s": 3.366469,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0415928490001534,
+      "cpu_s": 3.3806809999999996,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 7,
+      "warmup": false,
+      "method": "native_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6747295169998324,
+      "cpu_s": 2.453355,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 7,
+      "warmup": false,
+      "method": "native_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.436073605999809,
+      "cpu_s": 1.435756,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 7,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.229756593999809,
+      "cpu_s": 6.226918,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 7,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.290534473000207,
+      "cpu_s": 2.288717,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 8,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.6885959300002469,
+      "cpu_s": 2.4617389999999997,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.2572386259998893,
+      "cpu_s": 2.252209,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 8,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.081111969000176,
+      "cpu_s": 3.350266,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 8,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.21690919699995,
+      "cpu_s": 6.214144,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 8,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4663813490001303,
+      "cpu_s": 1.466088,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 9,
+      "warmup": false,
+      "method": "native_4",
+      "order": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 0.684110206999776,
+      "cpu_s": 2.464985,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_4",
+      "order": 1,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.0888568979999036,
+      "cpu_s": 3.3457950000000003,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 9,
+      "warmup": false,
+      "method": "samtools_1",
+      "order": 2,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 2.246530157000052,
+      "cpu_s": 2.2423029999999997,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 9,
+      "warmup": false,
+      "method": "pysam_worker",
+      "order": 3,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 6.197188491000361,
+      "cpu_s": 6.193550999999999,
+      "max_rss_bytes": 492683264
+    },
+    {
+      "query": "full",
+      "round": 9,
+      "warmup": false,
+      "method": "native_1",
+      "order": 4,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "elapsed_s": 1.4317409259997476,
+      "cpu_s": 1.431498,
+      "max_rss_bytes": 492683264
+    }
+  ],
+  "limits": "single shared host, warm caches; child-only CPU/RSS; component study, not end-to-end"
+}

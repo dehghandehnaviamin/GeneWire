@@ -11,6 +11,6 @@ def source_hashes() -> dict[str, str]:
     paths.extend(root / name for name in ("docs/project/SECURITY-REVIEW-ALPHA.md", "docs/spec/bam-operational-contract.md"))
     for folder in ("crates", "python", "tests", "tools"):
         paths.extend(path for path in (root / folder).rglob("*")
-                     if path.suffix in {".rs", ".py", ".toml"})
+                     if path.suffix in {".c", ".rs", ".py", ".toml"})
     return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(paths)}

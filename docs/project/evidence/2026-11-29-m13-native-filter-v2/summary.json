@@ -1,0 +1,119 @@
+{
+  "scope": "D030 M13 native filter component study (RFC 0006), protocol v2 launcher measurement; child process only, not end-to-end, remote or recovery",
+  "protocol": "docs/benchmarks/bam-native-filter-v2.md v2 (amends v1)",
+  "protocol_sha256": "3b31cd9c99b2a387714f253c3a3d442e59e596a398a410f675933720afc27561",
+  "source_inputs": 91,
+  "source_binding": "source_inputs equal the files committed with this evidence directory; no separate archive",
+  "trials": 240,
+  "measured": 200,
+  "warmups": 40,
+  "floor_trials": 12,
+  "rss_floor_max_bytes": 1179648,
+  "rss_all_methods_above_floor": true,
+  "truth": "per-query full-record SAM-text count/digest and header validated for all five methods; every trial matched its validated decompressed-payload SHA-256; payloads byte-identical across methods: True",
+  "successful": true,
+  "native_sha256": "3ade7cefdbfd0115622d72ee1bdfbe5ef703dfec83ab9c51ce9c5f37c1625e5f",
+  "samtools_binary_sha256": "93754e0cfa418061529d8ed84802dd032663f07203eaaf6bd6f2a173d654191a",
+  "launcher": {
+    "source_sha256": "72e12f7ac19afd5af2a83a72108071e1ed71ba8d8259f666fb9e91f3aa802769",
+    "binary_sha256": "6211cbc5a51fd4cd4db34ed5567ea71b51c09feb15964af70d1e88a88eec0bb6",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)"
+  },
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.14.6",
+    "cpus": 8
+  },
+  "raw_sha256": "380e047e9dd281becdd45b1492a20a50523c73446bed2b184275fe5ae2bf589b",
+  "median_paired_ratios": {
+    "one-percent": {
+      "native_1/pysam_worker": {
+        "elapsed_s": 0.288,
+        "cpu_s": 0.293,
+        "max_rss_bytes": 0.101
+      },
+      "native_4/pysam_worker": {
+        "elapsed_s": 0.116,
+        "cpu_s": 0.451,
+        "max_rss_bytes": 0.308
+      },
+      "native_1/samtools_1": {
+        "elapsed_s": 0.359,
+        "cpu_s": 0.359,
+        "max_rss_bytes": 0.37
+      },
+      "native_4/samtools_4": {
+        "elapsed_s": 0.193,
+        "cpu_s": 0.512,
+        "max_rss_bytes": 0.718
+      }
+    },
+    "half": {
+      "native_1/pysam_worker": {
+        "elapsed_s": 0.253,
+        "cpu_s": 0.252,
+        "max_rss_bytes": 0.1
+      },
+      "native_4/pysam_worker": {
+        "elapsed_s": 0.079,
+        "cpu_s": 0.392,
+        "max_rss_bytes": 0.439
+      },
+      "native_1/samtools_1": {
+        "elapsed_s": 0.645,
+        "cpu_s": 0.64,
+        "max_rss_bytes": 0.37
+      },
+      "native_4/samtools_4": {
+        "elapsed_s": 0.478,
+        "cpu_s": 0.884,
+        "max_rss_bytes": 0.926
+      }
+    },
+    "remaining": {
+      "native_1/pysam_worker": {
+        "elapsed_s": 0.248,
+        "cpu_s": 0.249,
+        "max_rss_bytes": 0.101
+      },
+      "native_4/pysam_worker": {
+        "elapsed_s": 0.077,
+        "cpu_s": 0.385,
+        "max_rss_bytes": 0.454
+      },
+      "native_1/samtools_1": {
+        "elapsed_s": 0.697,
+        "cpu_s": 0.696,
+        "max_rss_bytes": 0.369
+      },
+      "native_4/samtools_4": {
+        "elapsed_s": 0.614,
+        "cpu_s": 0.934,
+        "max_rss_bytes": 0.925
+      }
+    },
+    "full": {
+      "native_1/pysam_worker": {
+        "elapsed_s": 0.253,
+        "cpu_s": 0.25,
+        "max_rss_bytes": 0.1
+      },
+      "native_4/pysam_worker": {
+        "elapsed_s": 0.079,
+        "cpu_s": 0.355,
+        "max_rss_bytes": 0.421
+      },
+      "native_1/samtools_1": {
+        "elapsed_s": 0.748,
+        "cpu_s": 0.752,
+        "max_rss_bytes": 0.368
+      },
+      "native_4/samtools_4": {
+        "elapsed_s": 0.779,
+        "cpu_s": 0.867,
+        "max_rss_bytes": 0.838
+      }
+    }
+  }
+}

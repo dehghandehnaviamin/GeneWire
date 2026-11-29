@@ -252,7 +252,11 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
   macOS; [results](../benchmarks/bam-native-filter-results.md)).
 - [x] M13: integrate as the product decoder; local Rust/Python/recovery/package
   gates pass.
-- [ ] M13: Linux/macOS CI with the component study on both runners.
+- [x] M13: Linux/macOS CI with the component study on both runners (protocol v1,
+  [46286821703](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46286821703);
+  Linux RSS invalid, elapsed/CPU valid).
+- [x] M13: protocol v2 launcher RSS measurement; local macOS run.
+- [ ] M13: protocol v2 component study in Linux/macOS CI.
 - [ ] M13: launch the native executable directly to remove the Python RSS floor.
 - [ ] M14: latency/loss/interruption proxy and predeclared profiles.
 - [ ] M14: connection reuse, bounded parallel ranges, fetch/decode overlap,
