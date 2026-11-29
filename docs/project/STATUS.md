@@ -1,6 +1,6 @@
 # Project status
 
-**Experimental — scoped M3–M10 engineering gates complete; public 0.2 pending**
+**Experimental — scoped M3–M10 engineering gates complete; public 0.2 verification pending**
 
 Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 
@@ -22,7 +22,7 @@ Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
 | Current engineering cycle | D027 M7–M10 scoped engineering gates complete | Public alpha, bounded batches, trusted manifests and verified immutable ranges; [M10](M10-QUALIFICATION.md). Exact public 0.2 distribution is pending; D028 authorizes the following efficiency cycle |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
-| Release and security support | Public experimental 0.1.0a1; development 0.2.0a1 | [M7 exact public bytes/install evidence](M7-QUALIFICATION.md); observed CPython 3.14 targets only; no production readiness |
+| Release and security support | Public experimental 0.2.0a1; development 0.3.0a1 | [M10 exact bytes and verification follow-up](M10-QUALIFICATION.md); corrected remote public-install evidence pending; observed CPython 3.14 targets only; no production readiness |
 
 Diagrams show the design target and partial local components. Only the behavior
 in the M2/M3 ledgers has evidence; broader format support remains prospective.
@@ -288,3 +288,12 @@ is closed in scope. Earlier local/pending statements are historical. Public
 efficiency cycle. M11 is in progress; later transport/data optimizations are
 hypotheses until measured correctness/effect or no-go gates pass. No CRAM/beta
 contract is inferred. Version 0.2.0a1 public upload/install is tracked separately.
+
+**Public verification correction:** 0.2.0a1 OIDC upload succeeded, but initial
+46235514014 failed macOS installation and the additional-workflow reporter
+overrode its public-file observations. The exact hash-locked macOS failure
+reproduced locally, then passed with a refreshed genewire index. Corrected local
+verification passes all three public-file hashes and all workflows; its new
+provenance regression rejects the original tool. [Initial evidence](evidence/pypi-0.2.0a1-initial/summary.json)
+retains the failure. Corrected remote verification is pending. Development is
+now 0.3.0a1, with unchanged dependency versions and immutable public 0.2 bytes.

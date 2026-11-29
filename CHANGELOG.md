@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.2.0a1 — development candidate
+## 0.3.0a1 — development candidate
+
+- Start D029 efficiency measurement and stronger-baseline qualification; no new
+  transport/data optimization or competitive advantage is claimed.
+- Preserve public distribution observations across additional workflow reports
+  and refresh the package index during exact-hash public-install verification.
+- Continue bounded pipe/stream/staging cleanup after a denied process-group
+  signal and report cleanup as incomplete instead of escaping the supervisor.
+
+## 0.2.0a1 — public experimental alpha, 2026-11-29
 
 - Add bounded independent batches, complete preflight, failure isolation and a
   synthetic all-results-before-aggregate workflow.

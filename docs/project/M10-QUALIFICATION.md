@@ -132,3 +132,21 @@ These are separate shared-runner observations, not a general speed/RSS lead or
 a standalone-samtools ranking. All cells and costs remain in the raw reports.
 M10 is complete for its stated subset. Public distribution uses these exact
 qualified bytes and requires separate upload/install evidence.
+
+## Public 0.2.0a1 verification follow-up
+
+The GitHub prerelease and OIDC upload succeeded in
+[46235514014](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46235514014),
+but that workflow failed overall: macOS could not resolve the newly published
+version from the cached package index. Local macOS reproduced that resolver
+error and passed the same hash-locked installation after explicitly refreshing
+the genewire index. Ubuntu installed and ran all workflows, but review found
+the verifier overwrote its downloaded-file observations with workflow JSON.
+
+The verifier now refreshes genewire metadata and preserves public file records
+separately. Its new all-feature provenance regression fails the original tool
+and passes the correction. Corrected local public installation verifies all
+three distribution hashes and demo/batch/resume. [Initial negative evidence](evidence/pypi-0.2.0a1-initial/summary.json)
+retains actual failed/successful jobs and original ZIP/report hashes. Corrected
+remote verification remains required; public version bytes are unchanged.
+Development moves to 0.3.0a1 under D029, separate from these qualified artifacts.

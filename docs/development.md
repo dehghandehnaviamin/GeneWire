@@ -392,3 +392,9 @@ This was an injection-fixture error, not a passing crash observation.
 The package/composite gates require the actually installed resume workflow and
 complete structured cache matrix. Native payload counters exclude local replay
 and Python hashing. See [RFC 0003](rfcs/0003-trusted-bam-source-manifests.md).
+
+D029 development uses 0.3.0a1, distinct from the immutable public 0.2.0a1 files
+qualified at 14971e8/46207567423. The [M10 ledger](project/M10-QUALIFICATION.md)
+tracks the initial public-verifier failure and corrected follow-up separately.
+The [efficiency cycle](project/EFFICIENCY-CYCLE.md) strengthens tool baselines
+and accounting before transport/data optimizations.

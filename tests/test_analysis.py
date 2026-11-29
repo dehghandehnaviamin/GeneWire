@@ -185,6 +185,36 @@ raise SystemExit(99)
                 self.assertTrue(report.cleanup_complete)
                 self.assertEqual(list(Path(directory).iterdir()), [])
 
+    def test_denied_group_signals_report_incomplete_cleanup_and_remove_staging(self):
+        original_popen=subprocess.Popen
+        for stays_alive in (False,True):
+            with self.subTest(stays_alive=stays_alive), TemporaryDirectory() as directory, \
+                    service() as (origin, _, _), client(origin) as c:
+                children=[]
+                def start(*args,**kwargs):
+                    child=original_popen(*args,**kwargs);children.append(child);return child
+                code="import sys,time; sys.stdin.buffer.read(); sys.stdout.buffer.write(b'owned'); sys.stdout.buffer.flush()"
+                if stays_alive:code+="; time.sleep(30)"
+                try:
+                    began=time.monotonic()
+                    with patch('genewire.analysis.subprocess.Popen',side_effect=start), \
+                            patch('genewire.analysis.os.killpg',side_effect=PermissionError('synthetic signal denial')):
+                        report=_supervise(c.open('s','chr',0,1),[sys.executable,'-c',code],
+                            Path(directory)/'out',timeout_s=.2 if stays_alive else 5,cleanup_timeout_s=.2)
+                    self.assertLess(time.monotonic()-began,2 if stays_alive else 6)
+                    self.assertFalse(report.cleanup_complete)
+                    self.assertFalse(report.output_committed)
+                    self.assertEqual(report.state,'Failed')
+                    self.assertEqual(report.error,'DeadlineExceeded' if stays_alive else 'CleanupTimeout')
+                    self.assertTrue(report.transport.cleanup_complete)
+                    self.assertEqual(list(Path(directory).iterdir()),[])
+                finally:
+                    # Signal permission is restored here; never leave the
+                    # intentionally unkillable-within-the-test child running.
+                    for child in children:
+                        if child.poll() is None:child.kill()
+                        child.wait(timeout=2)
+
     def test_decoder_failure_preserves_an_already_complete_transport(self):
         with TemporaryDirectory() as directory, service() as (origin, _, _), client(origin) as c:
             stream = c.open("s", "chr", 0, 1)

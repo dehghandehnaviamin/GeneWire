@@ -1,0 +1,249 @@
+{
+  "successful": true,
+  "version": "0.2.0a1",
+  "qualified_source_commit": "14971e85228d45cef63c18d6d9a03f137df9deac",
+  "qualification_run": 46207567423,
+  "public_files": {
+    "ok": true,
+    "operation": "resume-demo",
+    "report": {
+      "bytes_reused": 65536,
+      "fixture": "original 8000-record synthetic BAM; loopback only",
+      "full_record_digest_matched": true,
+      "new_network_bytes": 246793,
+      "new_requests_after_release": 0,
+      "output_identity_preserved": true,
+      "records": 8000,
+      "source_bytes": 312329,
+      "steps": [
+        {
+          "ok": true,
+          "operation": "manifest",
+          "report": {
+            "chunks": 5,
+            "cleanup_complete": true,
+            "error": null,
+            "identity": "266a71dd6980bc051ccdf24a4c9065954fb4493970a025b2ce342b3f8aa33d4b",
+            "output_committed": true,
+            "source_bytes": 312329,
+            "state": "ManifestCreated",
+            "sync_confirmed": true
+          },
+          "signal_cleanup_complete": true
+        },
+        {
+          "ok": false,
+          "operation": "recover",
+          "report": {
+            "cleanup_complete": true,
+            "error": "AccessDenied",
+            "output_bytes": 0,
+            "output_committed": false,
+            "phase": "Downloading",
+            "source_bytes": 0,
+            "source_cache": {
+              "bytes_downloaded": 65536,
+              "bytes_reused": 0,
+              "cleanup_complete": true,
+              "error": "AccessDenied",
+              "removed_files": [],
+              "retained_source_bytes": 65536,
+              "state": "Failed",
+              "sync_confirmed": false,
+              "verified_prefix_bytes": 65536
+            },
+            "source_reused": false,
+            "state": "Failed",
+            "sync_confirmed": false,
+            "transport": {
+              "bytes_delivered": 65536,
+              "capability_evidence": "Configured",
+              "cleanup": "Complete",
+              "cleanup_complete": true,
+              "cleanup_error": null,
+              "error": "AccessDenied",
+              "integrity": "ChunkVerified",
+              "may_have_partial_output": true,
+              "memory": {
+                "current_payload_bytes": 0,
+                "largest_http_fragment_bytes": 32768,
+                "peak_payload_bytes": 65536,
+                "python_output_copy_bytes": 65536,
+                "rust_output_copy_bytes": 65536
+              },
+              "output_kind": "ImmutableBamObject",
+              "phase": "Fetching",
+              "retries": 0,
+              "source_consistency": "ExternallyPinned",
+              "state": "Failed",
+              "upstream_profile": "ImmutableBamObject"
+            }
+          },
+          "signal_cleanup_complete": true
+        },
+        {
+          "ok": true,
+          "operation": "recover",
+          "report": {
+            "cleanup_complete": true,
+            "error": null,
+            "output_bytes": 312329,
+            "output_committed": true,
+            "phase": "Committed",
+            "source_bytes": 312329,
+            "source_cache": {
+              "bytes_downloaded": 246793,
+              "bytes_reused": 65536,
+              "cleanup_complete": true,
+              "error": null,
+              "removed_files": [
+                "chunk.partial"
+              ],
+              "retained_source_bytes": 312329,
+              "state": "Complete",
+              "sync_confirmed": true,
+              "verified_prefix_bytes": 312329
+            },
+            "source_reused": false,
+            "state": "Complete",
+            "sync_confirmed": true,
+            "transport": {
+              "bytes_delivered": 312329,
+              "capability_evidence": "Configured",
+              "cleanup": "Complete",
+              "cleanup_complete": true,
+              "cleanup_error": null,
+              "error": null,
+              "integrity": "Sha256AndChunksVerified",
+              "may_have_partial_output": false,
+              "memory": {
+                "current_payload_bytes": 0,
+                "largest_http_fragment_bytes": 32768,
+                "peak_payload_bytes": 65536,
+                "python_output_copy_bytes": 246793,
+                "rust_output_copy_bytes": 246793
+              },
+              "output_kind": "ImmutableBamObject",
+              "phase": "Draining",
+              "retries": 0,
+              "source_consistency": "TrustedManifest",
+              "state": "TransportComplete",
+              "upstream_profile": "ImmutableBamObject"
+            }
+          },
+          "signal_cleanup_complete": true
+        },
+        {
+          "ok": true,
+          "operation": "inspect",
+          "report": {
+            "cleanup_complete": true,
+            "error": null,
+            "output_verified": true,
+            "phase": "Committed",
+            "removed_files": [],
+            "result_verified": true,
+            "retained_result_bytes": 312329,
+            "retained_source_bytes": 312329,
+            "source_cache": {
+              "bytes_downloaded": 0,
+              "bytes_reused": 0,
+              "cleanup_complete": true,
+              "error": null,
+              "removed_files": [],
+              "retained_source_bytes": 312329,
+              "state": "Inspected",
+              "sync_confirmed": false,
+              "verified_prefix_bytes": 0
+            },
+            "source_verified": false,
+            "state": "Inspected",
+            "sync_confirmed": false
+          },
+          "signal_cleanup_complete": true
+        },
+        {
+          "ok": true,
+          "operation": "clean",
+          "report": {
+            "cleanup_complete": true,
+            "error": null,
+            "output_verified": true,
+            "phase": "Released",
+            "removed_files": [
+              "source.bam"
+            ],
+            "result_verified": true,
+            "retained_result_bytes": 312329,
+            "retained_source_bytes": 0,
+            "source_cache": {
+              "bytes_downloaded": 0,
+              "bytes_reused": 0,
+              "cleanup_complete": true,
+              "error": null,
+              "removed_files": [
+                "chunk-000000",
+                "chunk-000001",
+                "chunk-000002",
+                "chunk-000003",
+                "chunk-000004"
+              ],
+              "retained_source_bytes": 0,
+              "state": "Released",
+              "sync_confirmed": true,
+              "verified_prefix_bytes": 0
+            },
+            "source_verified": false,
+            "state": "Cleaned",
+            "sync_confirmed": true
+          },
+          "signal_cleanup_complete": true
+        },
+        {
+          "ok": true,
+          "operation": "recover",
+          "report": {
+            "cleanup_complete": true,
+            "error": null,
+            "output_bytes": 312329,
+            "output_committed": true,
+            "phase": "Released",
+            "source_bytes": 312329,
+            "source_cache": {
+              "bytes_downloaded": 0,
+              "bytes_reused": 0,
+              "cleanup_complete": true,
+              "error": null,
+              "removed_files": [],
+              "retained_source_bytes": null,
+              "state": "NotUsed",
+              "sync_confirmed": false,
+              "verified_prefix_bytes": 0
+            },
+            "source_reused": false,
+            "state": "Complete",
+            "sync_confirmed": true,
+            "transport": null
+          },
+          "signal_cleanup_complete": true
+        }
+      ]
+    }
+  },
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.14.10",
+  "installed_outside_checkout": true,
+  "installed_with_locked_hashes": true,
+  "synthetic_records": [
+    "B",
+    "C",
+    "D"
+  ],
+  "new_requests_after_release": 0,
+  "verified_features": [
+    "immutable_source_resume",
+    "independent_batch",
+    "trusted_source_manifest"
+  ],
+  "verifier_sha256": "65c7db26edac2c4283aac49a3ecec2ab002dc3225a69b3a61fa2985c1faa3c8a"
+}

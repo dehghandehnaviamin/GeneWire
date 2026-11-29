@@ -222,12 +222,16 @@ def _supervise(
                     os.killpg(process.pid, sig)
                 except ProcessLookupError:
                     pass
+                except OSError:
+                    # A denied/failed group signal must not abort the remaining
+                    # bounded pipe, stream and staging cleanup or certify it.
+                    cleanup_ok = False
                 if process.poll() is None:
                     try:
                         process.wait(timeout=cleanup_timeout_s / 2)
                     except subprocess.TimeoutExpired:
                         continue
-            cleanup_ok = process.poll() is not None
+            cleanup_ok = cleanup_ok and process.poll() is not None
             for pipe in (process.stdin, process.stdout, process.stderr):
                 if pipe is not None:
                     try:

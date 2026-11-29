@@ -4,7 +4,7 @@ State: approved under D028 autonomous replanning, 2026-11-29. M10 engineering
 qualification is complete at 14971e8 / run 46207567423. M11 is in progress;
 M12–M14 are planned hypotheses, not implemented capabilities.
 Keep public 0.1.0a1 and qualified 0.2.0a1 distribution bytes immutable.
-The next engineering candidate will use 0.3.0a1; publish only qualified bytes.
+Current engineering candidate is 0.3.0a1; publish only qualified bytes.
 Finish actual 0.2 public installation verification separately.
 
 | Milestone | Work | Evidence gate |

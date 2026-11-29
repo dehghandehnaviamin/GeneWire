@@ -26,10 +26,10 @@
 > **Current status:** experimental Rust core and synchronous Python binding, built
 > and tested locally and in Linux/macOS CI. The narrow M2 reference path has
 > passed its engineering gates. D026 adopts the verified BAM job subset as this
-> cycle's M3 operational contract. Candidate 0.1.0a1 adds a complete command-line
-> workflow and source-derived installation checks; qualification and actual
-> runner/artifact results are recorded in the [alpha ledger](docs/project/ALPHA-QUALIFICATION.md).
-> [Public artifact status](docs/project/M7-QUALIFICATION.md) and exact source/support scope are recorded separately.
+> cycle's M3 operational contract. Public experimental 0.2.0a1 adds the complete
+> BAM CLI, bounded batches, trusted manifests and verified immutable-source retry.
+> Exact source/artifact/public-install status is in the [M10 ledger](docs/project/M10-QUALIFICATION.md).
+> Development 0.3.0a1 starts the [measured efficiency cycle](docs/project/EFFICIENCY-CYCLE.md).
 > No general conformance result or speedup claim is made.
 > The tagline states the project's goal, not an achieved guarantee.
 
@@ -168,7 +168,9 @@ ledger defines what has actually been exercised.
   broader storage/durability qualification.
 - **Under research:** authenticated transport and authorization integration.
 - **Under research:** format-aware extensions without changing scientific content.
-- **Planned:** reproducible interoperability, correctness, and performance tooling.
+- **Implemented:** source/artifact-bound interoperability, correctness, failure
+  and repeated comparative tooling; stronger baselines and cost studies continue
+  under the [M11–M14 contract](docs/project/EFFICIENCY-CYCLE.md).
 
 ## Genomic formats roadmap
 

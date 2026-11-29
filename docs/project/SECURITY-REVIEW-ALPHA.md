@@ -94,3 +94,17 @@ clinical correctness. No device power-loss, network filesystem, malicious same-
 user, decoder sandbox or total-RSS guarantee is added. Kernel/filesystem calls
 have no hard cancellation bound. Storage errors conservatively leave cleanup or
 retention unconfirmed. Native byte counters exclude cache replay/hash allocations.
+
+## D029 early follow-up — development 0.3.0a1
+
+Implementer source/control review, 2026-11-29; no independent audit claim.
+
+| ID | Finding | Resolution/control |
+| --- | --- | --- |
+| R09 | A real local EPERM during process-group cleanup escaped the supervisor, skipping later cleanup/report assembly | Preserve ProcessLookupError as absent group; other signal OSErrors leave cleanup unconfirmed while bounded waits, pipes, stream and staging cleanup continue. Do not admit output after unconfirmed cleanup or overwrite the primary failure. Injected signal denial covers both exited and live children, with explicit test-owned final reaping. |
+| R10 | Additional public workflows overwrote downloaded distribution observations; a cached registry index hid a newly published version | Keep downloaded-file provenance separate from workflow JSON; refresh genewire index metadata with exact version/hash/binary requirements unchanged. The all-feature regression rejects the original report assembly. Actual corrected local public installation checks all three original distributions and all installed workflows; remote follow-up is recorded in the M10 ledger. |
+
+An OS refusal to signal a live process cannot be presented as completed cleanup.
+The report remains conservative; this change does not add a decoder sandbox or a
+hard bound on kernel/filesystem calls. Public 0.2.0a1 artifacts retain their
+original bytes and historical qualification; fixes are in the new candidate.

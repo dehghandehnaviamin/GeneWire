@@ -800,3 +800,20 @@ Decisions record rationale and limits, not implementation claims.
 - **Versions:** Preserve 0.1.0a1 and qualified 0.2.0a1 bytes. Next engineering
   candidate is 0.3.0a1; 0.2 actual public installation is tracked independently.
   No beta/stable/production or broader-format contract is inferred.
+
+- **Publication follow-up:** Initial 0.2 OIDC upload succeeded but verification
+  run 46235514014 failed on macOS cached index resolution. Local reproduction
+  passed the same exact hash lock after genewire metadata refresh. The verifier
+  also overwrote public-file observations in its additional-workflow loop;
+  separate variables and a regression that rejects the original tool correct
+  this. Corrected local installation passes all files/features; corrected remote
+  proof remains required. Keep qualified 14971e8/46207567423 distribution bytes
+  unchanged. Start development 0.3.0a1 with only project-version lock changes.
+
+- **D029 early robustness finding:** The first 153-case local regression hit
+  real EPERM during process-group cleanup; the isolated original 16-case analysis
+  rerun passed, so the OS cause is unconfirmed. The uncaught OSError path could
+  skip later cleanup. Development 0.3 now continues bounded cleanup, leaves it
+  unconfirmed and forbids output admission after signal failure. Injected exited/
+  live-child controls and all 17 analysis tests pass; final full-source checks
+  remain pending in the [M11 ledger](M11-QUALIFICATION.md).

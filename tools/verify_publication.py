@@ -46,7 +46,7 @@ def run(provenance_path,requirements):
             if failure.code!=404 or time.monotonic()>=deadline:raise RuntimeError('published registry version unavailable') from None
             time.sleep(5)
     require({entry['filename']:entry['digests']['sha256'] for entry in data['urls']}==expected,'public registry files/bytes mismatch')
-    observed=[]
+    public_files=[]
     for item in data['urls']:
         require(urllib.parse.urlsplit(item['url']).hostname=='files.pythonhosted.org','unexpected distribution host')
         sha=hashlib.sha256();size=0
@@ -54,7 +54,7 @@ def run(provenance_path,requirements):
             while chunk:=response.read(65536):
                 size+=len(chunk);require(size<=64*1024**2,'public distribution budget exceeded');sha.update(chunk)
         require(sha.hexdigest()==expected[item['filename']],'downloaded public bytes mismatch')
-        observed.append(dict(name=item['filename'],sha256=sha.hexdigest(),bytes=size))
+        public_files.append(dict(name=item['filename'],sha256=sha.hexdigest(),bytes=size))
     with TemporaryDirectory(prefix='genewire-public-install-') as directory:
         base=Path(directory);environment=base/'environment';venv.EnvBuilder(with_pip=False).create(environment)
         python=environment/'bin/python';command=environment/'bin/genewire'
@@ -63,6 +63,7 @@ def run(provenance_path,requirements):
         clean={k:v for k,v in os.environ.items() if k not in ('PYTHONPATH','PYTHONHOME','VIRTUAL_ENV') and not k.startswith('UV_')}
         clean['PYTHONNOUSERSITE']='1'
         result=subprocess.run([shutil.which('uv'),'--no-config','pip','install','--python',str(python),
+            '--refresh-package','genewire',
             '--default-index','https://pypi.org/simple/','--only-binary',':all:','--require-hashes','-r',str(lock)],
             cwd=base,env=clean,capture_output=True,timeout=180)
         require(result.returncode==0,'isolated public installation failed')
@@ -79,14 +80,14 @@ def run(provenance_path,requirements):
             if feature not in features:continue
             result=subprocess.run([str(command),operation,'--directory',str(base/operation)],cwd=base,env=clean,capture_output=True,timeout=300)
             require(result.returncode==0,'public installed additional workflow failed')
-            observed=json.loads(result.stdout);require(observed['ok'],'public installed additional workflow incomplete')
-            value=observed['report']
+            workflow=json.loads(result.stdout);require(workflow['ok'],'public installed additional workflow incomplete')
+            value=workflow['report']
             if feature=='independent_batch':require(value['complete_analysis'] and value['new_requests_on_retry']==0,'public batch truth mismatch')
             else:require(value['full_record_digest_matched'] and value['records']==8000 and value['bytes_reused']==65536
                          and value['new_network_bytes']==value['source_bytes']-65536 and value['new_requests_after_release']==0
                          and value['output_identity_preserved'],'public immutable resume truth mismatch')
     return dict(successful=True,version=version,qualified_source_commit=provenance['qualified_source_commit'],
-        qualification_run=provenance['qualification_run'],public_files=observed,
+        qualification_run=provenance['qualification_run'],public_files=public_files,
         platform=platform.platform(),python=platform.python_version(),installed_outside_checkout=True,
         installed_with_locked_hashes=True,synthetic_records=['B','C','D'],new_requests_after_release=0,
         verified_features=features,

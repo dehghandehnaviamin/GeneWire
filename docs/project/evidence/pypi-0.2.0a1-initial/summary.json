@@ -1,0 +1,53 @@
+{
+  "workflow_run_id": 46235514014,
+  "workflow_source_commit": "82b8f484a87d5e5c3748efec77029bf25218500d",
+  "qualified_source_commit": "14971e85228d45cef63c18d6d9a03f137df9deac",
+  "qualification_run": 46207567423,
+  "workflow_conclusion": "failure",
+  "public_upload": "success; exact qualified bytes",
+  "public_verification_complete": false,
+  "jobs": [
+    {
+      "id": 141260544039,
+      "name": "publish",
+      "conclusion": "success"
+    },
+    {
+      "id": 141260643096,
+      "name": "verify (ubuntu-latest)",
+      "conclusion": "success; report public_files overwritten by workflow JSON"
+    },
+    {
+      "id": 141260643073,
+      "name": "verify (macos-latest)",
+      "conclusion": "failure",
+      "error": "isolated public installation failed"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15300360169,
+      "name": "publication-provenance-0.2.0a1",
+      "github_archive_sha256": "510fc62320811cb7f46e5f9d2e2aac9f072b3f7f60d677427ab2ffcc92852ba4",
+      "downloaded_archive_digest_matched": true
+    },
+    {
+      "id": 15299831956,
+      "name": "public-install-ubuntu-latest",
+      "github_archive_sha256": "62a80a6ef6eb1b0e368c9c8a04fa1ac23b844c3b4586a4039b905f243c0cc3e6",
+      "downloaded_archive_digest_matched": true
+    }
+  ],
+  "archived_report_sha256": {
+    "release-provenance.json": "24113db01a22e8c488ecf8a6f1231a045a7f4c8388f9da5878cbf17ba36e1585",
+    "SHA256SUMS": "65233a4331d4d5552aec6e686c1e620770d208ec85bc04804bf5d06d158d5d11",
+    "ubuntu-public-install.json": "f93d7b1e0049d07c73bfed40165106ac99cda8681b89ab9dbd88b608d561e969",
+    "corrected-local-public-install.json": "d684aff5d59c99300497d74561acc57b08ae45f4255c4a979970d733409e4afe"
+  },
+  "observations": [
+    "macOS local reproduction: resolver reported no genewire 0.2.0a1; same exact hash-locked install passed after --refresh-package genewire",
+    "all-feature verifier reused observed variable and overwrote distribution observations; corrected regression fails original verifier and passes corrected verifier",
+    "corrected local macOS verifier downloaded all three unchanged public files and passed demo/batch/resume; remote corrected-source verification remains required"
+  ],
+  "scope": "Negative initial publication verification and corrected local evidence; not a completed two-runner public qualification"
+}
