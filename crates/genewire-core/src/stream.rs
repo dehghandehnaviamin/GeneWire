@@ -131,6 +131,8 @@ struct Admission {
     queries: Vec<Weak<Inner>>,
 }
 struct Owner {
+    // Release cached handles before dropping their runtime.
+    transport: network::Transport,
     runtime: Runtime,
     config: Configuration,
     admission: Mutex<Admission>,
@@ -175,6 +177,7 @@ impl Client {
             .map_err(|_| Error::new(Category::InternalFailure))?;
         Ok(Self {
             owner: Arc::new(Owner {
+                transport: network::Transport::default(),
                 runtime,
                 config,
                 admission: Mutex::new(Admission {
@@ -338,6 +341,7 @@ impl Client {
                 .filter_map(Weak::upgrade)
                 .collect::<Vec<_>>()
         };
+        self.owner.transport.stop_admission();
         for q in &queries {
             q.shared.fail(Error::new(Category::Cancelled));
         }
@@ -345,6 +349,7 @@ impl Client {
         for q in queries {
             Stream { inner: q }.close_until(deadline)?;
         }
+        self.owner.transport.clear();
         Ok(())
     }
 }
@@ -423,7 +428,7 @@ impl Stream {
             self.inner.owner.runtime.block_on(async {
             tokio::select! { biased;
                 _ = shared.cancel.cancelled() => Err(lock(&shared.report).error.clone().unwrap_or(Error::new(Category::Cancelled))),
-                result = reader.read(&self.inner.owner.config, shared, max_bytes) => result,
+                result = reader.read(&self.inner.owner.config, &self.inner.owner.transport, shared, max_bytes) => result,
             }
         })})).unwrap_or_else(|_| err(Category::InternalFailure));
         #[cfg(test)]
@@ -571,6 +576,7 @@ impl Reader {
     async fn read(
         &mut self,
         config: &Configuration,
+        transport: &network::Transport,
         shared: &Shared,
         max: usize,
     ) -> Result<Vec<u8>> {
@@ -578,10 +584,13 @@ impl Reader {
             shared.state(State::Ticketing);
             // One phase budget covers all attempts, body reads, parsing and waits.
             self.blocks = Some(
-                tokio::time::timeout(config.limits.ticket_timeout, self.ticket(config, shared))
-                    .await
-                    .map_err(|_| Error::new(Category::DeadlineExceeded))??
-                    .into(),
+                tokio::time::timeout(
+                    config.limits.ticket_timeout,
+                    self.ticket(config, transport, shared),
+                )
+                .await
+                .map_err(|_| Error::new(Category::DeadlineExceeded))??
+                .into(),
             );
             shared.payload(self.retained_payload(), 0, 0);
             shared.state(State::Fetching);
@@ -683,7 +692,9 @@ impl Reader {
                     identity,
                 } => {
                     self.attempts += 1;
-                    let response = network::get(config, url.clone(), headers.clone(), false).await;
+                    let response = transport
+                        .get(config, url.clone(), headers.clone(), false)
+                        .await;
                     let response = match response {
                         Ok(r) => r,
                         Err(e) if e.category == Category::TransportFailed && !self.exposed => {
@@ -759,14 +770,21 @@ impl Reader {
             }
         }
     }
-    async fn ticket(&self, config: &Configuration, shared: &Shared) -> Result<Vec<Block>> {
+    async fn ticket(
+        &self,
+        config: &Configuration,
+        transport: &network::Transport,
+        shared: &Shared,
+    ) -> Result<Vec<Block>> {
         let url = self
             .query
             .as_ref()
             .ok_or(Error::new(Category::InvalidState))?
             .url(&config.service)?;
         for attempt in 1..=3 {
-            let response = network::get(config, url.clone(), HeaderMap::new(), true).await;
+            let response = transport
+                .get(config, url.clone(), HeaderMap::new(), true)
+                .await;
             let response = match response {
                 Ok(response) => response,
                 Err(error) if error.category == Category::TransportFailed => {
