@@ -88,6 +88,14 @@ jobs:
           .venv/bin/python tools/check_components.py --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/components.json"
           .venv/bin/python tools/check_lifecycle_costs.py --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/lifecycle-costs.json"
           .venv/bin/python tools/check_efficiency_gate.py --reports "$RUNNER_TEMP" --qualification-report "$qualification" --report "$RUNNER_TEMP/efficiency-gate.json"
+      - name: Exact-artifact native transport comparison
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/macos-package.json"
+          else
+            qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/ubuntu-package.json"
+          fi
+          .venv/bin/python tools/check_transport.py --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --candidate-bundle "$RUNNER_TEMP/alpha-dist" --candidate-qualification "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/native-transport.json"
       - name: Current known-advisory check
         run: .venv/bin/python tools/check_advisories.py --report "$RUNNER_TEMP/advisories.json"
       - name: Scoped alpha preparation gate
@@ -115,6 +123,7 @@ jobs:
             ${{ runner.temp }}/components.json
             ${{ runner.temp }}/lifecycle-costs.json
             ${{ runner.temp }}/efficiency-gate.json
+            ${{ runner.temp }}/native-transport.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7

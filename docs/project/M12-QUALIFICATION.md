@@ -45,3 +45,25 @@ still zero. Keep every-hop admission, IP/peer/TLS/credential policy and exact
 range truth. Test owner close, cache churn and active-query ownership; then build
 fresh exact artifacts and run the complete paired component matrix. Socket reuse
 is a later, separately measured change after configuration reuse qualification.
+
+## Phase-A configuration-cache no-go
+
+An owner-local four-origin LRU configuration cache, with idle pooling still zero,
+was implemented and subjected to cache-churn, concurrent admission, final-close,
+actual socket, full Python/native and recovery failure checks. Its source-derived
+candidate wheel passed all three installed workflows. The source-bound package,
+checks and complete paired observations are retained in
+[the no-go archive](evidence/2026-11-29-m12-config-no-go/summary.json).
+
+The paired exact-artifact matrix has 216 successful trials: nine profile/range
+cells, ten measured rounds and two warmups for each public 0.2/candidate order.
+No elapsed, CPU or sampled-RSS cell meets the predeclared 20% paired effect rule.
+The strongest elapsed indication, TLS/64 KiB, is 0.879 with a 0.849–0.935
+descriptive interval, so it is still insufficient. HTTP/64 KiB is 0.960 and
+the remaining elapsed ratios span 0.983–1.032. The cache implementation and its
+tests are therefore reverted; do not advance to socket reuse from this result.
+
+The retained measurement tool now records simultaneous active fixture sockets as
+well as accepted connections, requests and post-child socket state. It does not
+turn child exit into Client.close proof. The no-go needs Linux/macOS exact-artifact
+repetition before the M12 milestone closes; M13 remains unstarted.

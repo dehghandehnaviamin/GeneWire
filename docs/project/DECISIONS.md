@@ -848,3 +848,13 @@ Decisions record rationale and limits, not implementation claims.
   do not adopt it. Select RFC 0004 native transport evaluation next, then RFC 0005
   verified-input retention under its own failure contract. M11 completion makes
   no new product/competitive benefit or public 0.3 claim.
+
+- **M12 phase-A no-go:** A bounded four-origin native configuration-cache
+  candidate retained every-hop admission, zero idle pooling and explicit close
+  controls. Its source-derived artifact passed local Rust/Python/recovery and
+  installed-workflow gates. The 216-trial paired exact-artifact transport matrix
+  has no elapsed/CPU/RSS observation meeting the predeclared 20% criterion; the
+  strongest elapsed result is TLS/64 KiB, ratio 0.879 (0.849–0.935). Revert the
+  candidate and preserve [source-bound raw evidence](evidence/2026-11-29-m12-config-no-go/summary.json).
+  Do not evaluate socket pooling from this result. Linux/macOS repetition remains
+  necessary before closing M12; M13 does not start from an unqualified win.

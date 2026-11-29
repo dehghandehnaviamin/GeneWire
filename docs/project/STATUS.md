@@ -1,6 +1,6 @@
 # Project status
 
-**Experimental — scoped M3–M11 complete; public 0.2 verified; M12 in progress**
+**Experimental — scoped M3–M11 complete; public 0.2 verified; M12 no-go pending CI**
 
 Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 
@@ -20,7 +20,7 @@ Snapshot: 2026-11-29. Status must be updated when verified evidence changes.
 | M3 workspace/storage follow-up | Published and checked on observed Linux/macOS runners | Existing-job inspection, accepted-output recovery, recoverable source release and expanded BAM truth; [contract evidence](M3-LOCAL.md#admission-accepted-result-and-contract-qualification) |
 | Testing and CI | Complete M11 studies qualified on observed Linux/macOS runners | Source 361afd5 passed 51 Rust/167 Python tests per runner, repeated 104 and 192 candidate comparative observations; additional 288 fetch/144 component/264 lifecycle operations and all gates pass in [46244318956](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46244318956); no skips/ResourceWarnings, macOS capacity notice only |
 | Correctness evaluation | Controlled oracles and negative controls exercised | Q1–Q5 and B01–B16 span/flag/multiplicity/field cases, independent indexed HTSlib paths and source-bound failure evidence; broader formats/query shapes remain undefined |
-| Current engineering cycle | D029 M11 complete; M12 attribution started | [M11 exact CI evidence](M11-QUALIFICATION.md#complete-m11-ci-qualification) preserves stronger baseline losses; [M12 frozen transport baseline](M12-QUALIFICATION.md) passes 108 local observations and 170 tests; product transport/retention changes remain separate gates |
+| Current engineering cycle | D029 M11 complete; M12 phase-A no-go pending CI | [M11 exact CI evidence](M11-QUALIFICATION.md#complete-m11-ci-qualification) preserves stronger baseline losses; [M12 paired no-go](M12-QUALIFICATION.md#phase-a-configuration-cache-no-go) retains 216 observations and reverts the configuration cache; M13 remains unstarted |
 | Performance and interoperability | Repeated correctness-gated observations | Q1–Q5 independent server/HTSlib; three repetitions of 1/16/64 MiB in two retention modes and a 60,000-record BAM lifecycle; no speed ranking or full resource certification |
 | Release and security support | Public experimental 0.2.0a1; development 0.3.0a1 | [M10 exact bytes and verification follow-up](M10-QUALIFICATION.md); corrected remote public-install evidence verified; observed CPython 3.14 targets only; no production readiness |
 

@@ -47,7 +47,7 @@ def certificate(root):
 
 @contextmanager
 def service(data,profile,context=None):
-    condition=threading.Condition();state=dict(connections=0,active=0,inflight=0,ranges=[])
+    condition=threading.Condition();state=dict(connections=0,active=0,peak_active=0,inflight=0,ranges=[])
     class Server(ThreadingHTTPServer):
         def get_request(self):
             connection,address=super().get_request()
@@ -62,7 +62,8 @@ def service(data,profile,context=None):
         def log_message(self,*_):pass
         def setup(self):
             super().setup()
-            with condition:state['active']+=1
+            with condition:
+                state['active']+=1;state['peak_active']=max(state['peak_active'],state['active'])
         def finish(self):
             try:super().finish()
             finally:
@@ -93,11 +94,12 @@ def service(data,profile,context=None):
     def reset():
         with condition:
             if not condition.wait_for(lambda:state['active']==state['inflight']==0,timeout=3):raise RuntimeError('prior transport connections alive')
-            state.update(connections=0,ranges=[])
+            state.update(connections=0,peak_active=0,ranges=[])
     def snapshot():
         with condition:
             condition.wait_for(lambda:state['active']==state['inflight']==0,timeout=3)
             return dict(accepted_tcp_connections=state['connections'],requests=len(state['ranges']),
+                peak_active_connections=state['peak_active'],
                 response_body_bytes=sum(x['body_bytes'] for x in state['ranges']),ranges=list(state['ranges']),
                 server_connections_after_child_exit=state['active'])
     try:yield f"{'https' if context else 'http'}://127.0.0.1:{server.server_port}",reset,snapshot

@@ -228,3 +228,8 @@ The [M11–M14 efficiency cycle](docs/project/EFFICIENCY-CYCLE.md) starts with
 stronger pinned baselines and source/artifact-bound cost accounting. Preserve
 all comparison cells, losses and no-go results. A component prototype is not a
 qualified end-to-end performance claim; output/policy/failure truth remains a gate.
+
+M12 rejected its configuration-cache candidate because its paired exact-artifact
+observations did not meet the effect rule. Future transport proposals require
+actual socket, concurrent-query, eviction and final-close checks plus the paired
+method; cache-entry counts alone do not prove socket or process-memory bounds.
