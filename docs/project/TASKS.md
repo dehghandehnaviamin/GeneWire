@@ -236,8 +236,9 @@ M1's broader contract and preserved next-cycle items need new planning.
 
 - [x] M11: pinned standalone samtools baseline, component/lifecycle accounting,
   exact BAM truth, reproducible source/artifact-bound cost observations.
-- [ ] M12: bounded transport reuse with every-hop policy and actual connection/
-  cancellation controls; measured useful effect or explicit no-go.
+- [x] M12: bounded transport reuse with every-hop policy and actual connection/
+  cancellation controls; configuration-cache phase rejected after exact-artifact
+  Linux/macOS no-go qualification.
 - [ ] M13: reduce demonstrated local I/O/storage/filter costs under a written
   ownership contract; complete changed-boundary truth/fault checks or no-go.
 - [ ] M14: fair repeated competitive efficiency envelope, all cells/losses,

@@ -63,7 +63,14 @@ descriptive interval, so it is still insufficient. HTTP/64 KiB is 0.960 and
 the remaining elapsed ratios span 0.983–1.032. The cache implementation and its
 tests are therefore reverted; do not advance to socket reuse from this result.
 
-The retained measurement tool now records simultaneous active fixture sockets as
+The exact reconstructed candidate source (all 85 protected inputs matched its
+archive) passed [run 46270595522](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46270595522)
+on Linux and macOS. Both jobs passed; the four downloaded artifact ZIP SHA-256
+values matched GitHub's published digests. The macOS capacity notice is a queue
+annotation, not a test failure. This completes the phase-A no-go qualification:
+leave the implementation reverted and do not evaluate socket pooling from it.
+
+The retained measurement tool records simultaneous active fixture sockets as
 well as accepted connections, requests and post-child socket state. It does not
-turn child exit into Client.close proof. The no-go needs Linux/macOS exact-artifact
-repetition before the M12 milestone closes; M13 remains unstarted.
+turn child exit into Client.close proof. M12 is closed as a no-go; M13 remains
+unstarted.
