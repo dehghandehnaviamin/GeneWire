@@ -2,9 +2,9 @@
 
 State: declared on 2026-12-20, before any run of this study, as D031 phases
 A4 (network-condition tool) and A5 (measurement protocol). No envelope matrix
-has run, and the matrix is not wired into CI. The harness is
+has run. The matrix runs only in a manual workflow. The harness is
 [`tools/check_envelope.py`](../../tools/check_envelope.py). Only its diagnostic
-`--pilot` has run (see [amendment A1](#amendment-a1-proposed-pending-coordinator-decision)).
+`--pilot` has run. [Amendment A1](#amendment-a1-accepted) fixes the matrix that runs.
 A harness that has to differ needs an amendment, declared before its first run.
 
 The study inherits the [original efficiency protocol](bam-efficiency.md) and
@@ -273,22 +273,29 @@ Not claimed: WAN speed, packet-loss behavior, TLS cost, tail latency, cold
 caches, other sizes or real cohorts (M15). The bootstrap interval is
 descriptive, not population significance.
 
-## Amendment A1 (proposed, pending coordinator decision)
+## Amendment A1 (accepted)
 
-**Proposed, pending coordinator decision, declared before any reported run.**
-Nothing in this section is in force until the coordinator accepts it. Until
-then the sections above govern, and no envelope cell has been reported.
+**Accepted 2026-12-20 by the coordinator, declared before any reported run.**
+Where this amendment differs from the sections above, it governs. No envelope
+cell has been reported. Rounds (two warmups and ten measured), randomization,
+accounting, validity rules and the label thresholds are otherwise unchanged.
 
 ### Pilot basis (diagnostic only)
 
 `check_envelope.py --pilot` ran once on a local macOS arm64 host (not a hosted
-runner) at commit 3a57884. That commit predates the rebase onto `main`
-994f244. The envelope harness, support and protocol files are byte-identical in
-the rebased commit fac6f7e, but the report's source hashes bind the pre-rebase
-tree. It ran the seven calibrations, one C2 round per
-size × link × client without warmups, and for C3 two warmups plus one I50
-pair per size × reset link × client, and the same for S50. The retained report
-is [`macos-pilot.json`](../project/evidence/2026-12-20-m14-envelope-pilot/macos-pilot.json).
+runner) at commit 3a57884, under the original matrix. That commit predates the
+rebase onto `main` 994f244. The envelope harness, support and protocol files
+are byte-identical in the rebased commit fac6f7e, but the report's source
+hashes bind the pre-rebase tree.
+
+The pilot ran:
+- the seven calibrations;
+- one C2 round per size × link × client, without warmups;
+- for C3, two warmups plus one I50 pair per size × reset link × client;
+- the same for S50.
+
+The retained report is
+[`macos-pilot.json`](../project/evidence/2026-12-20-m14-envelope-pilot/macos-pilot.json).
 It is diagnostic: no cell from it is reported, compared or labelled.
 
 - All seven profiles passed the declared calibration bounds on that host.
@@ -297,107 +304,101 @@ It is diagnostic: no cell from it is reported, compared or labelled.
   39,217,215 bytes (1,000,000 records, ten chunks).
 
 The pilot multiplies each cell's per-trial harness wall time, truth checks
-included, by the declared 12 rounds. The I50 pair stands in for each of the
-three fractions. On that host, the declared matrix is estimated at:
+included, by 12 rounds. The I50 pair stands in for each of the three
+fractions. On that host it estimated the original matrix at 157.4 minutes per
+runner from measured cells, or 170.4 minutes with proxies for six unavailable
+cells. That fits neither the 120-minute CI job nor a dedicated 120-minute job.
 
-| Part | Measured cells only | With proxies for the 6 unavailable cells |
+### Adopted matrix
+
+| Matrix | Cells | Trials per runner |
 | --- | --- | --- |
-| C2 (840 trials) | 58.3 min | 58.3 min |
-| C3 resets (6 C3 clients) | 85.0 min | 95.9 min |
-| C3 stalls (6 C3 clients) | 13.5 min | 15.6 min |
-| Install, calibration, fixtures | 0.7 min | 0.7 min |
-| **Total per runner** | **157.4 min** | **170.4 min** |
+| C2 | 2 sizes × {L0, R20-100, R80-25, R200-100} × 5 clients × 12 rounds | 480 |
+| C2 per-change run | 2 × 4 × 6 × 12 | 576 |
+| C3 resets | 1,000,000 records × R20-100 × {I25, I50, I75} × 6 C3 clients × 12 rounds | 216 interrupted + completion pairs |
+| C3 stalls | 100,000 records × R20-100 × S50 × 6 C3 clients × 12 rounds | 72 |
 
-The proxy substitutes 1.5 × warmup + 1 s for each unavailable samtools
-indexed-remote pair, and warmup + 5 s for each such stall. It is an assumption,
-not a measurement. With the five declared C3 clients only, the totals are
-136.7 and 149.7 minutes. The per-change C2 run adds about 11.2 minutes.
-Hosted-runner durations are unmeasured. The CI pilot step (100,000 records
-only) records calibration and durations on both runners.
+Only L0, R20-100, R80-25 and R200-100 are calibrated. Dropped cells:
 
-The current CI job has a 120-minute timeout. Its last complete `macos-latest`
-run took 88 minutes, before the candidate efficiency step was added. The declared matrix therefore fits neither
-that job nor a dedicated 120-minute job.
+- **C2:** R20-25, R80-100 and R200-25, at both sizes.
+- **C3 resets:** R80-25 at both sizes, and every cell at 100,000 records.
+- **C3 stalls:** the 1,000,000-record cell.
 
-### Findings that need a decision
+**Rationale.** The 100,000-record source is a single 4 MiB chunk. By
+construction, `genewire recover` cannot reuse anything there at any fraction,
+so C3 resets at that size would only measure a full re-download. Most of
+C3's cost came from the 1,000,000-record R80-25 cells. Stalls are descriptive
+only, so one size suffices. C2 keeps the RTT axis at 0, 20, 80 and 200 ms, plus
+one 25 Mbit/s cell.
 
-1. **The frozen wheel in C3.** Its package report records a verified
-   ImmutableBamObject resume, so under "joins C3 only through paths its
-   qualified artifact supports" it joins as `frozen_recover`. The harness
-   includes it. The declared C3 count table assumes five clients; with six,
-   C3 resets are 864 and stalls 144 trials. Frozen recover is descriptive
-   only, with no label.
-2. **B_ref for samtools indexed remote is not reproducible.** htslib abandons
-   open-ended range responses part-way through, and gateway body bytes count
-   what the gateway offered before it noticed. In the pilot, the two warmups
-   disagreed in all six C3 and stall cells, by 0.5–8.5% (for example 31,862,380
-   vs 30,748,268 bytes). Under the exact-agreement rule, every C3 cell against
-   that comparator is unavailable, so the D031 "samtools indexed rerun"
-   comparator could never be labelled. Options:
-   - (a) Keep the rule and report that comparator as unavailable.
-   - (b) Use the smaller warmup as B_ref and disclose both.
-   - (c) Count B_ref from bytes the link delivered to the client.
+C2 and C3 statements name only these cells.
 
-   Option (c) needs a shaper change and still includes response heads.
-3. **t_fire comes before the client sees the cut.** The gateway fires when it
-   writes byte N into the link, and loopback socket buffers let it run ahead of
-   delivery. In the pilot, a 100,000-record R80-25 recover fired 0.215 s after
-   start. Its 1,961,242-byte prefix needs at least 0.63 s at 25 Mbit/s, plus the
-   0.16 s handshake. T_ic as declared
-   therefore includes the remaining prefix delivery. Options:
-   - Keep T_ic from the gateway and disclose this.
-   - Add a t_cut, the instant the shaper forwards the RST, and define T_ic
-     from it. This needs a `_link_shaper.py` change.
-4. **The 100,000-record source is a single 4 MiB chunk.** The resume client
-   reuses nothing at any fraction and re-downloads the whole object. C3 at
-   100,000 records is therefore structurally a full re-download for
-   `genewire recover`. It stays reported, as declared. At 1,000,000 records the
-   I50 completion reused 16,777,216 bytes (four chunks), and the resume counters
-   agreed with B_ic in both pilot cells.
+### Clients and per-comparator rules
 
-### Option A: shard the declared matrix (no content change)
+1. **Frozen wheel.** The frozen 0.2.0a1 wheel joins C3 as `frozen_recover`,
+   descriptive only, with no label. Its package report records a verified
+   ImmutableBamObject resume, and the harness keeps that evidence check: if
+   the check fails, its cells are reported as unsupported. The six C3 clients
+   are:
+   - candidate recover;
+   - candidate fetch, descriptive;
+   - samtools indexed remote;
+   - samtools htsget;
+   - full copy;
+   - frozen recover, descriptive.
+2. **samtools indexed remote B_ref.** htslib abandons open-ended range
+   responses part-way through. Gateway body bytes count what the gateway had
+   offered before it noticed, so the two warmups do not agree. In the pilot
+   they disagreed by 0.5–8.5% in all six C3 and stall cells.
 
-Run the unchanged matrix in a separate `workflow_dispatch` workflow. Each
-runner gets three jobs, and each job calibrates on its own runner before its
-first trial:
+   For this client, B_ref is the smaller of its two successful warmups, and the
+   report records both warmup values. Its B_ic is descriptive only, with no
+   label. Its T_ic keeps the normal label rule. A C3 statement against this
+   comparator therefore rests on T_ic alone and says so.
 
-| Shard | Estimated (measured / proxy) |
+   Every other client still needs two warmups that agree exactly.
+3. **T_ic origin.** In the pilot the gateway ran ahead of delivery. For
+   example, a 100,000-record R80-25 recover fired 0.215 s after start, although
+   its 1,961,242-byte prefix needs at least 0.63 s at 25 Mbit/s, plus the
+   0.16 s handshake.
+
+   T_ic is therefore measured from the client-visible instant: when the
+   shaped link forwards the RST or FIN to the client after delivering the
+   prefix, or, for a stall, when it delivers the last byte before the pause.
+   [`tools/_link_shaper.py`](../../tools/_link_shaper.py) records this on the
+   same `perf_counter_ns` clock as the gateway. The gateway fire instant and
+   its byte count stay in the report as diagnostics. An interrupted
+   observation without a client-visible instant is invalid. B_ic still counts
+   the completion attempt's gateway body bytes. When the interrupted attempt
+   itself completes, B_ic counts the bytes after the gateway fire.
+
+### Execution and estimate
+
+The A1 matrix runs only in the manual
+[`envelope.yml`](../../.github/workflows/envelope.yml) workflow, with one job
+per runner and a 180-minute timeout. It has not run. The 100,000-record
+diagnostic pilot stays in `checks.yml`.
+
+From the pilot above, the A1 matrix is estimated at 50.6 minutes per runner
+over measured cells, or 53.9 minutes on this host:
+
+| Part | Measured / with proxies |
 | --- | --- |
-| A1: C2, both sizes | 58.9 / 58.9 min |
-| A2: C3 resets at 1,000,000 | 70.5 / 79.3 min |
-| A3: C3 resets at 100,000, plus stalls at both sizes | 29.3 / 33.5 min |
+| C2 | 26.9 / 26.9 min |
+| C3 resets | 18.4 / 20.8 min |
+| Stalls | 4.7 / 5.6 min |
+| Fixed costs | 0.5 / 0.5 min |
 
-Each job also repeats the build steps: htsget-rs, samtools, the source-derived
-package and the environment sync. In recent macOS runs these took roughly
-12–14 minutes; they were not re-measured here. A2 is then near 95 minutes
-before any hosted-runner slowdown. Cells never span jobs, and runners are
-still never pooled. The harness already supports this through `--records` and
-`--phases`. `qualifying_matrix` would need a shard-set rule, which is not
-written yet.
+The two proxies cover samtools indexed-remote cells that were unavailable
+under the old exact rule: 1.5 × warmup + 1 s for the pair, and warmup + 5 s
+for the stall. They are assumptions, not measurements. The per-change C2 run
+adds about 5.1 minutes.
 
-### Option B: reduced single dedicated job
+Each job also repeats about 12–14 minutes of builds, a figure from earlier CI
+runs that was not re-measured. Hosted-runner durations are unmeasured.
 
-Rounds, warmups, clients, randomization, accounting, validity and labels are
-unchanged. Cells are reduced as follows:
-
-- **C2:** both sizes × {L0, R20-100, R80-25, R200-100} × 5 clients × 12 rounds
-  = 480 trials. This keeps the RTT axis at 0, 20, 80 and 200 ms and one
-  25 Mbit/s cell. It drops R20-25, R80-100 and R200-25.
-- **C3 resets:** both sizes × R20-100 × {I25, I50, I75} × 6 clients ×
-  12 rounds = 432 pairs. It drops R80-25, because 1,000,000-record R80-25
-  cells were the largest single cost.
-- **C3 stalls:** 100,000 records only × R20-100 × 6 clients × 12 rounds
-  = 72 trials.
-
-The estimate is 55.3 minutes for measured cells and 59.5 minutes with
-proxies, plus the build steps. That is still too long to append to the
-existing job, so it needs its own job per runner.
-
-Reported C2 and C3 statements would name only these cells. A variant B2 that
-keeps C3 R80-25 at 100,000 records only is 65.9 / 71.2 minutes.
-
-Under either option, each finding above needs its own decision before the
-first reported run.
+A short local smoke run of the A1 C3 and stall cells confirmed the
+client-visible T_ic path. Its numbers are not recorded here.
 
 ## References
 
