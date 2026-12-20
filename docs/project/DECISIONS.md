@@ -1005,3 +1005,19 @@ Decisions record rationale and limits, not implementation claims.
   about 30 ms less elapsed per job (100,000 one-percent 54.9 → 22.8 ms).
   End-to-end effect awaits the candidate matrix. Linux wheel tagging and the
   glibc check are first exercised in CI.
+- **B1 RFC 0007 pass-through (local, informal):** Eligible input blocks are
+  copied verbatim after their CRC32/ISIZE and every record are validated;
+  other kept records are re-encoded at level 6 and EOF is written only after
+  the whole input is accepted. On the A2 fixture, paired launcher medians put
+  one-thread elapsed at 0.179–0.291 of RFC 0006 for half/remaining/full and
+  0.886 for one-percent, with copied-block counts equal to A2's eligible counts.
+  Part of the gain is the new I/O pipeline alone (re-encode-only build 0.91–0.92
+  at one thread). Output is 9.8–10.1% larger because copied blocks keep the
+  source's compression; this is accepted and reported, with no size-based
+  re-encode policy. A partial trailing frame header is now rejected (stricter).
+  [Informal run](../benchmarks/bam-pass-through-informal.md). The formal
+  component study must also report output bytes and copied-block share.
+- **B2 deferred:** almost nothing is re-encoded on the synthetic fixture, so
+  parallel compression of re-encoded spans is reconsidered only if M15 public
+  data shows a large re-encoded share. `Framing::Reencode` stays public for
+  tests and comparisons; the product always uses pass-through.

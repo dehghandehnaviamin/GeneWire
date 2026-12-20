@@ -267,8 +267,9 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done).
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [ ] M14 A4: envelope harness and per-runner calibration pilot before any cell.
-- [ ] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls.
-- [ ] M14 B2: bounded parallel compression of re-encoded spans.
+- [x] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls (local; [informal](../benchmarks/bam-pass-through-informal.md)).
+- [ ] M14 B1: predeclared component study (time, CPU, RSS, output bytes, copied share) in Linux/macOS CI.
+- [ ] M14 B2: deferred until M15 data shows a large re-encoded share.
 - [x] M14 B4: dropped; A2 measured parsing at ~2%.
 - [x] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact (local gates pass; Linux/macOS CI pending).
 - [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
