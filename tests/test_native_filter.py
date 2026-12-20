@@ -1,4 +1,4 @@
-"""RFC 0006 native filter truth: parity with the pysam worker on original synthetic BAM."""
+"""RFC 0006/0007 native filter truth: parity with the pysam worker on original synthetic BAM."""
 from collections import Counter
 import gzip
 import os
@@ -9,12 +9,14 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+import zlib
 
 import pysam
 from pysam.libcbgzf import BGZFile
 
 from genewire import analysis
 from test_bam_semantics import ALIGNMENTS, CASES, records, write_fixture
+from test_python_stream import client, service
 
 EOF_BLOCK = bytes.fromhex("1f8b08040000000000ff0600424302001b0003000000000000000000")
 
@@ -67,6 +69,45 @@ def split_records(raw):
 
 def join_records(header, items):
     return header + b"".join(struct.pack("<I", len(r)) + r for r in items)
+
+
+def bgzf_frame(payload, level=6):
+    """One BGZF block written here, not by HTSlib, so tests choose block edges."""
+    deflate = zlib.compressobj(level, zlib.DEFLATED, -15)
+    data = deflate.compress(payload) + deflate.flush()
+    return (b"\x1f\x8b\x08\x04\x00\x00\x00\x00\x00\xff\x06\x00BC\x02\x00"
+            + struct.pack("<H", 18 + len(data) + 8 - 1) + data
+            + struct.pack("<II", zlib.crc32(payload), len(payload)))
+
+
+def bgzf_cut(raw, cuts, level=6, eof=True):
+    """BGZF whose blocks end at `cuts`; records and the header may straddle them."""
+    blocks, start = [], 0
+    for end in [*sorted(set(cuts)), len(raw)]:
+        while end - start > 60000:
+            blocks.append(bgzf_frame(raw[start:start + 60000], level))
+            start += 60000
+        if end > start:
+            blocks.append(bgzf_frame(raw[start:end], level))
+            start = end
+    return b"".join(blocks) + (EOF_BLOCK if eof else b"")
+
+
+def frames(data):
+    found, at = [], 0
+    while at < len(data):
+        size = struct.unpack_from("<H", data, at + 16)[0] + 1
+        found.append(data[at:at + size])
+        at += size
+    return found
+
+
+def record_ends(header, items):
+    ends, at = [], len(header)
+    for item in items:
+        at += 4 + len(item)
+        ends.append(at)
+    return ends
 
 
 class NativeFilterTruthTests(unittest.TestCase):
@@ -255,6 +296,93 @@ class NativeFilterTruthTests(unittest.TestCase):
                                             capture_output=True, timeout=60, env={})
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual((result.stdout, result.stderr), (b"", b""))
+
+    def assert_valid_output(self, data, directory):
+        """One EOF block, last; readable by pysam and its bundled samtools."""
+        blocks = frames(data)
+        empty = [i for i, block in enumerate(blocks) if block[-4:] == b"\0\0\0\0"]
+        self.assertEqual(empty, [len(blocks) - 1])
+        self.assertEqual(blocks[-1], EOF_BLOCK)
+        path = Path(directory) / "checked.bam"
+        path.write_bytes(data)
+        pysam.quickcheck(str(path))
+        return int(pysam.view("-c", str(path)))
+
+    def test_rfc0007_block_layouts_match_pysam(self):
+        """Pass-through never changes decoded bytes, whatever the input block layout."""
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "layout.bam"
+            generator = random.Random(20261220)
+            # Unmapped records only in 1000..1100, so most aligned blocks are fully kept.
+            alignments = [(f"r{i}", 4 if 1000 <= i < 1100 else generator.choice([0, 16, 256]),
+                           "chrSynthetic", i * 5,
+                           generator.choice(["100M", "40M5D60M", "10S90M", "30M3I67M"]),
+                           "".join(generator.choices("ACGT", k=100))) for i in range(3000)]
+            write_fixture(source, alignments)
+            raw = gzip.decompress(source.read_bytes())
+            header, items = split_records(raw)
+            ends = record_ends(header, items)
+            stale = [bytearray(r) for r in items]
+            for record in stale[::7]:
+                record[10] ^= 1  # bin no longer matches the alignment
+            stale_raw = join_records(header, [bytes(r) for r in stale])
+            aligned = ends[49::50]
+            layouts = {
+                "header-alone": (raw, [len(header), *aligned], 6),
+                "header-shares-block": (raw, aligned, 1),
+                "straddling": (raw, list(range(len(header) + 7, len(raw), 20011)), 6),
+                "prefix-split": (raw, [len(header), *(e + 2 if i % 3 == 0 else e
+                                                      for i, e in enumerate(aligned))], 9),
+                "stale-bins": (stale_raw, [len(header), *aligned], 6),
+            }
+            for name, (stream, cuts, level) in layouts.items():
+                data = bgzf_cut(stream, cuts, level)
+                # Input blocks after the first and before the EOF block. Small
+                # re-encoded blocks (such as a lone header) can equal their input.
+                inputs = set(frames(data)[1:-1])
+                for start, end in [(0, 20000), (3000, 9000), (7777, 7778), (16000, 17000)]:
+                    for threads in (1, 4):
+                        with self.subTest(layout=name, start=start, threads=threads):
+                            native = run_native(data, "chrSynthetic", start, end, threads)
+                            oracle = run_pysam(data, "chrSynthetic", start, end)
+                            self.assertEqual((native.returncode, native.stderr), (0, b""))
+                            self.assertEqual(oracle.returncode, 0)
+                            self.assertEqual(gzip.decompress(native.stdout),
+                                             gzip.decompress(oracle.stdout))
+                            count = self.assert_valid_output(native.stdout, directory)
+                            self.assertEqual(count, len(decoded(oracle.stdout, directory, "o.bam")[1]))
+                            copied = sum(block in inputs for block in frames(native.stdout))
+                            if name == "header-alone" and (start, end) == (0, 20000):
+                                # 60 record blocks; the two holding unmapped records re-encode.
+                                self.assertEqual(copied, 58)
+                            if (start, end) == (16000, 17000):
+                                self.assertEqual(count, 0)
+
+    def test_rfc0007_late_failure_after_copied_blocks_is_not_published(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.bam"
+            write_fixture(source, [(f"r{i}", 0, "chrSynthetic", i, "100M", "A" * 100)
+                                   for i in range(2000)])
+            raw = gzip.decompress(source.read_bytes())
+            header, items = split_records(raw)
+            data = bytearray(bgzf_cut(raw, [len(header), *record_ends(header, items)[99::100]]))
+            body = len(data) - len(EOF_BLOCK)
+            data[body - 8] ^= 1  # CRC32 of the last record block
+            data = bytes(data)
+            native = run_native(data, "chrSynthetic", 0, 5000)
+            self.assertEqual((native.returncode, native.stderr), (1, b""))
+            self.assertFalse(native.stdout.endswith(EOF_BLOCK))
+            # Copied blocks reached stdout before the failure was found.
+            self.assertIn(frames(data)[2], frames(native.stdout))
+            with service(data) as (origin, _, _), client(origin) as c:
+                target = root / "out.bam"
+                report = analysis.filter_bam(c.open("s", "chrSynthetic", 0, 5000), target,
+                                             "chrSynthetic", 0, 5000)
+                self.assertEqual((report.state, report.error), ("Failed", "ConsumerFailed"))
+                self.assertFalse(report.output_committed)
+                self.assertFalse(target.exists())
+                self.assertEqual(sorted(p.name for p in root.iterdir()), ["source.bam"])
 
     def test_missing_eof_marker_is_tolerated_like_htslib(self):
         with TemporaryDirectory() as directory:
