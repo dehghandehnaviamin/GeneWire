@@ -916,3 +916,27 @@ Decisions record rationale and limits, not implementation claims.
   native_1/samtools_1 0.336–0.643. The
   [v2 amendment](../benchmarks/bam-native-filter-v2.md), declared before any
   v2 trial, measures through a small C launcher and reports a no-op floor.
+- **M13 direct-launch evaluation:** Informal launcher measurements on macOS
+  (three runs each) put the Python-hosted child's floor at 11.5 MiB for
+  `python -I -S`, 14.9 MiB when only the extension is loaded and 18.0 MiB with
+  `import genewire`. The native executable on empty input is 1.8 MiB. Trimming
+  Python start-up cannot get below samtools' 6.6 MiB and saves under 20%, so
+  it is not pursued. The maturin 1.16 configuration builds only the PyO3
+  extension. Shipping a second native executable changes the wheel/sdist
+  build and its exact-bytes qualification, so direct launch moves to M17
+  packaging. Until then, end-to-end memory figures count the Python child floor.
+- **M13 end-to-end effect, four-client study:** In
+  [46286821703](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/46286821703),
+  the existing predeclared four-client study measured the candidate wheel with
+  the native decoder against pysam/HTSlib 1.24 clients without libdeflate.
+  - **Million-record cells:** elapsed time is lower in 10 of 12 runner cells
+    (paired medians 0.258–0.507). The macOS paced htsget and indexed cells
+    show no clear difference (0.877, 0.967). CPU is lower in all 12. In M11
+    these cells were near 1.0.
+  - **100,000-record cells:** elapsed time is higher or shows no clear
+    difference in every cell, so start-up still dominates at this size.
+  - **Memory:** sampled tree RSS is higher in all 24 cells (1.35–1.64×).
+    These are retained losses.
+  The comparison against standalone samtools 1.25 is the
+  [M14 baseline](../benchmarks/bam-efficiency-candidate.md), now run in CI
+  beside the unchanged frozen-wheel study.

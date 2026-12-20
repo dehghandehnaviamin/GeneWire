@@ -16,10 +16,12 @@ from check_competitive import KINDS,comparison,install_client,metric_summary,tri
 CLIENTS=(*KINDS,'samtools_indexed_remote','samtools_htsget')
 
 
-def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,warmups,profiles):
+def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,warmups,profiles,role='frozen'):
     hashes=source_hashes()
     documentation=Path(__file__).resolve().parents[1]/'docs/benchmarks'
     protocol=documentation/'bam-efficiency-v2.md';base_protocol=documentation/'bam-efficiency.md'
+    amendment=documentation/'bam-efficiency-candidate.md' if role=='candidate' else None
+    amendment_sha256=hashlib.sha256(amendment.read_bytes()).hexdigest() if amendment else None
     protocol_sha256=hashlib.sha256(protocol.read_bytes()).hexdigest()
     base_protocol_sha256=hashlib.sha256(base_protocol.read_bytes()).hexdigest()
     build=json.loads(build_report.read_text())
@@ -81,11 +83,13 @@ def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,war
                         paired_descriptive_comparisons={m:comparison([x[m] for x in gene],[x[m] for x in other])
                             for m in metrics if m not in ('kernel_child_max_rss_bytes','rss_diagnostic_max_bytes')}))
     if (source_hashes()!=hashes or hashlib.sha256(protocol.read_bytes()).hexdigest()!=protocol_sha256
-            or hashlib.sha256(base_protocol.read_bytes()).hexdigest()!=base_protocol_sha256):
+            or hashlib.sha256(base_protocol.read_bytes()).hexdigest()!=base_protocol_sha256
+            or (amendment and hashlib.sha256(amendment.read_bytes()).hexdigest()!=amendment_sha256)):
         raise RuntimeError('measurement source/protocol changed')
     return dict(successful=all(x['ok'] for x in observations),
         qualifying_matrix=counts==[100000,1000000] and repetitions>=10 and warmups>=2 and profiles==['fast','paced'],
         measurement_file_sha256=hashes,protocol_sha256=protocol_sha256,base_protocol_sha256=base_protocol_sha256,
+        client_role=role,candidate_amendment_sha256=amendment_sha256,
         qualified_client=client,standalone_build=build,
         standalone_build_report_sha256=hashlib.sha256(build_report.read_bytes()).hexdigest(),
         server_binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
@@ -93,7 +97,7 @@ def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,war
         platform=platform.platform(),python=platform.python_version(),pysam=pysam.__version__,
         counts=counts,profiles=profiles,repetitions=repetitions,warmups=warmups,seed=20261129,
         sources=sources,observations=observations,summaries=summaries,
-        method='six actual fresh-process clients, interleaved randomized order; frozen exact qualified wheel; real pinned htsget-rs via existing fast/paced gateway; standalone samtools/HTSlib 1.25 with HTTP and libdeflate',
+        method='six actual fresh-process clients, interleaved randomized order; '+('exact source-derived candidate wheel qualified in the same job' if role=='candidate' else 'frozen exact qualified wheel')+'; real pinned htsget-rs via existing fast/paced gateway; standalone samtools/HTSlib 1.25 with HTTP and libdeflate',
         atomic_output='standalone writes a fresh private stage; common orchestrator links without overwrite and unlinks stage after successful exit, within elapsed timing; orchestrator CPU/RSS excluded; no recovery/fsync equivalence claim',
         accounting='2ms sampled simultaneous client-tree RSS; child-specific wait4 CPU and kernel max RSS separately; kernel max and diagnostic maximum are not post-exec/concurrent tree totals or bounds; unique file payload deduplicates device/inode, not physical allocation/I/O; server/gateway excluded; fixtures outside client cwd; full-record/header truth outside timing',
         comparison_policy='predeclared 20% paired median descriptive effect and bootstrap interval excluding 1; all cells/failures retained; no population significance, tail-latency or general superiority claim',
@@ -107,13 +111,14 @@ if __name__=='__main__':
     parser.add_argument('--records',type=int,nargs='+',default=[100000,1000000])
     parser.add_argument('--repetitions',type=int,default=10);parser.add_argument('--warmups',type=int,default=2)
     parser.add_argument('--profiles',nargs='+',choices=['fast','paced'],default=['fast','paced'])
+    parser.add_argument('--role',choices=['frozen','candidate'],default='frozen')
     args=parser.parse_args()
     if (not 1<=args.repetitions<=30 or not 0<=args.warmups<=5
             or any(not 1000<=n<=1000000 for n in args.records) or len(set(args.records))!=len(args.records)
             or len(set(args.profiles))!=len(args.profiles)):
         parser.error('invalid bounded matrix')
     report=run(args.server.resolve(),args.samtools.resolve(),args.build_report,args.qualified_bundle,
-        args.qualification_report,args.records,args.repetitions,args.warmups,args.profiles)
+        args.qualification_report,args.records,args.repetitions,args.warmups,args.profiles,args.role)
     args.report.write_text(json.dumps(report,indent=2)+'\n')
     print(f"Six-client efficiency matrix: {len(report['observations'])} observations; successful={report['successful']}; qualifying={report['qualifying_matrix']}")
     raise SystemExit(0 if report['successful'] else 1)

@@ -92,6 +92,8 @@ jobs:
           .venv/bin/python tools/check_components.py --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/components.json"
           .venv/bin/python tools/check_lifecycle_costs.py --qualified-bundle "$RUNNER_TEMP/frozen-0.2" --qualification-report "$qualification" --report "$RUNNER_TEMP/lifecycle-costs.json"
           .venv/bin/python tools/check_efficiency_gate.py --reports "$RUNNER_TEMP" --qualification-report "$qualification" --report "$RUNNER_TEMP/efficiency-gate.json"
+      - name: M14 baseline candidate efficiency matrix
+        run: .venv/bin/python tools/check_efficiency.py --role candidate --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --qualified-bundle "$RUNNER_TEMP/alpha-dist" --qualification-report "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/efficiency-candidate.json"
       - name: Exact-artifact native transport comparison
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then
@@ -129,6 +131,7 @@ jobs:
             ${{ runner.temp }}/efficiency-gate.json
             ${{ runner.temp }}/native-transport.json
             ${{ runner.temp }}/native-filter.json
+            ${{ runner.temp }}/efficiency-candidate.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7

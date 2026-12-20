@@ -86,6 +86,11 @@ source identity contracts must explicitly cover the reference dependency.
 - Fold RFC 0005 retention in as a small opt-in feature with correctness gates.
   Its logical-storage reduction is arithmetic and is reported as such, not as a
   measured efficiency finding.
+- Ship the RFC 0006 filter as a native executable launched directly by the
+  supervisor, as a second qualified artifact in the wheel and sdist. This
+  removes the decoder child's Python floor (18.0 MiB and about 33 ms, against
+  1.8 MiB and 3 ms native, informal). It is gated by the same exact-bytes
+  package checks, and the installed child is measured with the launcher.
 - Qualify CPython 3.12–3.14 where they pass, then publish qualified 0.3 bytes.
 
 After M17, replan from observed results.

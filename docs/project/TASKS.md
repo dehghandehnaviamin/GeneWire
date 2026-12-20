@@ -257,10 +257,14 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
   Linux RSS invalid, elapsed/CPU valid).
 - [x] M13: protocol v2 launcher RSS measurement; local macOS run.
 - [ ] M13: protocol v2 component study in Linux/macOS CI.
-- [ ] M13: launch the native executable directly to remove the Python RSS floor.
+- [x] M13: evaluate launching the native executable directly; moved to M17
+  packaging (second wheel/sdist artifact), floor measured and not claimed.
+- [ ] M14: post-M13 candidate baseline against samtools 1.25 under the
+  efficiency matrix ([amendment](../benchmarks/bam-efficiency-candidate.md)), both runners.
 - [ ] M14: latency/loss/interruption proxy and predeclared profiles.
 - [ ] M14: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.
+- [ ] M17: direct native decoder launch as a qualified wheel/sdist artifact.
 - [ ] M17: README rewrite, technical report, RFC 0005, CPython 3.12–3.14, 0.3.

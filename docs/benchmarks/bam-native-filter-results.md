@@ -111,9 +111,11 @@ query. It used five measured runs after one warmup, with the same fixture.
 | `python -c "import genewire"` only | 0.035 | 0.031 | 17.9 |
 
 The Python host adds about 35 ms and sets an RSS floor of about 18 MiB, which
-is above standalone samtools' 6.6 MiB. Launching the native executable
-directly would remove that floor. This is an M13 follow-up and is not claimed
-here. These rows are a descriptive integration check, not protocol cells.
+is above standalone samtools' 6.6 MiB. Later informal launcher runs put bare
+`python -I -S` at 11.5 MiB and the native executable on empty input at
+1.8 MiB, so only direct native launch removes the floor. That launch is
+planned as an M17 packaging change and is not claimed here. These rows are a
+descriptive integration check, not protocol cells.
 
 ## Limits
 
