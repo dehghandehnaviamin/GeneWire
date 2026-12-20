@@ -79,7 +79,13 @@ class Meter:
                 result['gateway_non_ticket_body_bytes'] = self.non_ticket_body_bytes
             if self.interruption is not None:
                 result['interruption'] = dict(self.interruption.report(), gateway_body_bytes_at_fire=self.body_bytes_at_fire)
-        if self.proxy is not None: result['link'] = self.proxy.snapshot()
+        if self.proxy is not None:
+            result['link'] = self.proxy.snapshot()
+            if 'interruption' in result:
+                # The client-visible instant: when the shaper forwarded the RST/FIN, or
+                # delivered the last byte before a stall. The gateway fire stays a diagnostic.
+                forwarding = result['link'].get('interruption_forwarding') or {}
+                result['interruption']['link_forwarded_perf_counter_ns'] = forwarding.get('forwarded_perf_counter_ns')
         return result
 
 
@@ -128,6 +134,22 @@ def server(binary, root, profile, link=None, objects=None):
             process.kill(); process.wait(timeout=5)
 
 
+class _CountingWriter:
+    """Pass-through socket writer that counts the connection's server-to-client stream bytes."""
+    def __init__(self, inner):
+        self.inner = inner; self.written = 0
+    def write(self, data):
+        result = self.inner.write(data); self.written += len(data)
+        return result
+    def flush(self):
+        return self.inner.flush()
+    def close(self):
+        return self.inner.close()
+    @property
+    def closed(self):
+        return self.inner.closed
+
+
 @contextmanager
 def gateway(control, data, profile, meter, link=None, objects=None):
     """Serve the metered gateway; with `link`, clients reach it through a shaped proxy.
@@ -138,6 +160,8 @@ def gateway(control, data, profile, meter, link=None, objects=None):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
         def log_message(self, *_): pass
+        def setup(self):
+            super().setup(); self.wfile = _CountingWriter(self.wfile)
         def handle(self):
             try: super().handle()
             except (BrokenPipeError, ConnectionResetError): pass
@@ -196,6 +220,10 @@ def gateway(control, data, profile, meter, link=None, objects=None):
                                 if not ticket: meter.non_ticket_body_bytes += allowed
                         if fire:
                             with meter.lock: meter.body_bytes_at_fire = meter.body_bytes
+                            if meter.proxy is not None:
+                                # Watch this connection's stream position so the shaper
+                                # stamps when the cut becomes visible to the client.
+                                meter.proxy.watch(self.client_address[1], self.wfile.written, plan.plan.action)
                             action = plan.plan.action
                             if action == 'stall':
                                 time.sleep(plan.plan.stall_seconds)

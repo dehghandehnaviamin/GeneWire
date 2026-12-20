@@ -240,6 +240,43 @@ class GatewayInterruptionTests(unittest.TestCase):
         self.assertEqual(set(observed), {'requests', 'gateway_response_body_bytes', 'http_observations'})
         self.assertEqual(observed['gateway_response_body_bytes'], 1000)
 
+    def test_forwarded_instant_follows_the_prefix_delivery_under_a_cap(self):
+        # The cut becomes client-visible only after the capped link has carried
+        # the prefix: at least handshake RTT + RTT + prefix/rate after the request.
+        rtt, rate, offset = .02, 8e6, 1_600_003
+        for action, options in (('reset', {}), ('close', {}), ('stall', dict(stall_seconds=.3))):
+            with self.subTest(action=action), upstream() as port:
+                meter = Meter(); meter.data_path = '/object'
+                link = LinkProfile('forward-'+action, rtt_seconds=rtt, rate_bytes_per_second=rate)
+                with gateway(port, port, 'fast', meter, link) as origin:
+                    meter.reset(Interruption(action, offset, **options))
+                    began = time.perf_counter_ns()
+                    _, _, body, event, marks = raw_get(origin, '/object', (0, len(PAYLOAD)-1))
+                    observed = meter.snapshot()
+                report = observed['interruption']; forwarding = observed['link']['interruption_forwarding']
+                forwarded = report['link_forwarded_perf_counter_ns']
+                self.assertEqual(forwarding['action'], action); self.assertTrue(forwarding['forwarded_after_prefix'])
+                self.assertEqual(forwarded, forwarding['forwarded_perf_counter_ns'])
+                self.assertGreaterEqual(forwarded, forwarding['prefix_delivered_perf_counter_ns'])
+                lower = began+int((2*rtt+offset/rate-EARLY)*1e9)
+                self.assertGreaterEqual(forwarding['prefix_delivered_perf_counter_ns'], lower)
+                self.assertGreaterEqual(forwarded, lower)
+                self.assertLess(forwarded, began+int((2*rtt+len(PAYLOAD)/rate+(.3 if action == 'stall' else 0)+LATE)*1e9))
+                # The gateway fires when it writes byte N, before the link delivers it.
+                self.assertGreaterEqual(forwarded, report['fired_perf_counter_ns'])
+                if action == 'stall':
+                    self.assertEqual((event, body), ('eof', PAYLOAD))
+                    resumed = min(t for t, n in marks if n > offset)
+                    self.assertGreater(resumed, forwarded/1e9)
+                else:
+                    self.assertEqual(body, PAYLOAD[:offset])
+                    self.assertEqual(event, 'reset' if action == 'reset' else 'eof')
+
+    def test_unwatched_connections_report_no_forwarding(self):
+        (_, _, body, event, _), observed = self.fetch(None, LinkProfile('plain', rtt_seconds=.005), ranges=(0, 999))
+        self.assertEqual((event, body), ('eof', PAYLOAD[:1000]))
+        self.assertIsNone(observed['link']['interruption_forwarding'])
+
     def test_latency_is_applied_to_gateway_requests(self):
         link = LinkProfile('gateway-rtt', rtt_seconds=.1)
         with upstream() as port:

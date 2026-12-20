@@ -155,6 +155,8 @@ class _Pipe:
         self.earliest = pair.accepted+pair.profile.rtt_seconds if upstream and pair.profile.handshake_rtt else 0.0
         self.cond = threading.Condition(); self.queue = deque(); self.queued = 0
         self.credits = deque(); self.inflight = 0; self.delivered = 0
+        # Server-to-client delivery log: (cumulative bytes handed to the client, perf_counter_ns).
+        self.log = None if upstream else []; self.fin_ns = None
 
     def _admit(self):
         profile = self.pair.profile
@@ -212,7 +214,7 @@ class _Pipe:
                 self.pair.abort(self.dest); return
             try:
                 if item is _EOF:
-                    self.dest.shutdown(socket.SHUT_WR)
+                    self.dest.shutdown(socket.SHUT_WR); self.fin_ns = time.perf_counter_ns()
                 else:
                     self.dest.sendall(item)
             except OSError:
@@ -221,6 +223,7 @@ class _Pipe:
                 self.queue.popleft()
                 if item is not _EOF:
                     self.queued -= len(item); self.delivered += len(item)
+                    if self.log is not None: self.log.append((self.delivered, time.perf_counter_ns()))
                 self.cond.notify_all()
             if item is _EOF:
                 self.pair.half_closed(); return
@@ -229,8 +232,9 @@ class _Pipe:
 class _Pair:
     def __init__(self, proxy, client, upstream):
         self.proxy = proxy; self.profile = proxy.profile; self.accepted = time.monotonic()
-        self.client = client; self.upstream = upstream
+        self.client = client; self.upstream = upstream; self.upstream_port = upstream.getsockname()[1]
         self.closed = threading.Event(); self.lock = threading.Lock(); self.finished = 0
+        self.watch = None; self.reset_forwarded_ns = None
         self.up = _Pipe(self, client, upstream, proxy.links[0], True)
         self.down = _Pipe(self, upstream, client, proxy.links[1], False)
         self.threads = [threading.Thread(target=f, daemon=True) for f in
@@ -255,6 +259,7 @@ class _Pair:
         for sock in (self.client, self.upstream):
             if sock is reset_target:
                 drained = abortive_close(sock, self.proxy.drain_timeout)
+                if sock is self.client: self.reset_forwarded_ns = time.perf_counter_ns()
             else:
                 try: sock.shutdown(socket.SHUT_RD)
                 except OSError: pass
@@ -262,6 +267,22 @@ class _Pair:
         with self.up.cond: self.up.cond.notify_all()
         with self.down.cond: self.down.cond.notify_all()
         self.proxy._finished(self, reset_target is not None, drained)
+
+    def forwarding(self):
+        """Client-visible instant of a watched interruption, on the perf_counter_ns clock.
+
+        `prefix_delivered` is when the last byte before the cut was handed to the
+        client socket. A reset or close is forwarded when the shaper sends the RST
+        or FIN to the client after that prefix; a stall becomes visible once the
+        prefix is delivered and no further byte follows.
+        """
+        if self.watch is None: return None
+        position, action = self.watch
+        delivered = next((t for n, t in self.down.log if n >= position), None) if position else None
+        forwarded = dict(reset=self.reset_forwarded_ns, close=self.down.fin_ns, stall=delivered)[action]
+        return dict(action=action, stream_position=position, prefix_delivered_perf_counter_ns=delivered,
+                    forwarded_perf_counter_ns=forwarded,
+                    forwarded_after_prefix=forwarded is not None and delivered is not None and forwarded >= delivered)
 
 
 class ShapingProxy:
@@ -275,6 +296,7 @@ class ShapingProxy:
     def _zero(self):
         self.accepted = self.refused = self.resets = self.drain_failures = 0
         self.delivered_up = self.delivered_down = 0
+        self.forwarded = None
 
     def configure(self, profile):
         """Replace the profile; links are rebuilt and apply to new connections only."""
@@ -325,7 +347,20 @@ class ShapingProxy:
             self.delivered_up += pair.up.delivered; self.delivered_down += pair.down.delivered
             if reset: self.resets += 1
             if drained is False: self.drain_failures += 1
+            if pair.watch is not None: self.forwarded = pair.forwarding()
             self.cond.notify_all()
+
+    def watch(self, upstream_port, stream_position, action):
+        """Record when the cut at this server-to-client stream position reaches the client.
+
+        `upstream_port` is the local port of the shaper's upstream socket, which is
+        the peer port the server sees. Returns False if no live connection matches.
+        """
+        with self.cond:
+            for pair in self.pairs:
+                if pair.upstream_port == upstream_port:
+                    pair.watch = (stream_position, action); return True
+        return False
 
     def wait_idle(self, timeout=10):
         with self.cond:
@@ -342,7 +377,7 @@ class ShapingProxy:
             return dict(profile=self.profile.describe(), accepted_connections=self.accepted,
                         refused_connections=self.refused, delivered_client_to_server_bytes=self.delivered_up,
                         delivered_server_to_client_bytes=self.delivered_down, propagated_resets=self.resets,
-                        reset_drain_failures=self.drain_failures)
+                        reset_drain_failures=self.drain_failures, interruption_forwarding=self.forwarded)
 
     def stop(self):
         self.stopping.set()
