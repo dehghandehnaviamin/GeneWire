@@ -1021,3 +1021,9 @@ Decisions record rationale and limits, not implementation claims.
   parallel compression of re-encoded spans is reconsidered only if M15 public
   data shows a large re-encoded share. `Framing::Reencode` stays public for
   tests and comparisons; the product always uses pass-through.
+- **B1 formal gate declared:** [Component protocol v3](../benchmarks/bam-native-filter-v3.md)
+  was committed before any v3 trial. It adds output bytes and copied-block
+  share and applies the C1 benefit/parity/cost labels against same-thread
+  samtools at component level. Output size is not part of the semantic output
+  contract; the ~10% larger output is reported as a retained loss and must be
+  disclosed with any C1 statement. The first v3 run is CI on both runners.
