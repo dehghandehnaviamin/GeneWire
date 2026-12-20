@@ -74,7 +74,9 @@ otherwise HTSlib `bam_endpos`.
 - For every kept record with `n_cigar > 0`, write HTSlib's recomputed bin,
   `reg2bin(pos, pos + max(rlen, 1))`, as `bam_read1` does before pysam
   re-encodes the record. Keep the remaining record bytes as they are.
-- Use BGZF compression level 6 and append the EOF block.
+- Re-encoded spans use BGZF compression level 6. Blocks copied under
+  [RFC 0007](0007-bgzf-block-pass-through.md) keep the source's compression.
+  The EOF block is appended once, after the whole input was accepted.
 - Any detected failure exits with status 1 (a panic exits 101) and writes
   nothing to stderr. Diagnostics
   never carry record names, sequences or URLs.
@@ -84,6 +86,8 @@ otherwise HTSlib `bam_endpos`.
 Worker threads are bounded to 1–8 and default to one. There is no unbounded
 buffering: one record of at most `block_size` bytes is held, plus the BGZF
 reader and writer buffers per worker.
+RFC 0007 replaced the noodles-bgzf reader and writer with its own frame
+reader and ordered output; its Resources section states the bounds.
 
 ## Launch (D031 M14 phase B3)
 

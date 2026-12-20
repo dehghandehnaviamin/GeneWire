@@ -1,8 +1,11 @@
 # RFC 0007: BGZF block pass-through for the native BAM filter
 
-State: Proposed for D031 M14 phase B1, 2026-12-20. It amends one output rule of
-[RFC 0006](0006-native-bam-filter.md). No performance claim is made here; the
-formal gate is the later predeclared component study.
+State: Implemented locally for D031 M14 phase B1, 2026-12-20, in
+`crates/genewire-bam`; proposed the same day before implementation. It amends
+one output rule of [RFC 0006](0006-native-bam-filter.md). Since M14 B3 the
+`genewire-bam-filter` product child runs it with one thread. No performance
+claim is made here. An [informal before/after run](../benchmarks/bam-pass-through-informal.md)
+is recorded; the formal gate is the later predeclared component study.
 
 ## Problem
 
@@ -63,8 +66,8 @@ ineligible.
 - The header block bytes are written into the re-encoded stream, as before.
 - Re-encoded spans use libdeflate through noodles-bgzf at the default level 6.
   Each block holds up to 65,495 payload bytes, as the noodles-bgzf 0.53 writer
-  does. With pass-through disabled (the internal test mode), the output is
-  byte-identical to the RFC 0006 implementation.
+  does. With `Framing::Reencode`, a comparison mode that the product does not
+  use, the output is byte-identical to the RFC 0006 implementation.
 - Before a copied block is written, the writer ends the pending re-encoded span
   with a complete block. A copied block therefore never shares a block with
   re-encoded bytes, and the output order equals the input order.
@@ -107,8 +110,9 @@ queue, so thread count does not change the output bytes.
 
 ### Failure behavior (G5, G8)
 
-Any failure still exits with status 1 and writes nothing to stderr. This
-includes framing, CRC/ISIZE, header, record, predicate input or I/O
+Any detected failure still exits with status 1 and writes nothing to stderr
+(a panic exits non-zero under the binary's silent panic hook, which also
+covers the worker pools). This includes framing, CRC/ISIZE, header, record, predicate input or I/O
 failures. The filter never writes the EOF block after a failure. Before a
 failure, stdout may already hold the header, re-encoded blocks and copied
 blocks, as it could hold re-encoded blocks before. The supervisor
