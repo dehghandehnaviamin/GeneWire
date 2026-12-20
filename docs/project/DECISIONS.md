@@ -1008,7 +1008,8 @@ Decisions record rationale and limits, not implementation claims.
 - **B1 RFC 0007 pass-through (local, informal):** Eligible input blocks are
   copied verbatim after their CRC32/ISIZE and every record are validated;
   other kept records are re-encoded at level 6 and EOF is written only after
-  the whole input is accepted. On the A2 fixture, paired launcher medians put
+  the whole input is accepted. (Corrected below: before the review fix, ISIZE
+  was not checked against the inflated length.) On the A2 fixture, paired launcher medians put
   one-thread elapsed at 0.179–0.291 of RFC 0006 for half/remaining/full and
   0.886 for one-percent, with copied-block counts equal to A2's eligible counts.
   Part of the gain is the new I/O pipeline alone (re-encode-only build 0.91–0.92
@@ -1027,3 +1028,19 @@ Decisions record rationale and limits, not implementation claims.
   samtools at component level. Output size is not part of the semantic output
   contract; the ~10% larger output is reported as a retained loss and must be
   disclosed with any C1 statement. The first v3 run is CI on both runners.
+- **Review finding and fix (ISIZE):** An independent review of RFC 0007 found
+  that noodles-bgzf 0.53 with libdeflate discards the produced length and
+  checks CRC32 over all ISIZE bytes. A short deflate stream whose CRC covered
+  leftover buffer bytes was accepted: at one thread, records from the previous
+  block could be published, and the verdict depended on thread count. The gap
+  existed in the RFC 0006 filter on main since M13 (fa09f8f); no published
+  release contained it, because 0.2.0a1 decodes with pysam. RFC 0007 made it
+  worse by copying such frames. The filter now parses each frame, inflates with
+  libdeflater into exactly ISIZE bytes, requires the produced length to equal
+  ISIZE and checks the CRC over those bytes, with buffers cleared on failure.
+  Six regression cases (including the review's layouts) fail at 1 and 3
+  threads in both framings and through `filter_bam`, against a zlib-rs oracle
+  independent of noodles and libdeflate. Bytes after the final deflate block
+  inside a frame are still accepted, as HTSlib does; this is documented in
+  RFC 0007. Local macOS: 70 Rust, 228 Python and 105 recovery tests pass; the
+  informal timing re-check moved by at most ~0.04 in paired ratio.
