@@ -210,8 +210,8 @@ serde 1.0.229 | MIT OR Apache-2.0
 https://crates.io/crates/serde/1.0.229
 serde_core 1.0.229 | MIT OR Apache-2.0
 https://crates.io/crates/serde_core/1.0.229
-serde_json 1.0.154 | MIT OR Apache-2.0
-https://crates.io/crates/serde_json/1.0.154
+serde_json 1.0.157 | MIT OR Apache-2.0
+https://crates.io/crates/serde_json/1.0.157
 shlex 2.0.1 | MIT OR Apache-2.0
 https://crates.io/crates/shlex/2.0.1
 slab 0.4.12 | MIT
@@ -556,7 +556,7 @@ proc-macro2 1.0.107 / LICENSE-MIT
 quote 1.0.47 / LICENSE-MIT
 serde 1.0.229 / LICENSE-MIT
 serde_core 1.0.229 / LICENSE-MIT
-serde_json 1.0.154 / LICENSE-MIT
+serde_json 1.0.157 / LICENSE-MIT
 syn 3.0.10 / LICENSE-MIT
 thiserror 2.0.21 / LICENSE-MIT
 thiserror-impl 2.0.21 / LICENSE-MIT
@@ -4467,7 +4467,7 @@ proc-macro2 1.0.107 / LICENSE-APACHE
 quote 1.0.47 / LICENSE-APACHE
 serde 1.0.229 / LICENSE-APACHE
 serde_core 1.0.229 / LICENSE-APACHE
-serde_json 1.0.154 / LICENSE-APACHE
+serde_json 1.0.157 / LICENSE-APACHE
 syn 3.0.10 / LICENSE-APACHE
 thiserror 2.0.21 / LICENSE-APACHE
 thiserror-impl 2.0.21 / LICENSE-APACHE

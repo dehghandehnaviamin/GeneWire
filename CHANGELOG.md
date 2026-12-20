@@ -11,6 +11,10 @@
   maturin, and the supervisor executes only that file. A missing or
   non-executable decoder fails the job; the Python decoder module and the
   extension's `filter_bam_stdio` entry are removed.
+- Copy eligible BGZF blocks verbatim (RFC 0007) and require each frame's
+  ISIZE to equal the inflated length; output can be ~10% larger because copied
+  blocks keep the source's compression.
+- Update serde_json to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659.
 - Adopt D030: the M13–M17 performance and presentation cycle replaces D029's
   M13/M14 plan.
 - Start D029 efficiency measurement and stronger-baseline qualification; no new
