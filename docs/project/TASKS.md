@@ -261,10 +261,16 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
   packaging (second wheel/sdist artifact), floor measured and not claimed.
 - [ ] M14: post-M13 candidate baseline against samtools 1.25 under the
   efficiency matrix ([amendment](../benchmarks/bam-efficiency-candidate.md)), both runners.
-- [ ] M14: latency/loss/interruption proxy and predeclared profiles.
-- [ ] M14: connection reuse, bounded parallel ranges, fetch/decode overlap,
+- [x] Record D031 claim targets and the M14 phase plan ([amendment](PERFORMANCE-CYCLE.md#d031-amendment--claim-targets-and-m14-execution)).
+- [ ] M14 A2: native filter stage counters and local profile.
+- [ ] M14 A3: product job stage trace.
+- [ ] M14 A4/A5: latency/loss/interruption proxy and predeclared protocol.
+- [ ] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls.
+- [ ] M14 B2: bounded parallel compression of re-encoded spans.
+- [ ] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact.
+- [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
+- [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.
-- [ ] M17: direct native decoder launch as a qualified wheel/sdist artifact.
 - [ ] M17: README rewrite, technical report, RFC 0005, CPython 3.12–3.14, 0.3.

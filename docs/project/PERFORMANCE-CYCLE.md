@@ -94,3 +94,64 @@ source identity contracts must explicitly cover the reference dependency.
 - Qualify CPython 3.12–3.14 where they pass, then publish qualified 0.3 bytes.
 
 After M17, replan from observed results.
+
+## D031 amendment — claim targets and M14 execution
+
+State: recorded 2026-12-20 under the owner's D030 delegation and their explicit
+instruction to start the speed plan. It refines M14 and moves one M17 item
+forward. It is a plan, not an implementation or performance claim.
+
+### Target claims
+
+| Code | Claim | Acceptance |
+| --- | --- | --- |
+| C1 | Local product decode at least at parity with samtools 1.25 | Same bytes, threads and output contract; no cost label (≥1.25) in any million-record cell on either runner; a benefit label still needs ≤0.8 |
+| C2 | Faster remote access | ≤0.8 against samtools indexed remote and samtools htsget under predeclared RTT/loss profiles |
+| C3 | Less work after interruption | Interruption-to-completion time and bytes ≤0.8 against a baseline that restarts |
+| C4 | Guarantees retained | Every existing and new suite passes |
+
+Not claimed: general WAN speed, every size, tail latency, or CRAM before M16.
+
+### Fixed guarantees
+
+G1 explicit completion; G2 private staging and atomic no-overwrite links;
+G3 verified recovery (digest, `If-Match`, exact Content-Range); G4 trusted
+source identity; G5 fail-closed BGZF CRC/ISIZE and malformed-input rejection;
+G6 B01–B16 truth plus every RFC 0006 negative control; G7 bounded threads,
+buffers, requests and output; G8 diagnostics without record names, sequences
+or URLs. A faster path that weakens any of them is rejected.
+
+### Phases
+
+- **A — measurement (M14.0).** A1 the candidate baseline (declared). A2 stage
+  counters in the native filter (decompress, parse/filter, compress, write;
+  counts and durations only) plus a local profile. A3 a stage trace of one
+  product job (import, ticket, connect/TLS, first/last byte, staging, child
+  spawn, decode, link). A4 a latency/loss/bandwidth/interruption proxy with
+  profiles declared before any run. A5 the M14 measurement protocol, bound by
+  SHA-256. Exit: a stage-share table; B and C are reordered from it.
+- **B — local path (C1).** B1 RFC 0007 BGZF block pass-through: an input block
+  that starts and ends on record boundaries, whose records are all accepted with
+  unchanged `bin`, is copied compressed after the writer flushes to a block
+  boundary; other spans are re-encoded. The eligible-block share is a reported
+  metric. B2 bounded parallel compression of re-encoded spans. B3 direct native
+  launch, moved forward from M17, as a second qualified wheel/sdist artifact
+  with no Python fallback. B4 allocation/layout work only if A2 shows parse
+  cost. B5 optional uncompressed output, compared only with `samtools -u`.
+- **C — transport (C2), in order.** Connection reuse (RFC 0004 phase 2) and TLS
+  resumption; bounded parallel ranges (2–4) with ordered delivery; fetch/decode
+  overlap with output still staged; request coalescing only if A3 shows request
+  cost. Each passes its own interruption, reordering, 200-fallback, validator,
+  partial-body, slow-server, cancellation and budget checks.
+- **D — recovery (C3).** Inject interruptions at fixed byte fractions and
+  measure time and bytes to completion for resume, samtools rerun and full-copy
+  rerun; measure the decode-free retry path.
+- **E — integration (then M15).** Full product suites and Linux/macOS CI on the
+  final candidate, then the M15 public-data equivalence study.
+
+### Decision rules
+
+A change without a 20% benefit is rejected and recorded. A change that breaks a
+G item is reverted regardless of speed. A missed claim is reported without a
+benefit label. Replan if A2/A3 show the dominant cost outside this list, for
+example Python client start-up in 100,000-record cells.

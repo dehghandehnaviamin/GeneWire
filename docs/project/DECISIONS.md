@@ -940,3 +940,25 @@ Decisions record rationale and limits, not implementation claims.
   The comparison against standalone samtools 1.25 is the
   [M14 baseline](../benchmarks/bam-efficiency-candidate.md), now run in CI
   beside the unchanged frozen-wheel study.
+
+## D031 — Claim targets and phased M14 speed plan
+
+- **Date:** 2026-12-20
+- **State:** Accepted
+- **Authorization:** The owner asked for faster protocol speed while keeping
+  GeneWire's guarantees, reviewed the phased plan and instructed starting it
+  with subagents. D030's delegation of implementation decisions applies.
+- **Reason:** M13 made the native filter faster than samtools in the
+  component study, but M11 end-to-end fetch remained several times slower and
+  the candidate still loses on RSS and at 100,000 records. The filter
+  re-encodes every kept record at BGZF level 6, so recompression of blocks
+  that pass unchanged is avoidable work. A custom wire codec was considered and
+  rejected: it would require server transcoding, break standard htsget
+  interoperability and detach recovery and source identity from the immutable
+  source bytes.
+- **Decision:** Adopt the [D031 amendment](PERFORMANCE-CYCLE.md#d031-amendment--claim-targets-and-m14-execution):
+  claims C1–C4, guarantees G1–G8, and phases A (measurement), B (local path,
+  including RFC 0007 block pass-through and direct native launch moved from
+  M17), C (transport), D (recovery) and E (integration).
+- **Limits:** No result is claimed by this entry. Every change keeps the 20%
+  paired rule, retained losses and the G1–G8 gates.

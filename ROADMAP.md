@@ -140,11 +140,12 @@ D030 supersedes D029's M13/M14 definition after reviewing the M11/M12 evidence.
 | Milestone | Concrete scope | Exit gate |
 | --- | --- | --- |
 | M13 — Native decode parity | Rust libdeflate-backed BAM filter replaces the supervised pysam child under [RFC 0006](docs/rfcs/0006-native-bam-filter.md) | Full truth and negative controls; paired matrix against pysam and samtools 1.25; integrated product suites and Linux/macOS CI |
-| M14 — Remote efficiency envelope | Latency/loss/interruption proxy; connection reuse, bounded parallel ranges and fetch/decode overlap | Each change separately correct and failure-checked; 20% paired rule against frozen 0.2 and samtools/htsget baselines, with all cells retained |
+| M14 — Speed envelope (D031) | Stage measurement and latency/loss/interruption proxy; BGZF block pass-through and direct native launch; connection reuse, bounded parallel ranges and fetch/decode overlap; interruption-to-completion study | Each change separately correct and failure-checked; 20% paired rule against frozen 0.2 and samtools/htsget baselines, with all cells retained |
 | M15 — Real public data | Open-access GIAB/1000 Genomes regions fetched at benchmark time | Downstream variant calls identical to full-download baseline, including after interruption |
 | M16 — CRAM read support | Explicit reference resolution, then CRAM decode | Same truth, failure and measurement gates; reference dependency bound in recovery identity |
 | M17 — Presentation and 0.3 | README rewrite, technical report, RFC 0005 retention, CPython 3.12–3.14 | Qualified public 0.3 bytes and install evidence on observed targets |
 
 The goal is measured parity with standalone samtools for local decode and
 measured leads in disclosed remote scenarios, together with guarantees the other
-tools lack. A lead "in every respect" is not claimed. See D030.
+tools lack. A lead "in every respect" is not claimed. See D030, and D031 for
+the claim targets C1–C4 and the phased M14 plan.
