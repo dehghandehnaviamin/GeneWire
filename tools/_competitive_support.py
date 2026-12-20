@@ -1,4 +1,9 @@
-"""Metered loopback gateway to the pinned real htsget-rs, not a mock server."""
+"""Metered loopback gateway to the pinned real htsget-rs, not a mock server.
+
+An optional shaped link (tools/_link_shaper.py) can sit in front of the gateway
+and an armed one-shot interruption can cut a response at an exact body offset.
+Without either, the fast/paced gateway behaves exactly as before.
+"""
 from contextlib import contextmanager
 import hashlib
 import http.client
@@ -14,6 +19,8 @@ import urllib.parse
 import urllib.request
 
 import pysam
+
+from _link_shaper import InterruptionState, ShapingProxy, abortive_close
 
 
 def fixture(path, count):
@@ -48,21 +55,28 @@ class Meter:
         self.lock = threading.Condition(); self.active = 0
         self.requests = self.body_bytes = 0
         self.traces = []
-    def reset(self):
+        self.proxy = None; self.interruption = None
+    def reset(self, interruption=None):
+        """Start a trial; optionally arm one Interruption for its responses."""
         with self.lock:
             if not self.lock.wait_for(lambda: self.active == 0, timeout=10):
                 raise RuntimeError('gateway did not become idle')
             self.requests = self.body_bytes = 0
             self.traces = []
+            self.interruption = InterruptionState(interruption) if interruption is not None else None
+        if self.proxy is not None: self.proxy.reset()
     def snapshot(self):
         with self.lock:
             if not self.lock.wait_for(lambda: self.active == 0, timeout=10):
                 raise RuntimeError('gateway did not finish')
-            return dict(requests=self.requests, gateway_response_body_bytes=self.body_bytes, http_observations=list(self.traces))
+            result = dict(requests=self.requests, gateway_response_body_bytes=self.body_bytes, http_observations=list(self.traces))
+            if self.interruption is not None: result['interruption'] = self.interruption.report()
+        if self.proxy is not None: result['link'] = self.proxy.snapshot()
+        return result
 
 
 @contextmanager
-def server(binary, root, profile):
+def server(binary, root, profile, link=None):
     ports = []
     for _ in range(2):
         with socket.socket() as sock:
@@ -78,7 +92,7 @@ def server(binary, root, profile):
     env['RUST_LOG'] = 'error'
     process = subprocess.Popen([str(binary), '--config', str(config)], cwd=root,
                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    meter = Meter(); gateway = None; thread = None
+    meter = Meter()
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         deadline = time.monotonic()+15
@@ -97,73 +111,107 @@ def server(binary, root, profile):
         if source_url.hostname!='127.0.0.1' or source_url.port!=data or source_url.query:
             raise RuntimeError('unexpected independent static source locator')
         meter.data_path=source_url.path
-        class Handler(BaseHTTPRequestHandler):
-            protocol_version = 'HTTP/1.1'
-            def log_message(self, *_): pass
-            def handle(self):
-                try: super().handle()
-                except (BrokenPipeError, ConnectionResetError): pass
-            def do_HEAD(self): self.serve(True)
-            def do_GET(self): self.serve(False)
-            def serve(self, head):
-                with meter.lock:
-                    meter.active += 1; meter.requests += 1
-                connection = http.client.HTTPConnection('127.0.0.1',
-                    control if self.path.startswith('/reads/') else data, timeout=60)
-                try:
-                    if profile == 'paced': time.sleep(.025)
-                    headers = {k:v for k,v in self.headers.items() if k.lower() in
-                               ('range', 'if-match', 'if-range', 'accept', 'accept-encoding')}
-                    connection.request('HEAD' if head else 'GET', self.path, headers=headers)
-                    response = connection.getresponse()
-                    with meter.lock:
-                        meter.traces.append(dict(method='HEAD' if head else 'GET',
-                            index=self.path.endswith('.bai'),request_range=self.headers.get('Range'),
-                            status=response.status,content_range=response.getheader('Content-Range'),
-                            content_length=response.getheader('Content-Length')))
-                    ticket = self.path.startswith('/reads/') and not head and response.status == 200
-                    body = None
-                    if ticket:
-                        body = response.read(1024**2+1)
-                        if len(body) > 1024**2: raise RuntimeError('ticket budget')
-                        document = json.loads(body)
-                        for entry in document.get('htsget', {}).get('urls', []):
-                            url = urllib.parse.urlsplit(entry['url'])
-                            if url.scheme != 'data':
-                                if url.hostname != '127.0.0.1' or url.port != data:
-                                    raise RuntimeError('unexpected independent data origin')
-                                entry['url'] = f'http://127.0.0.1:{self.server.server_port}'+url.path+('?' + url.query if url.query else '')
-                        body = json.dumps(document).encode()
-                    self.send_response(response.status)
-                    length = str(len(body)) if body is not None else response.getheader('Content-Length')
-                    for key in ('Content-Type', 'Content-Range', 'ETag', 'Last-Modified', 'Accept-Ranges'):
-                        value = response.getheader(key)
-                        if value is not None: self.send_header(key, value)
-                    if length is not None: self.send_header('Content-Length', length)
-                    else:
-                        self.send_header('Connection', 'close'); self.close_connection = True
-                    self.end_headers()
-                    if not head:
-                        while True:
-                            chunk = body if body is not None else response.read(65536)
-                            if not chunk: break
-                            if profile == 'paced' and not ticket: time.sleep(len(chunk)/(16*1024**2))
-                            self.wfile.write(chunk)
-                            with meter.lock: meter.body_bytes += len(chunk)
-                            if body is not None: break
-                except (BrokenPipeError, ConnectionResetError):
-                    pass
-                finally:
-                    connection.close()
-                    with meter.lock:
-                        meter.active -= 1; meter.lock.notify_all()
-        gateway = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        thread = threading.Thread(target=gateway.serve_forever, kwargs={'poll_interval':.01}); thread.start()
-        yield f'http://127.0.0.1:{gateway.server_port}', meter, process
+        with gateway(control, data, profile, meter, link) as origin:
+            yield origin, meter, process
     finally:
-        if gateway is not None:
-            gateway.shutdown(); gateway.server_close(); thread.join(timeout=5)
         process.terminate()
         try: process.wait(timeout=5)
         except subprocess.TimeoutExpired:
             process.kill(); process.wait(timeout=5)
+
+
+@contextmanager
+def gateway(control, data, profile, meter, link=None):
+    """Serve the metered gateway; with `link`, clients reach it through a shaped proxy."""
+    public = {}
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+        def log_message(self, *_): pass
+        def handle(self):
+            try: super().handle()
+            except (BrokenPipeError, ConnectionResetError): pass
+        def do_HEAD(self): self.serve(True)
+        def do_GET(self): self.serve(False)
+        def serve(self, head):
+            with meter.lock:
+                meter.active += 1; meter.requests += 1
+            connection = http.client.HTTPConnection('127.0.0.1',
+                control if self.path.startswith('/reads/') else data, timeout=60)
+            try:
+                if profile == 'paced': time.sleep(.025)
+                headers = {k:v for k,v in self.headers.items() if k.lower() in
+                           ('range', 'if-match', 'if-range', 'accept', 'accept-encoding')}
+                connection.request('HEAD' if head else 'GET', self.path, headers=headers)
+                response = connection.getresponse()
+                with meter.lock:
+                    meter.traces.append(dict(method='HEAD' if head else 'GET',
+                        index=self.path.endswith('.bai'),request_range=self.headers.get('Range'),
+                        status=response.status,content_range=response.getheader('Content-Range'),
+                        content_length=response.getheader('Content-Length')))
+                ticket = self.path.startswith('/reads/') and not head and response.status == 200
+                body = None
+                if ticket:
+                    body = response.read(1024**2+1)
+                    if len(body) > 1024**2: raise RuntimeError('ticket budget')
+                    document = json.loads(body)
+                    for entry in document.get('htsget', {}).get('urls', []):
+                        url = urllib.parse.urlsplit(entry['url'])
+                        if url.scheme != 'data':
+                            if url.hostname != '127.0.0.1' or url.port != data:
+                                raise RuntimeError('unexpected independent data origin')
+                            entry['url'] = f'http://127.0.0.1:{public["port"]}'+url.path+('?' + url.query if url.query else '')
+                    body = json.dumps(document).encode()
+                self.send_response(response.status)
+                length = str(len(body)) if body is not None else response.getheader('Content-Length')
+                for key in ('Content-Type', 'Content-Range', 'ETag', 'Last-Modified', 'Accept-Ranges'):
+                    value = response.getheader(key)
+                    if value is not None: self.send_header(key, value)
+                if length is not None: self.send_header('Content-Length', length)
+                else:
+                    self.send_header('Connection', 'close'); self.close_connection = True
+                self.end_headers()
+                plan = None if ticket else meter.interruption
+                if not head:
+                    while True:
+                        chunk = body if body is not None else response.read(65536)
+                        if not chunk: break
+                        if profile == 'paced' and not ticket: time.sleep(len(chunk)/(16*1024**2))
+                        allowed, fire = plan.take(len(chunk)) if plan is not None else (len(chunk), False)
+                        if allowed:
+                            self.wfile.write(chunk[:allowed])
+                            with meter.lock: meter.body_bytes += allowed
+                        if fire:
+                            action = plan.plan.action
+                            if action == 'stall':
+                                time.sleep(plan.plan.stall_seconds)
+                                self.wfile.write(chunk[allowed:])
+                                with meter.lock: meter.body_bytes += len(chunk)-allowed
+                            else:
+                                self.close_connection = True
+                                if action == 'close':
+                                    self.connection.shutdown(socket.SHUT_WR)
+                                else:
+                                    # Detach the descriptor so socketserver's later
+                                    # shutdown cannot send a FIN before the RST.
+                                    drained = abortive_close(socket.socket(fileno=self.connection.detach()))
+                                    with plan.lock: plan.drained = drained
+                                break
+                        if body is not None: break
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            finally:
+                connection.close()
+                with meter.lock:
+                    meter.active -= 1; meter.lock.notify_all()
+    service = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=service.serve_forever, kwargs={'poll_interval':.01}); thread.start()
+    proxy = None
+    try:
+        if link is not None:
+            proxy = ShapingProxy(service.server_port, link).start(); meter.proxy = proxy
+        public['port'] = proxy.port if proxy is not None else service.server_port
+        yield f'http://127.0.0.1:{public["port"]}'
+    finally:
+        if proxy is not None:
+            proxy.stop(); meter.proxy = None
+        service.shutdown(); service.server_close(); thread.join(timeout=5)
