@@ -321,9 +321,10 @@ def estimate_matrix(timings, sizes, links, c2_clients, c3_clients, reset_links, 
     stall_seconds = (sum(warmups*median('c3_warmup', c, STALL['link'], k)+repetitions*median('stall', c, STALL['link'], k, STALL['id'])
                          for c in sizes for k in c3_clients) if stall else 0.0)
     total = c2+c3+stall_seconds+fixed_seconds
+    complete = not missing
     return dict(c2_seconds=c2, c3_reset_seconds=c3, c3_stall_seconds=stall_seconds, fixed_seconds=fixed_seconds,
-                total_seconds=total, total_minutes=total/60, missing_timings=sorted(set(missing)),
-                exceeds_ci_job_timeout=total > CI_JOB_TIMEOUT_MINUTES*60)
+                total_seconds=total, total_minutes=total/60, missing_timings=sorted(set(missing)), complete=complete,
+                exceeds_ci_job_timeout=total > CI_JOB_TIMEOUT_MINUTES*60 if complete else None)
 
 
 # --------------------------------------------------------------- execution
@@ -621,7 +622,8 @@ def print_pilot(report):
             print(f"estimate {name}: {value['total_minutes']:.1f} min (C2 {value['c2_seconds']/60:.1f}, "
                   f"C3 resets {value['c3_reset_seconds']/60:.1f}, stalls {value['c3_stall_seconds']/60:.1f}, "
                   f"fixed {value['fixed_seconds']/60:.1f}); exceeds {CI_JOB_TIMEOUT_MINUTES}-minute job: "
-                  f"{value['exceeds_ci_job_timeout']}; missing timings: {len(value['missing_timings'])}")
+                  f"{value['exceeds_ci_job_timeout']}; missing timings: {len(value['missing_timings'])}"
+                  +('' if value['complete'] else ' (INCOMPLETE: lower bound over the measured cells only)'))
         else:
             print(f"estimate {name}: {value/60:.1f} min")
     print(f"pilot wall: {report['durations']['wall_seconds']/60:.1f} min; failed observations: "

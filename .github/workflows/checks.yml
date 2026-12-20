@@ -94,6 +94,14 @@ jobs:
           .venv/bin/python tools/check_efficiency_gate.py --reports "$RUNNER_TEMP" --qualification-report "$qualification" --report "$RUNNER_TEMP/efficiency-gate.json"
       - name: M14 baseline candidate efficiency matrix
         run: .venv/bin/python tools/check_efficiency.py --role candidate --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --qualified-bundle "$RUNNER_TEMP/alpha-dist" --qualification-report "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/efficiency-candidate.json"
+      - name: M14 envelope calibration and duration pilot (diagnostic, not a reported cell)
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/macos-package.json"
+          else
+            qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/ubuntu-package.json"
+          fi
+          .venv/bin/python tools/check_envelope.py --pilot --records 100000 --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --frozen-bundle "$RUNNER_TEMP/frozen-0.2" --frozen-qualification "$qualification" --candidate-bundle "$RUNNER_TEMP/alpha-dist" --candidate-qualification "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/envelope-pilot.json"
       - name: Exact-artifact native transport comparison
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then
@@ -132,6 +140,7 @@ jobs:
             ${{ runner.temp }}/native-transport.json
             ${{ runner.temp }}/native-filter.json
             ${{ runner.temp }}/efficiency-candidate.json
+            ${{ runner.temp }}/envelope-pilot.json
           if-no-files-found: ignore
           archive: true
           retention-days: 7

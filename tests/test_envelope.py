@@ -294,9 +294,10 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(value['c3_reset_seconds'], 3*(2*4.0+10*6.0))
         self.assertEqual(value['c3_stall_seconds'], 2*1.0+10*7.0)
         self.assertEqual(value['total_seconds'], 24+204+72+30)
-        self.assertEqual(value['missing_timings'], [])
+        self.assertEqual((value['missing_timings'], value['complete'], value['exceeds_ci_job_timeout']), ([], True, False))
         incomplete = envelope.estimate_matrix(timings, [1], ['A', 'B'], ['x'], ['y'], ['R'], envelope.FRACTIONS, 2, 10, 0)
         self.assertEqual(incomplete['missing_timings'], [k('c2', 1, 'B', 'x')])
+        self.assertEqual((incomplete['complete'], incomplete['exceeds_ci_job_timeout']), (False, None))
 
 
 class ImmutableOriginTests(unittest.TestCase):
