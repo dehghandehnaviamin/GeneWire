@@ -2,7 +2,9 @@
 
 An optional shaped link (tools/_link_shaper.py) can sit in front of the gateway
 and an armed one-shot interruption can cut a response at an exact body offset.
-Without either, the fast/paced gateway behaves exactly as before.
+An optional static immutable-object origin can be routed under /immutable/.
+Without a link or an armed interruption, the fast/paced gateway behaves exactly
+as before and reports the same fields.
 """
 from contextlib import contextmanager
 import hashlib
@@ -11,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import random
+import re
 import socket
 import subprocess
 import threading
@@ -53,7 +56,8 @@ def truth(path, start=None, end=None):
 class Meter:
     def __init__(self):
         self.lock = threading.Condition(); self.active = 0
-        self.requests = self.body_bytes = 0
+        self.requests = self.body_bytes = self.non_ticket_body_bytes = 0
+        self.body_bytes_at_fire = None
         self.traces = []
         self.proxy = None; self.interruption = None
     def reset(self, interruption=None):
@@ -61,7 +65,8 @@ class Meter:
         with self.lock:
             if not self.lock.wait_for(lambda: self.active == 0, timeout=10):
                 raise RuntimeError('gateway did not become idle')
-            self.requests = self.body_bytes = 0
+            self.requests = self.body_bytes = self.non_ticket_body_bytes = 0
+            self.body_bytes_at_fire = None
             self.traces = []
             self.interruption = InterruptionState(interruption) if interruption is not None else None
         if self.proxy is not None: self.proxy.reset()
@@ -70,13 +75,16 @@ class Meter:
             if not self.lock.wait_for(lambda: self.active == 0, timeout=10):
                 raise RuntimeError('gateway did not finish')
             result = dict(requests=self.requests, gateway_response_body_bytes=self.body_bytes, http_observations=list(self.traces))
-            if self.interruption is not None: result['interruption'] = self.interruption.report()
+            if self.proxy is not None or self.interruption is not None:
+                result['gateway_non_ticket_body_bytes'] = self.non_ticket_body_bytes
+            if self.interruption is not None:
+                result['interruption'] = dict(self.interruption.report(), gateway_body_bytes_at_fire=self.body_bytes_at_fire)
         if self.proxy is not None: result['link'] = self.proxy.snapshot()
         return result
 
 
 @contextmanager
-def server(binary, root, profile, link=None):
+def server(binary, root, profile, link=None, objects=None):
     ports = []
     for _ in range(2):
         with socket.socket() as sock:
@@ -111,7 +119,7 @@ def server(binary, root, profile, link=None):
         if source_url.hostname!='127.0.0.1' or source_url.port!=data or source_url.query:
             raise RuntimeError('unexpected independent static source locator')
         meter.data_path=source_url.path
-        with gateway(control, data, profile, meter, link) as origin:
+        with gateway(control, data, profile, meter, link, objects) as origin:
             yield origin, meter, process
     finally:
         process.terminate()
@@ -121,8 +129,11 @@ def server(binary, root, profile, link=None):
 
 
 @contextmanager
-def gateway(control, data, profile, meter, link=None):
-    """Serve the metered gateway; with `link`, clients reach it through a shaped proxy."""
+def gateway(control, data, profile, meter, link=None, objects=None):
+    """Serve the metered gateway; with `link`, clients reach it through a shaped proxy.
+
+    With `objects`, paths under /immutable/ go to that static origin port.
+    """
     public = {}
     class Handler(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
@@ -135,8 +146,9 @@ def gateway(control, data, profile, meter, link=None):
         def serve(self, head):
             with meter.lock:
                 meter.active += 1; meter.requests += 1
-            connection = http.client.HTTPConnection('127.0.0.1',
-                control if self.path.startswith('/reads/') else data, timeout=60)
+            upstream = (control if self.path.startswith('/reads/') else
+                        objects if objects is not None and self.path.startswith('/immutable/') else data)
+            connection = http.client.HTTPConnection('127.0.0.1', upstream, timeout=60)
             try:
                 if profile == 'paced': time.sleep(.025)
                 headers = {k:v for k,v in self.headers.items() if k.lower() in
@@ -179,13 +191,18 @@ def gateway(control, data, profile, meter, link=None):
                         allowed, fire = plan.take(len(chunk)) if plan is not None else (len(chunk), False)
                         if allowed:
                             self.wfile.write(chunk[:allowed])
-                            with meter.lock: meter.body_bytes += allowed
+                            with meter.lock:
+                                meter.body_bytes += allowed
+                                if not ticket: meter.non_ticket_body_bytes += allowed
                         if fire:
+                            with meter.lock: meter.body_bytes_at_fire = meter.body_bytes
                             action = plan.plan.action
                             if action == 'stall':
                                 time.sleep(plan.plan.stall_seconds)
                                 self.wfile.write(chunk[allowed:])
-                                with meter.lock: meter.body_bytes += len(chunk)-allowed
+                                with meter.lock:
+                                    meter.body_bytes += len(chunk)-allowed
+                                    meter.non_ticket_body_bytes += len(chunk)-allowed
                             else:
                                 self.close_connection = True
                                 if action == 'close':
@@ -214,4 +231,68 @@ def gateway(control, data, profile, meter, link=None):
     finally:
         if proxy is not None:
             proxy.stop(); meter.proxy = None
+        service.shutdown(); service.server_close(); thread.join(timeout=5)
+
+
+@contextmanager
+def immutable_origin(directory, etag):
+    """Static immutable-object origin for files in `directory`, served as /immutable/<name>.
+
+    It sends a strong ETag on every response, honors If-Match (412) and If-Range,
+    answers one satisfiable byte range with an exact 206 Content-Range including
+    the total, an unsatisfiable one with 416, and keeps HTTP/1.1 connections.
+    A Range it cannot parse as one byte range is ignored (200), as RFC 9110 allows.
+    """
+    if not re.fullmatch(r'"[!#-~]+"', etag):
+        raise ValueError('a strong quoted ASCII ETag is required')
+    names = {path.name: path for path in Path(directory).iterdir() if path.is_file()}
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+        def log_message(self, *_): pass
+        def handle(self):
+            try: super().handle()
+            except (BrokenPipeError, ConnectionResetError): pass
+        def do_HEAD(self): self.serve(True)
+        def do_GET(self): self.serve(False)
+        def serve(self, head):
+            name = self.path[len('/immutable/'):] if self.path.startswith('/immutable/') else None
+            path = names.get(name)
+            if path is None:
+                self.send_response(404); self.send_header('Content-Length', '0'); self.end_headers(); return
+            size = path.stat().st_size
+            match = self.headers.get('If-Match')
+            if match is not None and match.strip() != '*' and etag not in [x.strip() for x in match.split(',')]:
+                self.send_response(412); self.send_header('ETag', etag)
+                self.send_header('Content-Length', '0'); self.end_headers(); return
+            selected = None
+            header = self.headers.get('Range')
+            if header is not None and self.headers.get('If-Range', etag) == etag:
+                single = re.fullmatch(r'bytes=([0-9]*)-([0-9]*)', header.strip())
+                if single and single.group(1):
+                    start = int(single.group(1)); end = int(single.group(2)) if single.group(2) else size-1
+                    selected = (start, min(end, size-1)) if start <= end else None
+                    if start >= size: selected = 'unsatisfiable'
+                elif single and single.group(2):
+                    length = int(single.group(2))
+                    selected = (max(0, size-length), size-1) if length else 'unsatisfiable'
+            if selected == 'unsatisfiable':
+                self.send_response(416); self.send_header('Content-Range', f'bytes */{size}')
+                self.send_header('ETag', etag); self.send_header('Content-Length', '0'); self.end_headers(); return
+            start, end = selected if selected is not None else (0, size-1)
+            self.send_response(206 if selected is not None else 200)
+            self.send_header('Content-Type', 'application/octet-stream'); self.send_header('Accept-Ranges', 'bytes')
+            self.send_header('ETag', etag); self.send_header('Content-Length', str(end-start+1))
+            if selected is not None: self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+            self.end_headers()
+            if head: return
+            with path.open('rb') as source:
+                source.seek(start); remaining = end-start+1
+                while remaining:
+                    chunk = source.read(min(65536, remaining))
+                    if not chunk: raise RuntimeError('immutable object changed')
+                    self.wfile.write(chunk); remaining -= len(chunk)
+    service = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=service.serve_forever, kwargs={'poll_interval': .01}); thread.start()
+    try: yield service.server_port
+    finally:
         service.shutdown(); service.server_close(); thread.join(timeout=5)

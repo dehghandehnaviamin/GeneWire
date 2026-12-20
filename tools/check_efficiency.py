@@ -16,6 +16,28 @@ from check_competitive import KINDS,comparison,install_client,metric_summary,tri
 CLIENTS=(*KINDS,'samtools_indexed_remote','samtools_htsget')
 
 
+def verify_standalone_build(samtools,build_report,hashes):
+    """Admit only the pinned standalone samtools 1.25 built by tools/build_samtools.py."""
+    build=json.loads(build_report.read_text())
+    if (not build['successful'] or build['samtools']!='1.25' or build['htslib']!='1.25'
+            or not build['http_enabled'] or not build['libdeflate_enabled']
+            or hashlib.sha256(samtools.read_bytes()).hexdigest()!=build['binary_sha256']
+            or build['builder_sha256']!=hashes['tools/build_samtools.py']):
+        raise ValueError('standalone build provenance mismatch')
+    return build
+
+
+def standalone_command(kind,samtools,data_url,ticket_url,start,end,stage):
+    """Standalone samtools indexed-remote or htsget command writing a private stage."""
+    command=[str(samtools),'view','--no-PG','-@','0','-b','-F','4','-o',str(stage)]
+    if kind=='samtools_indexed_remote':
+        return command+['-X',data_url,data_url+'.bai',f'chrSynthetic:{start+1}-{end}']
+    if kind=='samtools_htsget':
+        expression=f'ncigar > 0 && refid == 0 && pos <= {end} && endpos > {start}'
+        return command+['-e',expression,ticket_url]
+    raise ValueError('unknown standalone client')
+
+
 def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,warmups,profiles,role='frozen'):
     hashes=source_hashes()
     documentation=Path(__file__).resolve().parents[1]/'docs/benchmarks'
@@ -24,12 +46,7 @@ def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,war
     amendment_sha256=hashlib.sha256(amendment.read_bytes()).hexdigest() if amendment else None
     protocol_sha256=hashlib.sha256(protocol.read_bytes()).hexdigest()
     base_protocol_sha256=hashlib.sha256(base_protocol.read_bytes()).hexdigest()
-    build=json.loads(build_report.read_text())
-    if (not build['successful'] or build['samtools']!='1.25' or build['htslib']!='1.25'
-            or not build['http_enabled'] or not build['libdeflate_enabled']
-            or hashlib.sha256(samtools.read_bytes()).hexdigest()!=build['binary_sha256']
-            or build['builder_sha256']!=hashes['tools/build_samtools.py']):
-        raise ValueError('standalone build provenance mismatch')
+    build=verify_standalone_build(samtools,build_report,hashes)
     observations=[];sources=[];rng=random.Random(20261129)
     with TemporaryDirectory(prefix='genewire-efficiency-') as temporary:
         base=Path(temporary);executable,client=install_client(base,bundle,qualification)
@@ -51,13 +68,9 @@ def run(binary,samtools,build_report,bundle,qualification,counts,repetitions,war
                             directory=root/'client';command=stage=None
                             if kind.startswith('samtools_'):
                                 stage=directory/'standalone.partial'
-                                command=[str(samtools),'view','--no-PG','-@','0','-b','-F','4','-o',str(stage)]
-                                if kind=='samtools_indexed_remote':
-                                    command+=['-X',origin+meter.data_path,origin+meter.data_path+'.bai',
-                                              f'chrSynthetic:{start+1}-{end}']
-                                else:
-                                    expression=f'ncigar > 0 && refid == 0 && pos <= {end} && endpos > {start}'
-                                    command+=['-e',expression,origin+f'/reads/synthetic?format=BAM&referenceName=chrSynthetic&start={start}&end={end}']
+                                command=standalone_command(kind,samtools,origin+meter.data_path,
+                                    origin+f'/reads/synthetic?format=BAM&referenceName=chrSynthetic&start={start}&end={end}',
+                                    start,end,stage)
                             item=trial(kind,directory,origin,start,end,expected,meter,process,
                                 client_python=executable,command_override=command,staged_output=stage,
                                 expected_header=header,sample_interval=.002)

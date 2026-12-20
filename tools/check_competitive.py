@@ -57,8 +57,78 @@ def metric_summary(rows,metric):
         maximum=max(values) if values else None,unavailable=len(rows)-len(values))
 
 
+class ClientRun:
+    """One fresh client process run under the gateway meter, with tree sampling."""
+    def __init__(self,command,directory,meter,server_process,timeout=120,sample_interval=.01,interruption=None):
+        self.sample_interval=sample_interval
+        if interruption is None: meter.reset()
+        else: meter.reset(interruption)
+        self.server_view=server_view=psutil.Process(server_process.pid)
+        self.before_server=sum(server_view.cpu_times()[:2]);self.began=began=time.perf_counter_ns()
+        environment={k:v for k,v in os.environ.items() if k not in ('PYTHONPATH','PYTHONHOME','VIRTUAL_ENV') and not k.upper().endswith('_PROXY')}
+        environment.update(PYTHONNOUSERSITE='1',NO_PROXY='127.0.0.1,localhost')
+        process=subprocess.Popen(command,cwd=directory,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+        view=psutil.Process(process.pid);rss=storage=unique_storage=samples=0
+        memory_observations=file_observations=memory_denials=0;timed_out=False;known={}
+        usage=None
+        while True:
+            usage=poll_child_usage(process)
+            if usage is not None:break
+            try:
+                members=[view,*view.children(recursive=True)]
+                resident=0
+                for member in members:
+                    try:
+                        resident+=member.memory_info().rss;memory_observations+=1
+                        known[member.pid]=(member,member.create_time())
+                    except psutil.NoSuchProcess:pass
+                    except psutil.AccessDenied:memory_denials+=1
+                rss=max(rss,resident);samples+=1
+                logical,unique=sample_storage(directory)
+                file_observations+=1
+                storage=max(storage,logical);unique_storage=max(unique_storage,unique)
+            except (psutil.NoSuchProcess,FileNotFoundError):pass
+            if (time.perf_counter_ns()-began)/1e9>timeout:
+                timed_out=True
+                for member,created in list(known.values())[::-1]:
+                    try:
+                        if member.create_time()==created: member.kill()
+                    except (psutil.NoSuchProcess,psutil.AccessDenied):pass
+                process.kill();break
+            time.sleep(sample_interval)
+        self.stdout,self.stderr=process.communicate(timeout=10)
+        self.process=process;self.usage=usage;self.rss=rss;self.storage=storage;self.unique_storage=unique_storage
+        self.samples=samples;self.memory_observations=memory_observations;self.file_observations=file_observations
+        self.memory_denials=memory_denials;self.timed_out=timed_out
+
+    @property
+    def measured_rss(self):
+        return self.rss if self.memory_observations and self.rss>0 and self.memory_denials==0 else None
+
+    @property
+    def measurement_complete(self):
+        return self.usage is not None and self.measured_rss is not None and self.file_observations>0
+
+    def primary(self,elapsed):
+        usage=self.usage;kernel_peak=kernel_rss_bytes(usage) if usage is not None else None
+        return dict(exit_code=self.process.returncode,timed_out=self.timed_out,
+                elapsed_ns=elapsed,client_tree_cpu_seconds=usage.ru_utime+usage.ru_stime if usage is not None else None,
+                sampled_client_tree_peak_rss_bytes=self.measured_rss,
+                sampled_peak_logical_storage_bytes=self.storage if self.file_observations else None,
+                sampled_peak_unique_file_payload_bytes=self.unique_storage if self.file_observations else None,
+                kernel_child_max_rss_bytes=kernel_peak,
+                rss_diagnostic_max_bytes=max(self.rss,kernel_peak or 0))
+
+    def sampling(self):
+        return dict(sample_interval_seconds=self.sample_interval,
+                rss_samples=self.samples,rss_memory_observations=self.memory_observations,file_observations=self.file_observations,
+                rss_access_denials=self.memory_denials,
+                server_cpu_seconds=max(0,sum(self.server_view.cpu_times()[:2])-self.before_server))
+
+
 def trial(kind, directory, origin, start, end, expected, meter, server_process, timeout=120, client_python=None,
-          command_override=None,staged_output=None,expected_header=None,sample_interval=.01):
+          command_override=None,staged_output=None,expected_header=None,sample_interval=.01,interruption=None,
+          record_start=False):
     directory.mkdir(mode=0o700); target=directory/'output.bam'
     args=dict(destination=str(target),reference='chrSynthetic',start=start,end=end,
               data_url=origin+meter.data_path,
@@ -72,40 +142,8 @@ def trial(kind, directory, origin, start, end, expected, meter, server_process, 
     executable=str(client_python or sys.executable)
     command=command_override or ([executable,'-m','genewire','fetch','--config',str(path)] if kind=='genewire' else
              [executable,str(Path(__file__).with_name('_competitive_worker.py')),kind,str(path)])
-    meter.reset(); server_view=psutil.Process(server_process.pid)
-    before_server=sum(server_view.cpu_times()[:2]);began=time.perf_counter_ns()
-    environment={k:v for k,v in os.environ.items() if k not in ('PYTHONPATH','PYTHONHOME','VIRTUAL_ENV') and not k.upper().endswith('_PROXY')}
-    environment.update(PYTHONNOUSERSITE='1',NO_PROXY='127.0.0.1,localhost')
-    process=subprocess.Popen(command,cwd=directory,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
-    view=psutil.Process(process.pid);rss=storage=unique_storage=samples=0
-    memory_observations=file_observations=memory_denials=0;timed_out=False;known={}
-    usage=None
-    while True:
-        usage=poll_child_usage(process)
-        if usage is not None:break
-        try:
-            members=[view,*view.children(recursive=True)]
-            resident=0
-            for member in members:
-                try:
-                    resident+=member.memory_info().rss;memory_observations+=1
-                    known[member.pid]=(member,member.create_time())
-                except psutil.NoSuchProcess:pass
-                except psutil.AccessDenied:memory_denials+=1
-            rss=max(rss,resident);samples+=1
-            logical,unique=sample_storage(directory)
-            file_observations+=1
-            storage=max(storage,logical);unique_storage=max(unique_storage,unique)
-        except (psutil.NoSuchProcess,FileNotFoundError):pass
-        if (time.perf_counter_ns()-began)/1e9>timeout:
-            timed_out=True
-            for member,created in list(known.values())[::-1]:
-                try:
-                    if member.create_time()==created: member.kill()
-                except (psutil.NoSuchProcess,psutil.AccessDenied):pass
-            process.kill();break
-        time.sleep(sample_interval)
-    stdout,stderr=process.communicate(timeout=10)
+    run=ClientRun(command,directory,meter,server_process,timeout,sample_interval,interruption)
+    process=run.process;stdout=run.stdout
     if command_override is not None:
         report={'ok':False,'error':'StandaloneFailed'}
         if process.returncode==0 and staged_output is not None:
@@ -117,7 +155,26 @@ def trial(kind, directory, origin, start, end, expected, meter, server_process, 
     else:
         try: report=json.loads(stdout)
         except (ValueError,UnicodeError):report={'ok':False,'error':'InvalidWorkerReport'}
-    elapsed=time.perf_counter_ns()-began
+    elapsed=time.perf_counter_ns()-run.began
+    observed,header_matched=output_truth(target,expected_header)
+    output_correct=(process.returncode==0 and report.get('ok') is True and observed==expected
+                    and (expected_header is None or header_matched is True) and not run.timed_out)
+    valid=output_correct and run.measurement_complete
+    result=dict(kind=kind,ok=valid,output_correct=output_correct,measurement_complete=run.measurement_complete,
+                **run.primary(elapsed),header_matched=header_matched,**run.sampling(),
+                expected_records=expected[0],observed_records=observed[0] if observed else None,
+                expected_record_sha256=expected[1],observed_record_sha256=observed[1] if observed else None,
+                **meter.snapshot())
+    if record_start:result['started_perf_counter_ns']=run.began
+    # Preserve every error, but never dump raw URLs/config/worker diagnostics.
+    if not valid:result['error']='MeasurementUnavailable' if output_correct else report.get('error','OutputMismatch')
+    for p in directory.iterdir():p.unlink()
+    directory.rmdir()
+    return result
+
+
+def output_truth(target,expected_header=None):
+    """Full-record truth and header equality of an output, outside any timed interval."""
     observed=None;header_matched=None
     try:
         if target.exists():
@@ -126,32 +183,7 @@ def trial(kind, directory, origin, start, end, expected, meter, server_process, 
                 with pysam.AlignmentFile(target,'rb') as decoded:
                     header_matched=decoded.header.to_dict()==expected_header
     except (OSError,ValueError,EOFError):header_matched=False
-    output_correct=(process.returncode==0 and report.get('ok') is True and observed==expected
-                    and (expected_header is None or header_matched is True) and not timed_out)
-    measured_rss=rss if memory_observations and rss>0 and memory_denials==0 else None
-    measurement_complete=usage is not None and measured_rss is not None and file_observations>0
-    valid=output_correct and measurement_complete
-    kernel_peak=kernel_rss_bytes(usage) if usage is not None else None
-    result=dict(kind=kind,ok=valid,output_correct=output_correct,measurement_complete=measurement_complete,
-                exit_code=process.returncode,timed_out=timed_out,
-                elapsed_ns=elapsed,client_tree_cpu_seconds=usage.ru_utime+usage.ru_stime if usage is not None else None,
-                sampled_client_tree_peak_rss_bytes=measured_rss,
-                sampled_peak_logical_storage_bytes=storage if file_observations else None,
-                sampled_peak_unique_file_payload_bytes=unique_storage if file_observations else None,
-                kernel_child_max_rss_bytes=kernel_peak,
-                rss_diagnostic_max_bytes=max(rss,kernel_peak or 0),
-                header_matched=header_matched,sample_interval_seconds=sample_interval,
-                rss_samples=samples,rss_memory_observations=memory_observations,file_observations=file_observations,
-                rss_access_denials=memory_denials,
-                server_cpu_seconds=max(0,sum(server_view.cpu_times()[:2])-before_server),
-                expected_records=expected[0],observed_records=observed[0] if observed else None,
-                expected_record_sha256=expected[1],observed_record_sha256=observed[1] if observed else None,
-                **meter.snapshot())
-    # Preserve every error, but never dump raw URLs/config/worker diagnostics.
-    if not valid:result['error']='MeasurementUnavailable' if output_correct else report.get('error','OutputMismatch')
-    for p in directory.iterdir():p.unlink()
-    directory.rmdir()
-    return result
+    return observed,header_matched
 
 
 def comparison(gene, baseline, seed=20261128):
