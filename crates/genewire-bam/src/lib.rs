@@ -78,6 +78,38 @@ pub struct Stats {
     pub records_kept: u64,
 }
 
+/// A unit of work inside one filter run, as seen by a [`Probe`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// Reader calls: input read plus BGZF decompression (header included).
+    Read,
+    /// Record validation and the overlap predicate.
+    Parse,
+    /// Writer calls: BGZF compression plus output write (header and finish included).
+    Write,
+}
+
+/// Observes a filter run without changing its output. It receives only stage
+/// work, lengths and verdicts, never record contents. Diagnostic use only.
+pub trait Probe {
+    /// Runs one stage's work and returns its result unchanged.
+    fn stage<T>(&mut self, _stage: Stage, work: impl FnOnce() -> T) -> T {
+        work()
+    }
+
+    /// The admitted header block's decompressed length.
+    fn header(&mut self, _len: u64) {}
+
+    /// One record's decompressed length, including its 4-byte length prefix,
+    /// whether it was kept and whether its written `bin` differs from the input.
+    fn record(&mut self, _len: u64, _kept: bool, _bin_changed: bool) {}
+}
+
+/// The product's probe: observes nothing.
+pub struct NoProbe;
+
+impl Probe for NoProbe {}
+
 /// A zero-based half-open interval on one named reference.
 #[derive(Debug, Clone)]
 pub struct Query {
@@ -119,6 +151,22 @@ where
     R: Read + Send + 'static,
     W: Write + Send + 'static,
 {
+    filter_probed(input, output, query, threads, &mut NoProbe)
+}
+
+/// [`filter`] with a diagnostic [`Probe`]; output and errors are identical.
+pub fn filter_probed<R, W, P>(
+    input: R,
+    output: W,
+    query: &Query,
+    threads: NonZero<usize>,
+    probe: &mut P,
+) -> Result<Stats, FilterError>
+where
+    R: Read + Send + 'static,
+    W: Write + Send + 'static,
+    P: Probe,
+{
     if threads.get() > MAX_THREADS {
         return Err(FilterError::InvalidQuery);
     }
@@ -134,6 +182,7 @@ where
             move || Output::Single(bgzf::io::Writer::new(gated)),
             query,
             open,
+            probe,
         )
     } else {
         let reader = bgzf::io::MultithreadedReader::with_worker_count(threads, input);
@@ -146,6 +195,7 @@ where
             },
             query,
             open,
+            probe,
         )
     }
 }
@@ -208,18 +258,21 @@ impl<W: Write + Send + 'static> Output<W> {
     }
 }
 
-fn run<R, W, F>(
+fn run<R, W, F, P>(
     mut reader: R,
     make_output: F,
     query: &Query,
     open: Arc<AtomicBool>,
+    probe: &mut P,
 ) -> Result<Stats, FilterError>
 where
     R: BufRead,
     W: Write + Send + 'static,
     F: FnOnce() -> Output<W>,
+    P: Probe,
 {
-    let (header, selected) = read_header(&mut reader, &query.reference)?;
+    let (header, selected) =
+        probe.stage(Stage::Read, || read_header(&mut reader, &query.reference))?;
     if !selected.iter().any(|&s| s) {
         return Err(FilterError::UnknownReference);
     }
@@ -227,45 +280,65 @@ where
     // Declared before the guard so the guard drops first and closes the gate.
     let mut output = make_output();
     let mut guard = CloseOnDrop { open, armed: true };
-    output.write_all(&header)?;
+    probe.stage(Stage::Write, || output.write_all(&header))?;
+    probe.header(header.len() as u64);
     drop(header);
 
     let mut stats = Stats::default();
     let mut record = Vec::new();
     let mut size = [0u8; 4];
     let mut cigar = Vec::new();
-    loop {
-        match read_full(&mut reader, &mut size)? {
-            0 => break,
-            4 => {}
-            _ => return Err(FilterError::Malformed("partial record length")),
-        }
-        let block_size = u32::from_le_bytes(size);
-        if (block_size as usize) < FIXED_LEN {
-            return Err(FilterError::Malformed("record too short"));
-        }
-        if block_size > MAX_RECORD_BYTES {
-            return Err(FilterError::Malformed("record too large"));
-        }
-        record.clear();
-        // Grow with arriving data rather than trusting block_size up front.
-        let got = (&mut reader)
-            .take(u64::from(block_size))
-            .read_to_end(&mut record)?;
-        if got != block_size as usize {
-            return Err(FilterError::Malformed("partial record"));
-        }
+    while probe.stage(Stage::Read, || {
+        read_record(&mut reader, &mut size, &mut record)
+    })? {
         stats.records_read += 1;
-        if let Some(bin) = inspect(&record, n_ref, &selected, query, &mut cigar)? {
+        let len = 4 + record.len() as u64;
+        let verdict = probe.stage(Stage::Parse, || {
+            inspect(&record, n_ref, &selected, query, &mut cigar)
+        })?;
+        if let Some(bin) = verdict {
+            probe.record(len, true, bin != le_u16(&record[10..]));
             record[10..12].copy_from_slice(&bin.to_le_bytes());
-            output.write_all(&size)?;
-            output.write_all(&record)?;
+            probe.stage(Stage::Write, || {
+                output.write_all(&size)?;
+                output.write_all(&record)
+            })?;
             stats.records_kept += 1;
+        } else {
+            probe.record(len, false, false);
         }
     }
-    output.finish()?;
+    probe.stage(Stage::Write, || output.finish())?;
     guard.armed = false;
     Ok(stats)
+}
+
+/// Reads the next record's length prefix into `size` and its body into
+/// `record`. Returns `false` at a clean end of stream.
+fn read_record<R: Read>(
+    reader: &mut R,
+    size: &mut [u8; 4],
+    record: &mut Vec<u8>,
+) -> Result<bool, FilterError> {
+    match read_full(reader, size)? {
+        0 => return Ok(false),
+        4 => {}
+        _ => return Err(FilterError::Malformed("partial record length")),
+    }
+    let block_size = u32::from_le_bytes(*size);
+    if (block_size as usize) < FIXED_LEN {
+        return Err(FilterError::Malformed("record too short"));
+    }
+    if block_size > MAX_RECORD_BYTES {
+        return Err(FilterError::Malformed("record too large"));
+    }
+    record.clear();
+    // Grow with arriving data rather than trusting block_size up front.
+    let got = reader.take(u64::from(block_size)).read_to_end(record)?;
+    if got != block_size as usize {
+        return Err(FilterError::Malformed("partial record"));
+    }
+    Ok(true)
 }
 
 fn read_full<R: Read>(reader: &mut R, buf: &mut [u8]) -> io::Result<usize> {
