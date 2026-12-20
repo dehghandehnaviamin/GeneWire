@@ -962,3 +962,18 @@ Decisions record rationale and limits, not implementation claims.
   M17), C (transport), D (recovery) and E (integration).
 - **Limits:** No result is claimed by this entry. Every change keeps the 20%
   paired rule, retained losses and the G1–G8 gates.
+- **A2 result (informal):** On the seeded million-record fixture at one
+  thread, output compression is 63–76% of filter time for the half, remaining
+  and full queries; decompression is a constant ~0.18 s floor and parsing
+  ~2%. Of kept bytes, 97.6–100% are in blocks that RFC 0007 could copy
+  verbatim. The fixture is a best case (its writer never splits records), so
+  B1 proceeds with straddling-record tests, and B4 is dropped for lack of
+  parse cost. [Diagnostic](../benchmarks/bam-filter-stages.md).
+- **A4/A5 choices:** A userspace link cannot emulate packet loss, so C2 is
+  scoped to RTT/bandwidth profiles with loss stated as not emulated; a
+  kernel-loss probe would need its own amendment before any run. C3 is
+  labeled separately against a full-copy rerun and a samtools indexed rerun,
+  since the immutable recovery path fetches the whole object and is
+  structurally unfavorable against a region-only rerun for small queries.
+  The matrix size is fixed after a per-runner calibration pilot and before
+  any reported cell.

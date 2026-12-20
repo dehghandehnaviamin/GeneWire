@@ -106,8 +106,8 @@ forward. It is a plan, not an implementation or performance claim.
 | Code | Claim | Acceptance |
 | --- | --- | --- |
 | C1 | Local product decode at least at parity with samtools 1.25 | Same bytes, threads and output contract; no cost label (≥1.25) in any million-record cell on either runner; a benefit label still needs ≤0.8 |
-| C2 | Faster remote access | ≤0.8 against samtools indexed remote and samtools htsget under predeclared RTT/loss profiles |
-| C3 | Less work after interruption | Interruption-to-completion time and bytes ≤0.8 against a baseline that restarts |
+| C2 | Faster remote access | ≤0.8 against samtools indexed remote and samtools htsget under the predeclared [envelope](../benchmarks/bam-envelope.md) RTT/bandwidth profiles; packet loss is not emulated and is stated as such |
+| C3 | Less work after interruption | Interruption-to-completion time and bytes ≤0.8 against a baseline that restarts; labeled separately per comparator (full-copy rerun, samtools indexed rerun) |
 | C4 | Guarantees retained | Every existing and new suite passes |
 
 Not claimed: general WAN speed, every size, tail latency, or CRAM before M16.
