@@ -42,17 +42,36 @@ PREVIOUS = 'previous_candidate'
 RESUME_CLIENTS = ('candidate_recover', 'frozen_recover')
 RESTARTING = ('candidate_fetch', 'samtools_indexed_remote', 'samtools_htsget', 'full_copy')
 C3_DECLARED = ('candidate_recover', *RESTARTING)
-C3_LABELLED = ('samtools_indexed_remote', 'samtools_htsget', 'full_copy')
-RESET_LINKS = ('R20-100', 'R80-25')
+# Amendment A1 (accepted 2026-12-20): the frozen wheel joins C3 through its
+# verified immutable-object recover path, descriptive only.
+C3_A1 = (*C3_DECLARED, 'frozen_recover')
+# Label metrics per C3 comparator. samtools indexed remote's B_ic is descriptive:
+# the gateway counts bytes htslib abandoned in open-ended range responses.
+C3_LABEL_METRICS = {'samtools_indexed_remote': ('t_ic_ns',), 'samtools_htsget': ('t_ic_ns', 'b_ic_bytes'),
+                    'full_copy': ('t_ic_ns', 'b_ic_bytes')}
+C3_LABELLED = tuple(C3_LABEL_METRICS)
+# B_ref is the smaller of two successful warmups for this client (A1); every
+# other client needs two warmups that agree exactly.
+MIN_B_REF_CLIENTS = ('samtools_indexed_remote',)
+# A1 cells: C2 at both sizes over four links; C3 resets at 1,000,000 records on
+# R20-100 (the 100,000-record source is one 4 MiB chunk, so recover cannot reuse
+# anything there); stalls at 100,000 records only.
+C2_LINKS = ('L0', 'R20-100', 'R80-25', 'R200-100')
+RESET_LINKS = ('R20-100',)
+C3_SIZES = (1000000,)
+STALL_SIZES = (100000,)
 FRACTIONS = (('I25', Fraction(1, 4)), ('I50', Fraction(1, 2)), ('I75', Fraction(3, 4)))
 STALL = dict(id='S50', link='R20-100', fraction=Fraction(1, 2), seconds=5.0)
+A1_DROPPED = dict(c2_links=['R20-25', 'R80-100', 'R200-25'], c3_reset_cells=['R80-25 at both sizes', 'R20-100 at 100,000 records'],
+                  c3_stall_cells=['R20-100 at 1,000,000 records'])
 PHASES = ('c2', 'c3', 'stall')
 CHUNK_BYTES = 4*1024**2
 ETAG = '"envelope-v1"'
 SOURCE_VERSION = 'envelope-v1'
 OBJECT_PATH = '/immutable/synthetic.bam'
 PROTOCOLS = ('bam-envelope.md', 'bam-efficiency.md', 'bam-efficiency-v2.md')
-DECLARED_COUNTS = dict(c2=840, c2_per_change=1008, c3_resets=720, c3_stalls=120)
+ORIGINAL_DECLARED_COUNTS = dict(c2=840, c2_per_change=1008, c3_resets=720, c3_stalls=120)
+DECLARED_COUNTS = dict(c2=480, c2_per_change=576, c3_resets=216, c3_stalls=72)  # amendment A1
 C2_METRICS = ('elapsed_ns', 'client_tree_cpu_seconds', 'sampled_client_tree_peak_rss_bytes',
               'sampled_peak_logical_storage_bytes', 'sampled_peak_unique_file_payload_bytes',
               'gateway_response_body_bytes', 'requests', 'accepted_connections')
@@ -67,12 +86,18 @@ def query(count):
     return start, start+(count*10//100 if count <= 100000 else count*10//2)
 
 
-def declared_counts(sizes=SIZES, links=len(LINKS), c2_clients=len(C2_CLIENTS), c3_clients=len(C3_DECLARED),
-                    warmups=2, repetitions=10):
+def declared_counts(sizes=SIZES, links=len(C2_LINKS), c2_clients=len(C2_CLIENTS), c3_clients=len(C3_A1),
+                    warmups=2, repetitions=10, c3_sizes=C3_SIZES, reset_links=RESET_LINKS, stall_sizes=STALL_SIZES):
     rounds = warmups+repetitions
     return dict(c2=len(sizes)*links*c2_clients*rounds, c2_per_change=len(sizes)*links*(c2_clients+1)*rounds,
-                c3_resets=len(sizes)*len(RESET_LINKS)*len(FRACTIONS)*c3_clients*rounds,
-                c3_stalls=len(sizes)*c3_clients*rounds)
+                c3_resets=len(c3_sizes)*len(reset_links)*len(FRACTIONS)*c3_clients*rounds,
+                c3_stalls=len(stall_sizes)*c3_clients*rounds)
+
+
+def used_links():
+    """Link profiles the A1 matrix uses; only these are calibrated."""
+    names = dict.fromkeys((*C2_LINKS, *RESET_LINKS, STALL['link']))
+    return tuple(LINK_BY_NAME[name] for name in names)
 
 
 def calibration_verdict(result):
@@ -91,11 +116,13 @@ def calibration_verdict(result):
                 download_rate_rule='declared [0.85, 1.02] of cap' if cap is not None else 'not applicable: no cap')
 
 
-def build_plan(rng, sizes, phases, c2_clients, c3_clients, c2_rounds, c3_rounds, fractions, links=LINKS):
+def build_plan(rng, sizes, phases, c2_clients, c3_clients, c2_rounds, c3_rounds, fractions, links=C2_LINKS,
+               c3_sizes=C3_SIZES, stall_sizes=STALL_SIZES):
     """Blocks in execution order; every random draw comes from `rng` in a fixed sequence.
 
     Per size: link order shuffled for C2, then the C3 reset cells (link x fraction)
-    shuffled, then the stall cell. Clients are shuffled in every round.
+    shuffled where that size has C3 cells, then the stall cell where that size has
+    one. Clients are shuffled in every round.
     """
     def rounds(clients, warmups, repetitions):
         result = []
@@ -106,35 +133,45 @@ def build_plan(rng, sizes, phases, c2_clients, c3_clients, c2_rounds, c3_rounds,
     blocks = []
     for count in sizes:
         if 'c2' in phases:
-            order = [link.name for link in links]; rng.shuffle(order)
+            order = list(links); rng.shuffle(order)
             for name in order:
                 blocks.append(dict(phase='c2', source_records=count, link=name, rounds=rounds(c2_clients, *c2_rounds)))
-        if 'c3' in phases:
+        if 'c3' in phases and count in c3_sizes:
             cells = [(name, label, fraction) for name in RESET_LINKS for label, fraction in fractions]
             rng.shuffle(cells)
             for name, label, fraction in cells:
                 blocks.append(dict(phase='c3', source_records=count, link=name, interruption_id=label,
                                    action='reset', fraction=fraction, rounds=rounds(c3_clients, *c3_rounds)))
-        if 'stall' in phases:
+        if 'stall' in phases and count in stall_sizes:
             blocks.append(dict(phase='stall', source_records=count, link=STALL['link'], interruption_id=STALL['id'],
                                action='stall', fraction=STALL['fraction'], rounds=rounds(c3_clients, *c3_rounds)))
     return blocks
 
 
-def interruption_offset(fraction, warmups, required=2):
-    """N = floor(f * B_ref) when the uninterrupted warmups agree exactly; else (None, reason)."""
+def b_ref_rule(kind):
+    return 'smaller_warmup' if kind in MIN_B_REF_CLIENTS else 'exact_agreement'
+
+
+def interruption_offset(fraction, warmups, required=2, rule='exact_agreement'):
+    """(N, None, B_ref) with N = floor(f * B_ref), or (None, reason, None).
+
+    Under `exact_agreement` the uninterrupted warmups must agree exactly. Under
+    `smaller_warmup` (A1, samtools indexed remote) B_ref is the smallest warmup.
+    """
     if len(warmups) < required:
-        return None, 'warmups_missing'
+        return None, 'warmups_missing', None
     if any(not item['ok'] for item in warmups):
-        return None, 'warmup_failed'
+        return None, 'warmup_failed', None
     observed = [item.get('gateway_non_ticket_body_bytes') for item in warmups]
-    if any(value is None for value in observed) or len(set(observed)) != 1:
-        return None, 'warmups_disagree'
-    total = observed[0]
+    if any(value is None for value in observed):
+        return None, 'warmups_missing', None
+    if rule == 'exact_agreement' and len(set(observed)) != 1:
+        return None, 'warmups_disagree', None
+    total = min(observed)
     if total <= 0:
-        return None, 'no_body_bytes'
+        return None, 'no_body_bytes', None
     offset = total*fraction.numerator//fraction.denominator
-    return (offset, None) if offset < total else (None, 'offset_not_below_total')
+    return (offset, None, total) if offset < total else (None, 'offset_not_below_total', None)
 
 
 def link_clean(attempt):
@@ -143,22 +180,32 @@ def link_clean(attempt):
 
 
 def ic_metrics(interrupted, completion):
-    """Interruption-to-completion time and bytes, attempts and totals from the first start."""
-    fire = (interrupted.get('interruption') or {}).get('fired_perf_counter_ns')
+    """Interruption-to-completion time and bytes, attempts and totals from the first start.
+
+    T_ic starts at the client-visible instant (A1): when the shaped link forwarded
+    the RST/FIN to the client, or delivered the last byte before a stall. The
+    gateway fire instant is kept as a diagnostic only.
+    """
+    state = interrupted.get('interruption') or {}
+    fire = state.get('fired_perf_counter_ns'); origin = state.get('link_forwarded_perf_counter_ns')
+    lead = origin-fire if origin is not None and fire is not None else None
+    diagnostics = dict(t_ic_origin='link_forwarded', gateway_fire_perf_counter_ns=fire,
+                       link_forwarded_perf_counter_ns=origin, gateway_fire_to_client_visible_ns=lead)
     if completion is None:
         end = interrupted['started_perf_counter_ns']+interrupted['elapsed_ns']
-        at_fire = interrupted['interruption'].get('gateway_body_bytes_at_fire')
+        at_fire = state.get('gateway_body_bytes_at_fire')
         after = interrupted['gateway_response_body_bytes']-at_fire if at_fire is not None else None
         return dict(path='completed_in_interrupted_attempt', attempts=1,
-                    t_ic_ns=end-fire if fire is not None else None, b_ic_bytes=after,
+                    t_ic_ns=end-origin if origin is not None else None, b_ic_bytes=after,
                     total_wall_ns=interrupted['elapsed_ns'], total_body_bytes=interrupted['gateway_response_body_bytes'],
-                    completion_gap_ns=None)
+                    completion_gap_ns=None, **diagnostics)
     end = completion['started_perf_counter_ns']+completion['elapsed_ns']
-    return dict(path='completion_attempt', attempts=2, t_ic_ns=end-fire if fire is not None else None,
+    return dict(path='completion_attempt', attempts=2, t_ic_ns=end-origin if origin is not None else None,
                 b_ic_bytes=completion['gateway_response_body_bytes'],
                 total_wall_ns=end-interrupted['started_perf_counter_ns'],
                 total_body_bytes=interrupted['gateway_response_body_bytes']+completion['gateway_response_body_bytes'],
-                completion_gap_ns=completion['started_perf_counter_ns']-(interrupted['started_perf_counter_ns']+interrupted['elapsed_ns']))
+                completion_gap_ns=completion['started_perf_counter_ns']-(interrupted['started_perf_counter_ns']+interrupted['elapsed_ns']),
+                **diagnostics)
 
 
 def resume_consistent(offset, chunk_bytes, source_bytes, completion):
@@ -179,6 +226,8 @@ def validity_failures(action, offset, calibrated, interrupted, completion, resum
         failures.append('interruption_offset_mismatch')
     if action == 'reset' and state.get('fired') and state.get('prefix_drained_before_reset') is not True:
         failures.append('prefix_not_drained')
+    if state.get('fired') and state.get('link_forwarded_perf_counter_ns') is None:
+        failures.append('client_visible_instant_missing')
     if not all(link_clean(item) for item in (interrupted, completion) if item is not None):
         failures.append('link_drain_failure_or_refused_connection')
     final = completion if completion is not None else interrupted
@@ -270,13 +319,17 @@ def c3_summaries(observations, pilot):
             if not other or not all(x['ok'] for x in other):
                 continue
             result = {m: comparison([x[m] for x in resume], [x[m] for x in other]) for m in ('t_ic_ns', 'b_ic_bytes')}
-            eligible = kind in C3_LABELLED
+            metrics = C3_LABEL_METRICS.get(kind, ())
             comparisons.append(dict(source_records=count, link=name, interruption_id=label, kind='candidate_recover',
-                                    relative_to=kind, label_eligible=eligible, paired_descriptive_comparisons=result))
-            if eligible:
-                held = all((result[m] or {}).get('observation') == 'lower' for m in ('t_ic_ns', 'b_ic_bytes'))
+                                    relative_to=kind, label_eligible=bool(metrics), label_metrics=list(metrics),
+                                    paired_descriptive_comparisons=result))
+            if metrics:
+                held = all((result[m] or {}).get('observation') == 'lower' for m in metrics)
+                scope = 'loss not emulated'
+                if metrics == ('t_ic_ns',):
+                    scope += '; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)'
                 claims.append(dict(claim='C3', comparator=kind, source_records=count, link=name,
-                                   interruption_id=label, holds=held, scope='loss not emulated'))
+                                   interruption_id=label, label_metrics=list(metrics), holds=held, scope=scope))
     return summaries, comparisons, claims
 
 
@@ -305,9 +358,12 @@ def pilot_timings(observations):
 
 
 def estimate_matrix(timings, sizes, links, c2_clients, c3_clients, reset_links, fractions, warmups, repetitions,
-                    fixed_seconds, stall=True, pair_label='I50'):
+                    fixed_seconds, stall=True, pair_label='I50', c3_sizes=None, stall_sizes=None):
     """Wall-time estimate from pilot medians. The pair measured at the mid fraction stands in
-    for each fraction: costs that are linear in the fraction sum to three times the mid value."""
+    for each fraction: costs that are linear in the fraction sum to three times the mid value.
+    `c3_sizes` and `stall_sizes` default to `sizes`."""
+    c3_sizes = sizes if c3_sizes is None else c3_sizes
+    stall_sizes = sizes if stall_sizes is None else stall_sizes
     missing = []
     def median(role, count, link, kind, label=None):
         entry = timings.get(timing_key(role, count, link, kind, label))
@@ -317,9 +373,9 @@ def estimate_matrix(timings, sizes, links, c2_clients, c3_clients, reset_links, 
     rounds = warmups+repetitions
     c2 = sum(rounds*median('c2', c, l, k) for c in sizes for l in links for k in c2_clients)
     c3 = sum(len(fractions)*(warmups*median('c3_warmup', c, l, k)+repetitions*median('c3_pair', c, l, k, pair_label))
-             for c in sizes for l in reset_links for k in c3_clients)
+             for c in c3_sizes for l in reset_links for k in c3_clients)
     stall_seconds = (sum(warmups*median('c3_warmup', c, STALL['link'], k)+repetitions*median('stall', c, STALL['link'], k, STALL['id'])
-                         for c in sizes for k in c3_clients) if stall else 0.0)
+                         for c in stall_sizes for k in c3_clients) if stall else 0.0)
     total = c2+c3+stall_seconds+fixed_seconds
     complete = not missing
     return dict(c2_seconds=c2, c3_reset_seconds=c3, c3_stall_seconds=stall_seconds, fixed_seconds=fixed_seconds,
@@ -435,13 +491,14 @@ def run_c3_block(ctx, block, origin, meter, process, observations):
                 warm.setdefault(kind, []).append(item)
                 observations.append(dict(row, status='warmup', trial_wall_ns=time.perf_counter_ns()-began, **flatten(item)))
                 continue
+            rule = b_ref_rule(kind)
             if kind not in offsets:
-                offsets[kind] = interruption_offset(block['fraction'], warm.get(kind, []), ctx.required_warmups)
-            offset, reason = offsets[kind]
-            b_ref = [x.get('gateway_non_ticket_body_bytes') for x in warm.get(kind, [])]
+                offsets[kind] = interruption_offset(block['fraction'], warm.get(kind, []), ctx.required_warmups, rule)
+            offset, reason, b_ref_bytes = offsets[kind]
+            warmup_bytes = [x.get('gateway_non_ticket_body_bytes') for x in warm.get(kind, [])]
             if offset is None:
                 observations.append(dict(row, kind=kind, status='unavailable', unavailable_reason=reason, ok=False,
-                                         warmup_body_bytes=b_ref, trial_wall_ns=0)); continue
+                                         b_ref_rule=rule, warmup_body_bytes=warmup_bytes, trial_wall_ns=0)); continue
             plan_interruption = (Interruption('reset', offset) if block['action'] == 'reset'
                                  else Interruption('stall', offset, STALL['seconds']))
             if kind in RESUME_CLIENTS: prepare_job(ctx, job, origin)
@@ -455,7 +512,7 @@ def run_c3_block(ctx, block, origin, meter, process, observations):
             metrics = ic_metrics(first, second)
             failures = validity_failures(block['action'], offset, calibrated, first, second, resume)
             observations.append(dict(row, kind=kind, status='measured', ok=not failures, validity_failures=failures,
-                b_ref_bytes=b_ref[0], warmup_body_bytes=b_ref, offset_bytes=offset,
+                b_ref_rule=rule, b_ref_bytes=b_ref_bytes, warmup_body_bytes=warmup_bytes, offset_bytes=offset,
                 resume_counters_consistent=resume, **metrics,
                 interrupted=flatten(first), completion=flatten(second) if second is not None else None,
                 trial_wall_ns=time.perf_counter_ns()-began))
@@ -497,7 +554,7 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
     build = verify_standalone_build(samtools, build_report, hashes)
     support = frozen_c3_support(frozen[1])
     c2_clients = C2_CLIENTS+((PREVIOUS,) if previous is not None else ())
-    c3_clients = C3_DECLARED+(('frozen_recover',) if support['immutable_object_recover'] else ())
+    c3_clients = C3_A1  # frozen_recover rows are marked unsupported if its evidence check fails
     if pilot:
         c2_rounds = (0, pilot_rounds); c3_rounds = (pilot_c3_warmups, pilot_rounds)
         fractions = tuple(x for x in FRACTIONS if x[0] == 'I50')
@@ -516,19 +573,20 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
             ctx.pythons[role], clients[role] = install_client(base/role, *bundle)
         install_seconds = (time.perf_counter_ns()-began)/1e9
         began = time.perf_counter_ns(); calibration = {}
-        for link in LINKS:
+        for link in used_links():
             result = calibrate(link)
             calibration[link.name] = dict(result=result, verdict=calibration_verdict(result))
         calibration_seconds = (time.perf_counter_ns()-began)/1e9; ctx.calibration = calibration
         for count in sizes:
             run_size(ctx, count, blocks, observations, sources)
-    c2 = c2_summaries(observations, sizes, [link.name for link in LINKS], c2_clients, calibration, pilot)
+    c2 = c2_summaries(observations, sizes, C2_LINKS, c2_clients, calibration, pilot)
     c3 = c3_summaries(observations, pilot)
     if source_hashes() != hashes or protocol_hashes() != protocols:
         raise RuntimeError('measurement source/protocol changed')
     measured = [x for x in observations if x['status'] == 'measured']
     report = dict(mode='pilot' if pilot else 'full', diagnostic_only=pilot,
-        label=PILOT_LABEL if pilot else 'M14 envelope matrix (protocol docs/benchmarks/bam-envelope.md)',
+        label=PILOT_LABEL if pilot else 'M14 envelope matrix (protocol docs/benchmarks/bam-envelope.md, amendment A1)',
+        amendment='A1, accepted 2026-12-20 by the coordinator, declared before any reported run',
         cells_reported=not pilot,
         successful=all(x['ok'] for x in measured),
         qualifying_matrix=(not pilot and tuple(sizes) == SIZES and tuple(phases) == PHASES
@@ -544,7 +602,10 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
         platform=platform.platform(), machine=platform.machine(), python=platform.python_version(),
         logical_cpus=os.cpu_count(), pysam=pysam.__version__, psutil=psutil.__version__,
         seed=SEED, bootstrap_seed=20261128, bootstrap_resamples=2000,
-        matrix=dict(sizes=list(sizes), phases=list(phases), links=[link.describe() for link in LINKS],
+        matrix=dict(sizes=list(sizes), phases=list(phases), links=[link.describe() for link in used_links()],
+            c2_links=list(C2_LINKS), c3_sizes=list(C3_SIZES), stall_sizes=list(STALL_SIZES), a1_dropped=A1_DROPPED,
+            b_ref_rules={kind: b_ref_rule(kind) for kind in c3_clients},
+            c3_label_metrics={kind: list(C3_LABEL_METRICS.get(kind, ())) for kind in c3_clients if kind != 'candidate_recover'},
             c2_clients=list(c2_clients), c3_clients=list(c3_clients), reset_links=list(RESET_LINKS),
             fractions={label: str(f) for label, f in fractions}, stall=dict(STALL, fraction=str(STALL['fraction'])),
             c2_rounds=dict(warmups=c2_rounds[0], measured=c2_rounds[1]),
@@ -558,7 +619,7 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
         durations=dict(install_seconds=install_seconds, calibration_seconds=calibration_seconds,
                        size_setup_seconds=ctx.setup_seconds, wall_seconds=(time.perf_counter_ns()-wall)/1e9),
         method='fresh-process clients through the shaped link and the metered fast gateway to pinned htsget-rs or a static immutable origin; randomized order; truth outside timing',
-        accounting='inherited version-2 accounting; shaper and gateway threads run in the orchestrator and are excluded from client figures; T_ic from the gateway fire instant to completion exit; B_ic gateway response-body bytes of the completion attempt including tickets',
+        accounting='inherited version-2 accounting; shaper and gateway threads run in the orchestrator and are excluded from client figures; T_ic from the client-visible instant (the shaped link forwarding the RST/FIN, or delivering the last byte before a stall) to completion exit, with the gateway fire instant and byte count kept as diagnostics; B_ic gateway response-body bytes of the completion attempt including tickets',
         limits='controlled loopback link: RTT/bandwidth profiles, loss not emulated, no TCP slow start/congestion control/TLS; not a WAN model; synthetic BAM, warm caches, shared host; descriptive bootstrap only')
     if pilot:
         timings = pilot_timings(observations)
@@ -566,11 +627,9 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
         report['pilot'] = dict(note=PILOT_LABEL, timings=timings,
             estimate_method='per-trial harness wall medians (including truth checks) x declared rounds; the I50 pair stands in for each of I25/I50/I75; the per-change C2 run approximates the previous candidate by the candidate; fixed costs measured once',
             estimates=dict(
-                declared=estimate_matrix(timings, list(SIZES), [l.name for l in LINKS], C2_CLIENTS, c3_clients,
-                                         RESET_LINKS, FRACTIONS, 2, 10, fixed),
-                declared_without_frozen_c3=estimate_matrix(timings, list(SIZES), [l.name for l in LINKS], C2_CLIENTS,
-                                         C3_DECLARED, RESET_LINKS, FRACTIONS, 2, 10, fixed),
-                declared_c2_per_change_extra_seconds=sum(12*statistics.median(timings[k]['wall_seconds'])
+                a1=estimate_matrix(timings, list(SIZES), C2_LINKS, C2_CLIENTS, C3_A1, RESET_LINKS, FRACTIONS, 2, 10, fixed,
+                                   c3_sizes=C3_SIZES, stall_sizes=STALL_SIZES),
+                a1_c2_per_change_extra_seconds=sum(12*statistics.median(timings[k]['wall_seconds'])
                     for k in timings if k.startswith('c2|') and k.endswith('|candidate'))),
             ci_job_timeout_minutes=CI_JOB_TIMEOUT_MINUTES)
     check_report_schema(report)

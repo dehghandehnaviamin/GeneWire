@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def attempt(ok=True, non_ticket=100, total=None, started=1_000, elapsed=500, fired=None, offset=None,
-            drained=True, at_fire=None, link=None, action='reset', **extra):
+            drained=True, at_fire=None, link=None, action='reset', forwarded='same', **extra):
     item = dict(ok=ok, output_correct=ok, measurement_complete=True, gateway_non_ticket_body_bytes=non_ticket,
                 gateway_response_body_bytes=non_ticket if total is None else total,
                 started_perf_counter_ns=started, elapsed_ns=elapsed,
@@ -25,7 +25,8 @@ def attempt(ok=True, non_ticket=100, total=None, started=1_000, elapsed=500, fir
     if offset is not None:
         item['interruption'] = dict(action=action, after_body_bytes=offset, fired=fired is not None,
                                     fired_perf_counter_ns=fired, prefix_drained_before_reset=drained,
-                                    gateway_body_bytes_at_fire=at_fire)
+                                    gateway_body_bytes_at_fire=at_fire,
+                                    link_forwarded_perf_counter_ns=fired if forwarded == 'same' else forwarded)
     item.update(extra)
     return item
 
@@ -40,22 +41,34 @@ class MatrixTests(unittest.TestCase):
             self.assertEqual((link.window_bytes, link.chunk_bytes, link.queue_seconds, link.handshake_rtt),
                              (4*1024**2, 16384, .05, True))
 
-    def test_declared_trial_counts_follow_from_the_matrix(self):
+    def test_a1_trial_counts_follow_from_the_matrix(self):
         self.assertEqual(envelope.declared_counts(), envelope.DECLARED_COUNTS)
+        self.assertEqual(envelope.DECLARED_COUNTS, dict(c2=480, c2_per_change=576, c3_resets=216, c3_stalls=72))
+        original = envelope.declared_counts(links=7, c3_clients=5, c3_sizes=envelope.SIZES,
+                                            reset_links=('R20-100', 'R80-25'), stall_sizes=envelope.SIZES)
+        self.assertEqual(original, envelope.ORIGINAL_DECLARED_COUNTS)
+
+    def test_a1_cells_and_calibrated_links(self):
+        self.assertEqual(envelope.C2_LINKS, ('L0', 'R20-100', 'R80-25', 'R200-100'))
+        self.assertEqual((envelope.RESET_LINKS, envelope.C3_SIZES, envelope.STALL_SIZES), (('R20-100',), (1000000,), (100000,)))
+        self.assertEqual([l.name for l in envelope.used_links()], ['L0', 'R20-100', 'R80-25', 'R200-100'])
+        self.assertEqual(envelope.C3_A1[-1], 'frozen_recover')
 
     def test_full_plan_has_the_declared_counts_and_permuted_orders(self):
-        clients = envelope.C3_DECLARED
+        clients = envelope.C3_A1
         blocks = envelope.build_plan(random.Random(envelope.SEED), envelope.SIZES, envelope.PHASES,
                                      envelope.C2_CLIENTS, clients, (2, 10), (2, 10), envelope.FRACTIONS)
         def count(phase): return sum(len(r['order']) for b in blocks if b['phase'] == phase for r in b['rounds'])
-        self.assertEqual((count('c2'), count('c3'), count('stall')), (840, 720, 120))
+        self.assertEqual((count('c2'), count('c3'), count('stall')), (480, 216, 72))
         for size in envelope.SIZES:
             c2 = [b['link'] for b in blocks if b['phase'] == 'c2' and b['source_records'] == size]
-            self.assertEqual(sorted(c2), sorted(l.name for l in envelope.LINKS))
+            self.assertEqual(sorted(c2), sorted(envelope.C2_LINKS))
             c3 = [(b['link'], b['interruption_id']) for b in blocks if b['phase'] == 'c3' and b['source_records'] == size]
-            self.assertEqual(sorted(c3), sorted((l, f) for l in envelope.RESET_LINKS for f in ('I25', 'I50', 'I75')))
+            expected = [('R20-100', f) for f in ('I25', 'I50', 'I75')] if size == 1000000 else []
+            self.assertEqual(sorted(c3), expected)
             stall = [b for b in blocks if b['phase'] == 'stall' and b['source_records'] == size]
-            self.assertEqual([(b['link'], b['action'], b['fraction']) for b in stall], [('R20-100', 'stall', Fraction(1, 2))])
+            expected = [('R20-100', 'stall', Fraction(1, 2))] if size == 100000 else []
+            self.assertEqual([(b['link'], b['action'], b['fraction']) for b in stall], expected)
         for block in blocks:
             self.assertEqual([r['repeat'] for r in block['rounds']], list(range(-2, 10)))
             self.assertEqual([r['warmup'] for r in block['rounds']], [True]*2+[False]*10)
@@ -65,20 +78,27 @@ class MatrixTests(unittest.TestCase):
 
     def test_plan_is_reproducible_and_actually_randomized(self):
         def make(): return envelope.build_plan(random.Random(envelope.SEED), envelope.SIZES, envelope.PHASES,
-                                               envelope.C2_CLIENTS, envelope.C3_DECLARED, (2, 10), (2, 10), envelope.FRACTIONS)
+                                               envelope.C2_CLIENTS, envelope.C3_A1, (2, 10), (2, 10), envelope.FRACTIONS)
         first, second = make(), make()
         self.assertEqual(first, second)
         orders = {tuple(r['order']) for b in first for r in b['rounds']}
         self.assertGreater(len(orders), 10)
         links = [tuple(b['link'] for b in first if b['phase'] == 'c2' and b['source_records'] == s) for s in envelope.SIZES]
-        self.assertNotEqual(links[0], tuple(l.name for l in envelope.LINKS))
+        self.assertNotEqual(links, [envelope.C2_LINKS]*2)
+        cells = [b['interruption_id'] for b in first if b['phase'] == 'c3']
+        self.assertEqual(sorted(cells), ['I25', 'I50', 'I75'])
 
     def test_phase_selection_and_pilot_shape(self):
-        blocks = envelope.build_plan(random.Random(1), [100000], ['c3'], envelope.C2_CLIENTS, envelope.C3_DECLARED,
-                                     (0, 1), (2, 1), tuple(x for x in envelope.FRACTIONS if x[0] == 'I50'))
+        pilot = tuple(x for x in envelope.FRACTIONS if x[0] == 'I50')
+        blocks = envelope.build_plan(random.Random(1), [1000000], ['c3'], envelope.C2_CLIENTS, envelope.C3_A1,
+                                     (0, 1), (2, 1), pilot)
         self.assertEqual({b['phase'] for b in blocks}, {'c3'})
         self.assertEqual(sorted(b['link'] for b in blocks), sorted(envelope.RESET_LINKS))
         self.assertTrue(all(len(b['rounds']) == 3 for b in blocks))
+        small = envelope.build_plan(random.Random(1), [100000], envelope.PHASES, envelope.C2_CLIENTS, envelope.C3_A1,
+                                    (0, 1), (2, 1), pilot)
+        self.assertEqual([b['phase'] for b in small].count('c3'), 0)
+        self.assertEqual([b['phase'] for b in small].count('stall'), 1)
 
     def test_query_is_the_inherited_rule(self):
         self.assertEqual(envelope.query(100000), (250000, 260000))
@@ -88,20 +108,33 @@ class MatrixTests(unittest.TestCase):
 class OffsetTests(unittest.TestCase):
     def test_offset_is_the_exact_floor_of_the_agreeing_warmups(self):
         warm = [attempt(non_ticket=1001), attempt(non_ticket=1001)]
-        self.assertEqual(envelope.interruption_offset(Fraction(1, 4), warm), (250, None))
-        self.assertEqual(envelope.interruption_offset(Fraction(1, 2), warm), (500, None))
-        self.assertEqual(envelope.interruption_offset(Fraction(3, 4), warm), (750, None))
+        self.assertEqual(envelope.interruption_offset(Fraction(1, 4), warm), (250, None, 1001))
+        self.assertEqual(envelope.interruption_offset(Fraction(1, 2), warm), (500, None, 1001))
+        self.assertEqual(envelope.interruption_offset(Fraction(3, 4), warm), (750, None, 1001))
         big = [attempt(non_ticket=10**15+3)]*2
         self.assertEqual(envelope.interruption_offset(Fraction(3, 4), big)[0], (10**15+3)*3//4)
 
     def test_disagreeing_missing_failed_or_empty_warmups_make_the_cell_unavailable(self):
         f = Fraction(1, 2)
-        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10), attempt(non_ticket=11)]), (None, 'warmups_disagree'))
-        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10)]), (None, 'warmups_missing'))
-        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10), attempt(ok=False, non_ticket=10)]), (None, 'warmup_failed'))
-        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=0)]*2), (None, 'no_body_bytes'))
-        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=1)]*2), (0, None))
-        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10)], required=1), (5, None))
+        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10), attempt(non_ticket=11)]), (None, 'warmups_disagree', None))
+        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10)]), (None, 'warmups_missing', None))
+        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10), attempt(ok=False, non_ticket=10)]), (None, 'warmup_failed', None))
+        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=0)]*2), (None, 'no_body_bytes', None))
+        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=1)]*2), (0, None, 1))
+        self.assertEqual(envelope.interruption_offset(f, [attempt(non_ticket=10)], required=1), (5, None, 10))
+
+    def test_samtools_indexed_remote_uses_the_smaller_of_two_successful_warmups(self):
+        self.assertEqual(envelope.b_ref_rule('samtools_indexed_remote'), 'smaller_warmup')
+        for kind in ('candidate_recover', 'frozen_recover', 'candidate_fetch', 'samtools_htsget', 'full_copy'):
+            self.assertEqual(envelope.b_ref_rule(kind), 'exact_agreement')
+        warm = [attempt(non_ticket=31_862_380), attempt(non_ticket=30_748_268)]
+        self.assertEqual(envelope.interruption_offset(Fraction(1, 2), warm, rule='smaller_warmup'),
+                         (15_374_134, None, 30_748_268))
+        self.assertEqual(envelope.interruption_offset(Fraction(1, 2), warm)[1], 'warmups_disagree')
+        # The relaxed rule still needs two successful warmups.
+        self.assertEqual(envelope.interruption_offset(Fraction(1, 2), warm[:1], rule='smaller_warmup')[1], 'warmups_missing')
+        failed = [warm[0], attempt(ok=False, non_ticket=1)]
+        self.assertEqual(envelope.interruption_offset(Fraction(1, 2), failed, rule='smaller_warmup')[1], 'warmup_failed')
 
 
 class CalibrationTests(unittest.TestCase):
@@ -133,18 +166,26 @@ class CalibrationTests(unittest.TestCase):
 
 
 class InterruptionTests(unittest.TestCase):
-    def test_completion_attempt_metrics_start_at_the_fire_instant(self):
-        first = attempt(ok=False, non_ticket=40, total=45, started=1_000, elapsed=300, fired=1_200, offset=40)
+    def test_completion_attempt_metrics_start_at_the_client_visible_instant(self):
+        first = attempt(ok=False, non_ticket=40, total=45, started=1_000, elapsed=300, fired=1_100, forwarded=1_200, offset=40)
         second = attempt(non_ticket=100, total=104, started=1_400, elapsed=600)
         metrics = envelope.ic_metrics(first, second)
         self.assertEqual(metrics, dict(path='completion_attempt', attempts=2, t_ic_ns=800, b_ic_bytes=104,
-                                       total_wall_ns=1_000, total_body_bytes=149, completion_gap_ns=100))
+                                       total_wall_ns=1_000, total_body_bytes=149, completion_gap_ns=100,
+                                       t_ic_origin='link_forwarded', gateway_fire_perf_counter_ns=1_100,
+                                       link_forwarded_perf_counter_ns=1_200, gateway_fire_to_client_visible_ns=100))
 
-    def test_an_internally_retried_attempt_counts_bytes_after_the_fire(self):
-        first = attempt(non_ticket=150, total=160, started=1_000, elapsed=900, fired=1_300, offset=40, at_fire=45)
+    def test_an_internally_retried_attempt_counts_bytes_after_the_gateway_fire(self):
+        first = attempt(non_ticket=150, total=160, started=1_000, elapsed=900, fired=1_250, forwarded=1_300,
+                        offset=40, at_fire=45)
         metrics = envelope.ic_metrics(first, None)
         self.assertEqual((metrics['path'], metrics['attempts'], metrics['t_ic_ns'], metrics['b_ic_bytes']),
                          ('completed_in_interrupted_attempt', 1, 600, 115))
+
+    def test_missing_client_visible_instant_leaves_t_ic_unknown_and_invalid(self):
+        first = attempt(ok=False, non_ticket=40, fired=1_100, forwarded=None, offset=40)
+        self.assertIsNone(envelope.ic_metrics(first, attempt())['t_ic_ns'])
+        self.assertIn('client_visible_instant_missing', envelope.validity_failures('reset', 40, True, first, attempt()))
 
     def test_valid_reset_pair_has_no_failures(self):
         first = attempt(ok=False, non_ticket=40, fired=1, offset=40)
@@ -221,6 +262,21 @@ class ReportTests(unittest.TestCase):
         fetch = [c for c in comparisons if c['relative_to'] == 'candidate_fetch']
         self.assertEqual(len(fetch), 1); self.assertFalse(fetch[0]['label_eligible'])
 
+    def test_samtools_indexed_remote_c3_label_rests_on_t_ic_only(self):
+        rows = []
+        for repeat in range(10):
+            rows += [c3_row('candidate_recover', repeat, 50, 50), c3_row('samtools_indexed_remote', repeat, 100, 30),
+                     c3_row('frozen_recover', repeat, 60, 50)]
+        _, comparisons, claims = envelope.c3_summaries(rows, pilot=False)
+        self.assertEqual(len(claims), 1)
+        claim = claims[0]
+        self.assertEqual((claim['comparator'], claim['label_metrics'], claim['holds']), ('samtools_indexed_remote', ['t_ic_ns'], True))
+        self.assertIn('B_ic descriptive', claim['scope'])
+        indexed = [c for c in comparisons if c['relative_to'] == 'samtools_indexed_remote'][0]
+        self.assertEqual(indexed['paired_descriptive_comparisons']['b_ic_bytes']['observation'], 'higher')
+        frozen = [c for c in comparisons if c['relative_to'] == 'frozen_recover'][0]
+        self.assertFalse(frozen['label_eligible'])
+
     def test_a_failed_observation_blocks_comparisons_but_is_summarized(self):
         rows = self.rows(); rows[0] = dict(rows[0], ok=False)
         summaries, comparisons, claims = envelope.c3_summaries(rows, pilot=False)
@@ -295,6 +351,10 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(value['c3_stall_seconds'], 2*1.0+10*7.0)
         self.assertEqual(value['total_seconds'], 24+204+72+30)
         self.assertEqual((value['missing_timings'], value['complete'], value['exceeds_ci_job_timeout']), ([], True, False))
+        sized = envelope.estimate_matrix(timings, [1, 2], ['A'], ['x'], ['y'], ['R'], envelope.FRACTIONS, 2, 10, 0,
+                                         c3_sizes=[1], stall_sizes=[1])
+        self.assertEqual(sized['c3_reset_seconds']+sized['c3_stall_seconds'], 204+72)
+        self.assertEqual(sized['missing_timings'], [k('c2', 2, 'A', 'x')])
         incomplete = envelope.estimate_matrix(timings, [1], ['A', 'B'], ['x'], ['y'], ['R'], envelope.FRACTIONS, 2, 10, 0)
         self.assertEqual(incomplete['missing_timings'], [k('c2', 1, 'B', 'x')])
         self.assertEqual((incomplete['complete'], incomplete['exceeds_ci_job_timeout']), (False, None))
@@ -348,6 +408,8 @@ class ImmutableOriginTests(unittest.TestCase):
         self.assertEqual(observed['gateway_non_ticket_body_bytes'], 100)
         self.assertEqual(observed['interruption']['gateway_body_bytes_at_fire'], 100)
         self.assertTrue(observed['interruption']['fired'])
+        forwarded = observed['interruption']['link_forwarded_perf_counter_ns']
+        self.assertIsNotNone(forwarded); self.assertGreaterEqual(forwarded, observed['interruption']['fired_perf_counter_ns'])
 
 
 if __name__ == '__main__':
