@@ -39,6 +39,14 @@ def invoke(operation, path, *, environment=None, code=None):
 
 @unittest.skipUnless(os.name == "posix", "CLI BAM jobs require POSIX")
 class CliTests(unittest.TestCase):
+    def test_version_is_lazy_and_still_reported(self):
+        probe = "import sys, genewire.cli; print('importlib.metadata' in sys.modules)"
+        imported = subprocess.run([sys.executable, "-I", "-c", probe], capture_output=True, text=True, timeout=30)
+        self.assertEqual((imported.returncode, imported.stdout.strip()), (0, "False"))
+        from importlib import metadata
+        shown = subprocess.run([sys.executable, "-I", "-m", "genewire", "--version"], capture_output=True, text=True, timeout=30)
+        self.assertEqual((shown.returncode, shown.stdout, shown.stderr), (0, metadata.version("genewire") + "\n", ""))
+
     def observe(self, **value):
         self.__dict__.setdefault("cli_observations", []).append(value)
 

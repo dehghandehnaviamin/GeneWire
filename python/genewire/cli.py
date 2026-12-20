@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from importlib import metadata, util
+from importlib import util
 import ipaddress
 import json
 import os
@@ -36,6 +36,17 @@ ERRORS = frozenset((
 class ConfigError(Exception):
     def __init__(self, field="schema"):
         self.field = field
+
+
+class _Version(argparse.Action):
+    """Resolve package metadata only when --version is requested (start-up cost)."""
+    def __init__(self, option_strings, dest=argparse.SUPPRESS, default=argparse.SUPPRESS, help=None):
+        super().__init__(option_strings, dest=dest, default=default, nargs=0, help=help)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        from importlib import metadata
+        print(metadata.version("genewire"))
+        parser.exit()
 
 
 class Parser(argparse.ArgumentParser):
@@ -300,7 +311,7 @@ def execute(operation, job, token):
 
 def main(argv=None):
     parser = Parser(prog="genewire", description="Retrieve and filter one BAM region; inspect or recover an owned job.")
-    parser.add_argument("--version", action="version", version=metadata.version("genewire"))
+    parser.add_argument("--version", action=_Version, help="show program's version number and exit")
     commands = parser.add_subparsers(dest="operation", required=True, parser_class=Parser)
     for name in OPERATIONS:
         command = commands.add_parser(name, help={"fetch": "Stream a filtered BAM to a new destination",
