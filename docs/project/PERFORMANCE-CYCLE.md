@@ -137,7 +137,8 @@ or URLs. A faster path that weakens any of them is rejected.
   metric. B2 bounded parallel compression of re-encoded spans. B3 direct native
   launch, moved forward from M17, as a second qualified wheel/sdist artifact
   with no Python fallback. B4 allocation/layout work only if A2 shows parse
-  cost. B5 optional uncompressed output, compared only with `samtools -u`.
+  cost. B5 optional uncompressed output, compared only with `samtools -u`. B6
+  (added after A3) client start-up reduction that changes no behavior.
 - **C — transport (C2), in order.** Connection reuse (RFC 0004 phase 2) and TLS
   resumption; bounded parallel ranges (2–4) with ordered delivery; fetch/decode
   overlap with output still staged; request coalescing only if A3 shows request

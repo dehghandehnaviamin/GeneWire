@@ -977,3 +977,19 @@ Decisions record rationale and limits, not implementation claims.
   structurally unfavorable against a region-only rerun for small queries.
   The matrix size is fixed after a per-runner calibration pilot and before
   any reported cell.
+- **A3 result (informal):** In a traced product fetch on macOS loopback, the
+  100,000-record job (median 167 ms) spends about half in the parent
+  interpreter's start, `import genewire.cli` (46 ms) and exit; the Python
+  decoder child adds ~32 ms start-up and ~7.5 ms teardown on the critical
+  path; about 30 ms of relay residual after the child is ready is unexplained.
+  At 1,000,000 records (669 ms) the native filter is ~85%.
+  [Diagnostic](../benchmarks/bam-job-stages.md).
+- **Replan from A3:** The 100,000-record cells are dominated by start-up,
+  which triggers D031's replan rule. B6 is added: reduce client start-up
+  where it changes no behavior. Its first step resolves package metadata only
+  for `--version` (~11 ms). The recovery module is still needed on the fetch
+  path for configuration validation, so no further import split is made now.
+  B3 (direct launch) addresses the child cost, and the relay residual is
+  investigated with C-3 after B3 lands. The fetch/recover admission still
+  requires pysam to be installed although decode is native; whether that
+  requirement can be dropped is a separate contract question, not changed here.
