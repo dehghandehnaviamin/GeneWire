@@ -993,3 +993,15 @@ Decisions record rationale and limits, not implementation claims.
   investigated with C-3 after B3 lands. The fetch/recover admission still
   requires pysam to be installed although decode is native; whether that
   requirement can be dropped is a separate contract question, not changed here.
+- **B3 direct launch (local):** maturin 1.16 builds only one Cargo target per
+  wheel, so a thin in-tree PEP 517 backend (`build_backend/`) builds
+  `genewire-bam-filter` from source before delegating to maturin and the wheel
+  includes it at `genewire/genewire-bam-filter`. The sdist carries the source,
+  never the binary. The supervisor resolves only that package path, requires a
+  regular executable (no symlink) and fails closed without a fallback; the
+  Python consumer and `filter_bam_stdio` are removed. Local macOS: 61 Rust and
+  214 Python tests, the 104-case recovery harness and the source-derived package
+  gate pass. Informal child-only launcher figures: peak RSS 18.3 → 2.55 MiB and
+  about 30 ms less elapsed per job (100,000 one-percent 54.9 → 22.8 ms).
+  End-to-end effect awaits the candidate matrix. Linux wheel tagging and the
+  glibc check are first exercised in CI.

@@ -270,7 +270,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [ ] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls.
 - [ ] M14 B2: bounded parallel compression of re-encoded spans.
 - [x] M14 B4: dropped; A2 measured parsing at ~2%.
-- [ ] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact.
+- [x] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact (local gates pass; Linux/macOS CI pending).
 - [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
