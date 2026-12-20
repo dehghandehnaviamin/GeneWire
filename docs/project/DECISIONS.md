@@ -1044,3 +1044,17 @@ Decisions record rationale and limits, not implementation claims.
   inside a frame are still accepted, as HTSlib does; this is documented in
   RFC 0007. Local macOS: 70 Rust, 228 Python and 105 recovery tests pass; the
   informal timing re-check moved by at most ~0.04 in paired ratio.
+- **A4 harness and pilot:** `tools/check_envelope.py` implements the declared
+  envelope matrix, and `--pilot` is schema-barred from carrying labels or
+  claims. The local macOS pilot (diagnostic, [evidence](evidence/2026-12-20-m14-envelope-pilot/macos-pilot.json))
+  estimates the full matrix at 157–170 minutes per runner, beyond one CI job.
+  Decisions made before any reported run: amendment A1 keeps rounds, clients,
+  accounting and labels, but reduces cells. C2 covers both sizes × L0,
+  R20-100, R80-25 and R200-100. C3 resets run at 1,000,000 records only,
+  because the 100,000-record source is one 4 MiB chunk and recovery cannot
+  reuse anything there. Stalls run at 100,000 records. The frozen 0.2 wheel
+  joins C3 descriptively. samtools indexed remote uses the smaller of two
+  non-reproducible warmups as B_ref, with its B_ic descriptive only. T_ic
+  starts at the client-visible interruption the shaper forwards, not the
+  gateway fire. The matrix runs in a separate manually dispatched workflow;
+  the 100,000-record pilot stays in every push's checks.

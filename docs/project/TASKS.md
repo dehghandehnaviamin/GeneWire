@@ -266,7 +266,8 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 A3: product job stage trace ([informal](../benchmarks/bam-job-stages.md)).
 - [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done).
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
-- [ ] M14 A4: envelope harness and per-runner calibration pilot before any cell.
+- [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
+- [ ] M14 A4: amendment A1, T_ic origin, separate envelope workflow; then the baseline envelope run on both runners.
 - [x] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls (local; [informal](../benchmarks/bam-pass-through-informal.md)).
 - [ ] M14 B1: [protocol v3](../benchmarks/bam-native-filter-v3.md) component study (declared and wired) in Linux/macOS CI.
 - [ ] M14 B2: deferred until M15 data shows a large re-encoded share.
