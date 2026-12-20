@@ -8,14 +8,34 @@ from pathlib import Path
 import queue
 import selectors
 import signal
+import stat
 import subprocess
-import sys
 import tempfile
 import threading
 import time
-from typing import Sequence
+from typing import Callable, Sequence
 
 from . import Cancellation, GeneWireError, Report, Stream
+
+# RFC 0006 decoder executable, installed beside this module by the wheel.
+DECODER_NAME = "genewire-bam-filter"
+_DECODER_THREADS = 1
+
+
+def _decoder_path() -> str:
+    """Return the packaged decoder; never consult PATH or the working directory.
+
+    The decoder must be a regular, executable file (not a symlink) in this
+    package directory. Anything else fails closed: there is no Python fallback.
+    """
+    path = Path(__file__).resolve().parent / DECODER_NAME
+    try:
+        status = os.lstat(path)
+    except OSError:
+        raise GeneWireError("ConsumerFailed") from None
+    if not stat.S_ISREG(status.st_mode) or not os.access(path, os.X_OK):
+        raise GeneWireError("ConsumerFailed")
+    return str(path)
 
 
 @dataclass(frozen=True)
@@ -44,8 +64,9 @@ def filter_bam(
 ) -> AnalysisReport:
     """Consume and close stream; commit filtered BAM only after both success gates.
 
-    Decoding uses the native RFC 0006 filter in a supervised child process;
-    pysam is not required for filtering. The destination must not exist.
+    Decoding executes the packaged native RFC 0006 filter directly as a
+    supervised child process; neither Python nor pysam runs in the child. A
+    missing or non-executable decoder fails the job. The destination must not exist.
     A report records failures without including child diagnostics or input values.
     """
     if (not isinstance(reference, str) or not reference or reference == "*"
@@ -55,9 +76,12 @@ def filter_bam(
         raise GeneWireError("InvalidQuery")
     if stream.region != (reference, start, end):
         raise GeneWireError("InvalidQuery")
+
+    def command() -> list[str]:
+        return [_decoder_path(), reference, str(start), str(end), str(_DECODER_THREADS)]
+
     return _supervise(
-        stream, [sys.executable, "-m", "genewire._bam_native_consumer", reference, str(start), str(end)],
-        destination, timeout_s=timeout_s, cleanup_timeout_s=cleanup_timeout_s,
+        stream, command, destination, timeout_s=timeout_s, cleanup_timeout_s=cleanup_timeout_s,
         max_output_bytes=max_output_bytes,
         cancellation=cancellation,
     )
@@ -65,7 +89,7 @@ def filter_bam(
 
 def _supervise(
     stream: Stream,
-    command: Sequence[str],
+    command: Sequence[str] | Callable[[], Sequence[str]],
     destination: str | os.PathLike[str],
     *,
     timeout_s: float = 600,
@@ -120,13 +144,16 @@ def _supervise(
         token._check()
         if target.exists():
             raise GeneWireError("ConsumerFailed")
+        # Resolved inside the gate so that a missing decoder still cancels and
+        # closes the stream and reports like any other decoder failure.
+        arguments = list(command() if callable(command) else command)
         fd, stage = tempfile.mkstemp(prefix=".genewire-", suffix=".partial", dir=target.parent)
         output = os.fdopen(fd, "wb")
         process = subprocess.Popen(
-            list(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
-            # The decoder needs the owning interpreter/site-packages, not the
-            # caller's tokens, proxy credentials or Python injection variables.
+            # The decoder gets none of the caller's tokens, proxy credentials
+            # or Python injection variables.
             env={"PATH": os.defpath, "PYTHONNOUSERSITE": "1", "LC_ALL": "C", "LANG": "C"},
         )
         pump = threading.Thread(target=produce, name="genewire-analysis-input", daemon=True)

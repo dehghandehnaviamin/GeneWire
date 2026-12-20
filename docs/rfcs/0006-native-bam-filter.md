@@ -14,8 +14,9 @@ largest measured product cost.
 
 ## Contract
 
-`genewire-bam` is a Rust library, with a diagnostic `genewire-bam-filter`
-executable, that reads one BGZF BAM stream and writes one BGZF BAM stream. It
+`genewire-bam` is a Rust library, with a `genewire-bam-filter` executable
+(the product decoder child since M14 B3; see Launch), that reads one BGZF BAM
+stream and writes one BGZF BAM stream. It
 replaces only the pysam work done inside the existing supervised child. Process
 supervision, staging, the output limit, cancellation, no-overwrite publication
 and the recovery receipts do not change.
@@ -74,7 +75,8 @@ otherwise HTSlib `bam_endpos`.
   `reg2bin(pos, pos + max(rlen, 1))`, as `bam_read1` does before pysam
   re-encodes the record. Keep the remaining record bytes as they are.
 - Use BGZF compression level 6 and append the EOF block.
-- Any failure exits with status 1 and writes nothing to stderr. Diagnostics
+- Any detected failure exits with status 1 (a panic exits 101) and writes
+  nothing to stderr. Diagnostics
   never carry record names, sequences or URLs.
 
 ### Resources
@@ -82,6 +84,46 @@ otherwise HTSlib `bam_endpos`.
 Worker threads are bounded to 1–8 and default to one. There is no unbounded
 buffering: one record of at most `block_size` bytes is held, plus the BGZF
 reader and writer buffers per worker.
+
+## Launch (D031 M14 phase B3)
+
+The `genewire-bam-filter` executable is the product decoder child. Until B3 the
+supervisor started `python -m genewire._bam_native_consumer`, which called the
+same library through the PyO3 extension and paid a Python interpreter floor in
+every job. That module and the extension's `filter_bam_stdio` entry are removed.
+
+- **Packaging.** maturin 1.16 packages only the PyO3 cdylib for this project:
+  bin targets listed in `[tool.maturin] targets` are dropped for a PyO3 build.
+  An in-tree PEP 517 backend, `build_backend/genewire_build_backend.py`,
+  delegates every hook to maturin. Before a regular or editable wheel it runs
+  `cargo build --release --locked --bin genewire-bam-filter` (forwarding
+  `--offline`, `--frozen`, `--target-dir` and `--target` from maturin's
+  arguments) and places the executable in `python/genewire/`.
+  `[tool.maturin] include` adds it to the wheel as `genewire/genewire-bam-filter`
+  with mode 0755. The sdist excludes it, so every wheel built from an sdist
+  compiles it from source. Building with the bare `maturin` CLI bypasses the
+  backend and must not be used for artifacts.
+- **Location.** The supervisor resolves the decoder only as
+  `Path(genewire.analysis.__file__).resolve().parent / "genewire-bam-filter"`.
+  It never consults `PATH` or the working directory. The entry must be a regular
+  file (`lstat`, so not a symlink) and executable by the caller.
+- **Fail closed.** A missing, non-regular or non-executable decoder fails the
+  job with `ConsumerFailed` before any child starts; the stream is cancelled and
+  closed and nothing is staged or published. There is no Python fallback.
+- **Arguments.** `REFERENCE START END THREADS`; the product passes one thread.
+  Non-UTF-8 arguments, a wrong count, unparsable or out-of-range numbers and
+  threads outside 1–8 exit non-zero before reading input.
+- **Unchanged supervision.** stdin/stdout pipes, the output and diagnostics
+  budgets, the deadline, cancellation, process-group TERM/KILL, the minimal
+  environment and admission are the same code path as before. The executable
+  installs a silent panic hook so even a panic leaves stderr empty.
+- **Qualification.** `tools/check_package.py` builds through this backend with
+  `uv build` (sdist, then the wheel from the extracted sdist), rejects an sdist
+  that contains the executable, checks the wheel entry's mode, native format
+  for the wheel platform and, on Linux, that its highest `GLIBC_2.x` symbol
+  version does not exceed the manylinux tag. It then checks the installed copy
+  is a regular executable inside the installed package and runs the installed
+  demos through it. `tools/check_release.py` requires that observation.
 
 ## Qualification
 

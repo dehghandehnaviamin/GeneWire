@@ -6,6 +6,11 @@
   overlap filter (Rust, libdeflate-backed BGZF). The predicate, admission and
   supervision contract are unchanged; malformed input is rejected at least as
   strictly as HTSlib. pysam remains the test oracle and demo fixture writer.
+- Launch the native filter directly: the wheel ships `genewire-bam-filter`
+  inside the package, built from source by an in-tree PEP 517 backend around
+  maturin, and the supervisor executes only that file. A missing or
+  non-executable decoder fails the job; the Python decoder module and the
+  extension's `filter_bam_stdio` entry are removed.
 - Adopt D030: the M13–M17 performance and presentation cycle replaces D029's
   M13/M14 plan.
 - Start D029 efficiency measurement and stronger-baseline qualification; no new

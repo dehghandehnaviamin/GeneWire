@@ -14,6 +14,9 @@ test = false
 doctest = false
 
 [dependencies]
+# Not linked into the extension. The in-tree build backend compiles its
+# `genewire-bam-filter` executable into the wheel; this path dependency keeps
+# the crate in maturin's source distribution and the locked graph.
 genewire-bam = { path = "../genewire-bam" }
 genewire-core = { path = "../genewire-core" }
 pyo3 = { version = "=0.30.1", features = ["extension-module", "abi3-py310"] }

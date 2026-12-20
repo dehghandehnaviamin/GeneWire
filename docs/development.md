@@ -26,13 +26,13 @@ cargo fmt --all -- --check
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-The first command creates/updates the local environment and builds the native
-extension. Reinstalling the package ensures Rust source changes are rebuilt.
-An alternative development rebuild, after that environment exists, is:
-
-```bash
-VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --locked
-```
+The first command creates/updates the local environment and builds both native
+artifacts through the in-tree build backend: the PyO3 extension and the
+`genewire-bam-filter` decoder executable, which it places (untracked) at
+`python/genewire/genewire-bam-filter`. Reinstalling the package ensures Rust
+source changes are rebuilt. `maturin develop` and the bare `maturin build` CLI
+bypass that backend: they rebuild only the extension and leave a missing or
+stale decoder, so use the `uv sync` command above after Rust changes.
 
 The Python test group pins pysam 0.24.1, whose installed HTSlib/samtools reports
 1.24. It is also the optional `analysis` extra; the byte reader alone does not
@@ -119,8 +119,11 @@ transport, exit_code, output_committed and cleanup_complete fields. The filter
 region must match stream.region, the tuple from the original Client.open call.
 Local invalid configuration raises GeneWireError before altering the stream.
 
-The built-in subprocess decodes all BAM through the native [RFC 0006](rfcs/0006-native-bam-filter.md)
-filter (Rust, libdeflate-backed BGZF) and writes mapped records whose reference
+The supervisor executes the packaged native [RFC 0006](rfcs/0006-native-bam-filter.md)
+filter (Rust, libdeflate-backed BGZF) directly, with no Python in the child. It
+uses only the executable inside the installed package, never `PATH` or the
+working directory; if that file is missing or not executable the job fails
+`ConsumerFailed` with nothing published. The filter writes mapped records whose reference
 matches and whose alignment overlaps [start, end). pysam is the test oracle;
 `tests/test_native_filter.py` checks parity and stricter-rejection cases.
 AnalysisComplete requires both transport and decoder success. Existing output

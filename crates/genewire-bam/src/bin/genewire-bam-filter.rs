@@ -1,14 +1,21 @@
-//! Diagnostic CLI: `genewire-bam-filter REFERENCE START END [THREADS]`.
+//! `genewire-bam-filter REFERENCE START END [THREADS]`.
 //!
-//! Reads BAM on stdin and writes the filtered BAM on stdout. Exit status 0
-//! means a complete filtered stream was written; any failure exits 1 and
-//! writes nothing to stderr, so diagnostics never carry genomic content.
+//! The supervised product decoder: `genewire.analysis` executes the copy
+//! packaged inside the installed `genewire` package directly. It reads BAM on
+//! stdin and writes the filtered BAM on stdout. Exit status 0 means a complete
+//! filtered stream was written; any failure exits non-zero and writes nothing
+//! to stderr, so diagnostics never carry genomic content or query values.
 
 use std::num::NonZero;
 use std::process::ExitCode;
 
 fn run() -> Option<()> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // Non-UTF-8 arguments are rejected here rather than by a panicking
+    // `std::env::args`.
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|value| value.into_string().ok())
+        .collect::<Option<Vec<String>>>()?;
     if !(3..=4).contains(&args.len()) {
         return None;
     }
@@ -28,6 +35,9 @@ fn run() -> Option<()> {
 }
 
 fn main() -> ExitCode {
+    // A panic must not print its message (which may carry values) to stderr;
+    // it still ends the process with a non-zero status.
+    std::panic::set_hook(Box::new(|_| {}));
     match run() {
         Some(()) => ExitCode::SUCCESS,
         None => ExitCode::FAILURE,

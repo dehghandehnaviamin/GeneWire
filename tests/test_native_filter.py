@@ -1,6 +1,7 @@
 """RFC 0006 native filter truth: parity with the pysam worker on original synthetic BAM."""
 from collections import Counter
 import gzip
+import os
 from pathlib import Path
 import random
 import struct
@@ -12,22 +13,20 @@ import unittest
 import pysam
 from pysam.libcbgzf import BGZFile
 
+from genewire import analysis
 from test_bam_semantics import ALIGNMENTS, CASES, records, write_fixture
 
 EOF_BLOCK = bytes.fromhex("1f8b08040000000000ff0600424302001b0003000000000000000000")
 
 
-NATIVE_CALL = ("import sys; from genewire._native import filter_bam_stdio as f; "
-               "raise SystemExit(0 if f(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])) else 1)")
+PACKAGED_FILTER = Path(analysis.__file__).resolve().parent / analysis.DECODER_NAME
 
 
 def run_native(data, reference, start, end, threads=1):
-    """One thread uses the actual product child; other counts call the same extension."""
-    if threads == 1:
-        args = [sys.executable, "-m", "genewire._bam_native_consumer", reference, str(start), str(end)]
-    else:
-        args = [sys.executable, "-c", NATIVE_CALL, reference, str(start), str(end), str(threads)]
-    return subprocess.run(args, input=data, capture_output=True, timeout=60)
+    """Run the decoder executable the product launches, from the installed package."""
+    args = [str(PACKAGED_FILTER), reference, str(start), str(end), str(threads)]
+    return subprocess.run(args, input=data, capture_output=True, timeout=60,
+                          env={"PATH": os.defpath, "LC_ALL": "C", "LANG": "C"})
 
 
 def run_pysam(data, reference, start, end):
@@ -234,6 +233,28 @@ class NativeFilterTruthTests(unittest.TestCase):
                                   ("uncompressed-bam", uncompressed)):
                 with self.subTest(case=name):
                     self.assertNotEqual(run_native(payload, "chrSynthetic", 0, 1000).returncode, 0)
+
+    def test_invalid_arguments_fail_silently_before_reading_input(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "source.bam"
+            write_fixture(source)
+            data = source.read_bytes()
+            cases = {
+                "too-few": ["chrSynthetic", "0"],
+                "too-many": ["chrSynthetic", "0", "10", "1", "extra"],
+                "non-numeric-start": ["chrSynthetic", "x", "10"],
+                "negative-end": ["chrSynthetic", "0", "-1"],
+                "empty-region": ["chrSynthetic", "10", "10"],
+                "zero-threads": ["chrSynthetic", "0", "10", "0"],
+                "too-many-threads": ["chrSynthetic", "0", "10", "9"],
+                "non-utf8-reference": [b"chr\xff", "0", "10"],
+            }
+            for name, arguments in cases.items():
+                with self.subTest(case=name):
+                    result = subprocess.run([str(PACKAGED_FILTER), *arguments], input=data,
+                                            capture_output=True, timeout=60, env={})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual((result.stdout, result.stderr), (b"", b""))
 
     def test_missing_eof_marker_is_tolerated_like_htslib(self):
         with TemporaryDirectory() as directory:

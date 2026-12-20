@@ -1,18 +1,21 @@
 """Supervised analysis gates, provisional staging and bounded failure cleanup."""
+import gzip
 import os
 import json
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
 import time
 import unittest
 from unittest.mock import patch
 
 import pysam
 
-from genewire import GeneWireError
+from genewire import Cancellation, GeneWireError, analysis
 from genewire.analysis import filter_bam, _supervise
 from test_python_stream import client, service, write_bam
 
@@ -289,6 +292,150 @@ raise SystemExit(99)
                 filter_bam(stream, "unused.bam", "chr", 1, 2)
             self.assertEqual(stream.result().state, "New")
             self.assertEqual(seen, [])
+
+
+@unittest.skipUnless(os.name == "posix", "The analysis supervisor currently requires POSIX")
+class PackagedDecoderTests(unittest.TestCase):
+    """filter_bam executes only the native decoder inside the installed package."""
+
+    def setUp(self):
+        self.packaged = Path(analysis.__file__).resolve().parent / analysis.DECODER_NAME
+        self.assertTrue(self.packaged.is_file(), "the build must install the packaged decoder")
+        original_popen = subprocess.Popen
+        self.children = []
+
+        def start(*args, **kwargs):
+            child = original_popen(*args, **kwargs)
+            self.children.append(child)
+            return child
+
+        patcher = patch("genewire.analysis.subprocess.Popen", side_effect=start)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_filter(self, payload, directory, *, reference="chrSynthetic", start=0, end=1000,
+                   delay=0, package=None, **kwargs):
+        target = Path(directory) / "out.bam"
+        with service(payload, delay=delay) as (origin, _, _), client(origin) as c:
+            stream = c.open("s", reference, start, end)
+            if package is None:
+                report = filter_bam(stream, target, reference, start, end, **kwargs)
+            else:
+                # Relocate the package directory the decoder is resolved from.
+                with patch.object(analysis, "__file__", str(Path(package) / "analysis.py")):
+                    report = filter_bam(stream, target, reference, start, end, **kwargs)
+        return report, target
+
+    def assert_failed_closed(self, report, target, error="ConsumerFailed"):
+        self.assertEqual((report.state, report.error), ("Failed", error), report)
+        self.assertFalse(report.output_committed)
+        self.assertTrue(report.cleanup_complete, report)
+        self.assertFalse(target.exists())
+        self.assertEqual(list(target.parent.glob("*.partial")), [])
+        for child in self.children:
+            self.assertIsNotNone(child.poll(), "decoder left running")
+
+    def bam(self, directory):
+        source = Path(directory) / "source.bam"
+        write_bam(source)
+        return source.read_bytes()
+
+    def test_product_execs_the_packaged_decoder_without_python(self):
+        with TemporaryDirectory() as directory, TemporaryDirectory() as output:
+            report, target = self.run_filter(self.bam(directory), output, start=99, end=101)
+            self.assertEqual(report.state, "AnalysisComplete", report)
+            self.assertEqual([c.args for c in self.children],
+                             [[str(self.packaged), "chrSynthetic", "99", "101", "1"]])
+            with pysam.AlignmentFile(str(target), "rb") as bam:
+                self.assertEqual(sorted(r.query_name for r in bam), ["B", "C", "D"])
+
+    def test_missing_or_unusable_decoder_fails_closed_without_fallback(self):
+        with TemporaryDirectory() as directory:
+            payload = self.bam(directory)
+            decoys = Path(directory) / "decoys"
+            decoys.mkdir()
+            marker = Path(directory) / "decoy-ran"
+            decoy = decoys / analysis.DECODER_NAME
+            decoy.write_text(f"#!/bin/sh\ntouch '{marker}'\ncat\n")
+            decoy.chmod(0o755)
+
+            def missing(package):
+                pass
+
+            def not_executable(package):
+                shutil.copyfile(self.packaged, package / analysis.DECODER_NAME)
+                (package / analysis.DECODER_NAME).chmod(0o644)
+
+            def symlink(package):
+                (package / analysis.DECODER_NAME).symlink_to(self.packaged)
+
+            def directory_entry(package):
+                (package / analysis.DECODER_NAME).mkdir()
+
+            for case in (missing, not_executable, symlink, directory_entry):
+                with self.subTest(case=case.__name__), TemporaryDirectory() as package, \
+                        TemporaryDirectory() as output:
+                    case(Path(package))
+                    self.children.clear()
+                    # A decoder on PATH or in the working directory is never used.
+                    previous = os.getcwd()
+                    os.chdir(decoys)
+                    try:
+                        with patch.dict(os.environ, {"PATH": f"{decoys}{os.pathsep}{os.environ['PATH']}"}):
+                            report, target = self.run_filter(payload, output, package=package)
+                    finally:
+                        os.chdir(previous)
+                    self.assert_failed_closed(report, target)
+                    self.assertEqual(self.children, [], "no child may start without the decoder")
+                    self.assertIsNone(report.exit_code)
+                    self.assertNotEqual(report.transport.state, "TransportComplete")
+                    self.assertFalse(marker.exists())
+
+    def test_copied_package_directory_decoder_is_used(self):
+        with TemporaryDirectory() as directory, TemporaryDirectory() as package, \
+                TemporaryDirectory() as output:
+            shutil.copy2(self.packaged, Path(package) / analysis.DECODER_NAME)
+            report, _ = self.run_filter(self.bam(directory), output, start=99, end=101, package=package)
+            self.assertEqual(report.state, "AnalysisComplete", report)
+            self.assertEqual(self.children[0].args[0],
+                             str(Path(package).resolve() / analysis.DECODER_NAME))
+
+    def test_decoder_nonzero_exit_and_malformed_input_fail_closed(self):
+        with TemporaryDirectory() as directory:
+            payload = self.bam(directory)
+            for name, data, reference in (("unknown-reference", payload, "absent"),
+                                          ("truncated", payload[:-40], "chrSynthetic"),
+                                          ("not-bam", b"invalid BAM input", "chrSynthetic"),
+                                          ("uncompressed", gzip.decompress(payload), "chrSynthetic")):
+                with self.subTest(case=name), TemporaryDirectory() as output:
+                    self.children.clear()
+                    report, target = self.run_filter(data, output, reference=reference)
+                    self.assert_failed_closed(report, target)
+                    self.assertEqual(report.exit_code, 1)
+
+    def test_deadline_terminates_a_blocked_native_decoder(self):
+        with TemporaryDirectory() as directory, TemporaryDirectory() as output:
+            began = time.monotonic()
+            report, target = self.run_filter(self.bam(directory), output, delay=2,
+                                             timeout_s=.3, cleanup_timeout_s=1)
+            self.assertLess(time.monotonic() - began, 2)
+            self.assert_failed_closed(report, target, "DeadlineExceeded")
+            self.assertEqual(report.exit_code, -signal.SIGTERM)
+            self.assertEqual(report.transport.state, "Cancelled")
+
+    def test_cancellation_terminates_a_blocked_native_decoder(self):
+        token = Cancellation()
+        with TemporaryDirectory() as directory, TemporaryDirectory() as output:
+            timer = threading.Timer(.3, token.cancel)
+            timer.start()
+            try:
+                report, target = self.run_filter(self.bam(directory), output, delay=2,
+                                                 cancellation=token, cleanup_timeout_s=1)
+            finally:
+                timer.cancel()
+            self.assert_failed_closed(report, target, "Cancelled")
+            self.assertEqual(report.exit_code, -signal.SIGTERM)
+            self.assertEqual(len(self.children), 1)
 
 
 if __name__ == "__main__":
