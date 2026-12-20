@@ -98,6 +98,31 @@ They matched in every run. The counts equal A2's eligible-block counts:
 | remaining | 2,381 | 155,212,740 |
 | full | 3,174 | 206,888,890 |
 
+### Re-check after the ISIZE correction
+
+The tables above were measured with the first RFC 0007 binary. The 2026-12-20
+review then found that it did not require ISIZE to equal the inflated length
+(see RFC 0007, Review correction). The fixed binary inflates with libdeflate
+directly. It was measured again with the same method, input and seed, against
+the same `before` binary, and against a re-encode-only build of the fixed
+library. Validation passed again: identical decoded payloads for every query
+and method, and one EOF block each. Output sizes were unchanged, and the stages
+cross-check again matched the copied-block counts above at 1 and 4 threads.
+
+Paired elapsed medians against `before` (minimum to maximum of seven pairs in
+parentheses):
+
+| Query | after / before, 1 thread | after / before, 4 threads | re-encode / before, 1 thread | re-encode / before, 4 threads |
+| --- | --- | --- | --- | --- |
+| one-percent | 0.872 (0.843–1.201) | 0.862 (0.734–0.969) | 0.917 (0.912–0.943) | 0.893 (0.761–1.139) |
+| half | 0.282 (0.280–0.287) | 0.348 (0.326–0.377) | 0.897 (0.894–0.909) | 0.757 (0.701–0.799) |
+| remaining | 0.216 (0.210–0.230) | 0.275 (0.191–0.358) | 0.913 (0.891–0.935) | 0.731 (0.520–0.863) |
+| full | 0.190 (0.170–0.217) | 0.260 (0.193–0.349) | 0.908 (0.904–0.953) | 0.724 (0.600–0.773) |
+
+The medians are within a few hundredths of the first run. The ranges are
+wider in this run (one `one-percent` and several four-thread pairs). The fix
+shows no material timing change; it is not measured further here.
+
 ## Observations, including negative ones
 
 - **Output is larger.** It grew by 9.8% (`one-percent`) to 10.1% (`half`,
