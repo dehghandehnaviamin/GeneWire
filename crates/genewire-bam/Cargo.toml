@@ -9,7 +9,11 @@ description = "Experimental native BAM overlap filter for the supervised GeneWir
 publish = false
 
 [dependencies]
+libdeflater = { workspace = true }
 noodles-bgzf = { workspace = true }
+
+[dev-dependencies]
+zlib-rs = { workspace = true }
 
 [[bin]]
 name = "genewire-bam-filter"

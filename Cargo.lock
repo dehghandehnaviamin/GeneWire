@@ -282,7 +282,9 @@ dependencies = [
 name = "genewire-bam"
 version = "0.3.0-alpha.1"
 dependencies = [
+ "libdeflater",
  "noodles-bgzf",
+ "zlib-rs",
 ]
 
 [[package]]

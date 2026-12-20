@@ -80,6 +80,14 @@ def bgzf_frame(payload, level=6):
             + struct.pack("<II", zlib.crc32(payload), len(payload)))
 
 
+def crafted_frame(data, crc, isize):
+    """A BGZF block deflating `data` but declaring the given CRC32 and ISIZE."""
+    deflate = zlib.compressobj(6, zlib.DEFLATED, -15)
+    body = deflate.compress(data) + deflate.flush()
+    return (b"\x1f\x8b\x08\x04\x00\x00\x00\x00\x00\xff\x06\x00BC\x02\x00"
+            + struct.pack("<H", 18 + len(body) + 8 - 1) + body + struct.pack("<II", crc, isize))
+
+
 def bgzf_cut(raw, cuts, level=6, eof=True):
     """BGZF whose blocks end at `cuts`; records and the header may straddle them."""
     blocks, start = [], 0
@@ -383,6 +391,50 @@ class NativeFilterTruthTests(unittest.TestCase):
                 self.assertFalse(report.output_committed)
                 self.assertFalse(target.exists())
                 self.assertEqual(sorted(p.name for p in root.iterdir()), ["source.bam"])
+
+    def test_rfc0007_isize_must_equal_the_inflated_length(self):
+        """Review regression: a short inflate must never borrow stale or zero bytes."""
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.bam"
+            write_fixture(source, [(f"r{i:02d}", 0, "chrSynthetic", i, "100M", "A" * 100)
+                                   for i in range(11)])
+            raw = gzip.decompress(source.read_bytes())
+            header, items = split_records(raw)
+            one = [struct.pack("<I", len(r)) + r for r in items]
+            a, b = b"".join(one[:10]), one[10]
+            self.assertEqual(len(a), 10 * len(b))
+            prefix = bgzf_frame(header) + bgzf_frame(a)
+            short = a[:-40]
+            cases = {
+                # Review proof of concept: CRC over the previous block's leftover bytes.
+                "stale-previous-block": crafted_frame(b, zlib.crc32(b + a[len(b):]), len(a)),
+                "zero-padding": crafted_frame(b, zlib.crc32(b + bytes(40)), len(b) + 40),
+                # Review proof of concept: the block's last 40 bytes are missing.
+                "truncated-block": crafted_frame(short, zlib.crc32(short + bytes(40)), len(a)),
+                "isize-over-64k": crafted_frame(b, zlib.crc32(b), 65537),
+                "isize-larger": crafted_frame(b, zlib.crc32(b), len(b) + 1),
+                "isize-smaller": crafted_frame(b, zlib.crc32(b[:-1]), len(b) - 1),
+            }
+            for name, frame in cases.items():
+                data = prefix + frame + EOF_BLOCK
+                for threads in (1, 3):
+                    with self.subTest(case=name, threads=threads):
+                        native = run_native(data, "chrSynthetic", 0, 1000, threads)
+                        self.assertEqual((native.returncode, native.stderr), (1, b""))
+                        self.assertFalse(native.stdout.endswith(EOF_BLOCK))
+                with self.subTest(case=name, path="filter_bam"), service(data) as (origin, _, _), \
+                        client(origin) as c:
+                    target = root / f"out-{name}.bam"
+                    report = analysis.filter_bam(c.open("s", "chrSynthetic", 0, 1000), target,
+                                                 "chrSynthetic", 0, 1000)
+                    self.assertEqual((report.state, report.error), ("Failed", "ConsumerFailed"))
+                    self.assertFalse(target.exists())
+                    self.assertEqual(sorted(p.name for p in root.iterdir()), ["source.bam"])
+            honest = prefix + crafted_frame(b, zlib.crc32(b), len(b)) + EOF_BLOCK
+            native = run_native(honest, "chrSynthetic", 0, 1000)
+            self.assertEqual((native.returncode, native.stderr), (0, b""))
+            self.assertEqual(self.assert_valid_output(native.stdout, directory), 11)
 
     def test_missing_eof_marker_is_tolerated_like_htslib(self):
         with TemporaryDirectory() as directory:

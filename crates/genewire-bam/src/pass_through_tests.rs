@@ -203,20 +203,62 @@ fn push_cuts(cuts: &mut Vec<usize>, from: usize, to: usize) {
     }
 }
 
+/// Splits BGZF bytes into frames by `BSIZE`, without the code under test.
 fn frames(data: &[u8]) -> Vec<Vec<u8>> {
-    let mut input = Cursor::new(data);
     let mut all = Vec::new();
-    let mut frame = Vec::new();
-    while read_frame(&mut input, &mut frame).unwrap() {
-        all.push(frame.clone());
+    let mut at = 0;
+    while at < data.len() {
+        let size = usize::from(u16::from_le_bytes([data[at + 16], data[at + 17]])) + 1;
+        all.push(data[at..at + size].to_vec());
+        at += size;
     }
     all
 }
 
+/// Decodes BGZF bytes with an oracle independent of libdeflate, noodles and
+/// the code under test: zlib-rs must consume the whole deflate body, produce
+/// exactly ISIZE bytes and match the stored CRC32.
 fn decompress(data: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
-    bgzf::io::Reader::new(data).read_to_end(&mut out).unwrap();
+    for frame in frames(data) {
+        assert_eq!(frame[..4], [0x1f, 0x8b, 0x08, 0x04]);
+        let body = &frame[18..frame.len() - 8];
+        let crc32 = le_u32(&frame[frame.len() - 8..]);
+        let isize = le_u32(&frame[frame.len() - 4..]) as usize;
+        assert!(isize <= MAX_BLOCK_DATA);
+        let mut block = vec![0u8; isize + 1];
+        let mut inflater = zlib_rs::Inflate::new(false, 15);
+        let status = inflater
+            .decompress(body, &mut block, zlib_rs::InflateFlush::Finish)
+            .unwrap();
+        assert_eq!(status, zlib_rs::Status::StreamEnd);
+        assert_eq!(inflater.total_in(), body.len() as u64);
+        assert_eq!(inflater.total_out(), isize as u64);
+        block.truncate(isize);
+        assert_eq!(zlib_rs::crc32::crc32(0, &block), crc32);
+        out.extend_from_slice(&block);
+    }
     out
+}
+
+/// A BGZF frame with the given deflate body and trailer fields, unchecked.
+fn raw_frame(body: &[u8], crc32: u32, isize: u32) -> Vec<u8> {
+    let mut frame = vec![
+        0x1f, 0x8b, 0x08, 0x04, 0, 0, 0, 0, 0, 0xff, 6, 0, b'B', b'C', 2, 0,
+    ];
+    frame.extend_from_slice(&((FRAME_HEADER + body.len() + 8 - 1) as u16).to_le_bytes());
+    frame.extend_from_slice(body);
+    frame.extend_from_slice(&crc32.to_le_bytes());
+    frame.extend_from_slice(&isize.to_le_bytes());
+    frame
+}
+
+fn raw_deflate(data: &[u8]) -> Vec<u8> {
+    let mut compressor = libdeflater::Compressor::new(libdeflater::CompressionLvl::default());
+    let mut body = vec![0u8; compressor.deflate_compress_bound(data.len())];
+    let len = compressor.deflate_compress(data, &mut body).unwrap();
+    body.truncate(len);
+    body
 }
 
 /// The output ends with the EOF block, and no other block is empty.
@@ -578,4 +620,89 @@ fn failures_after_copied_blocks_stay_failures() {
             assert!(output.windows(all[1].len()).any(|w| w == all[1]));
         }
     }
+}
+
+/// An input whose header block and ten-record block are valid and copyable,
+/// followed by `tail` frames and the EOF block. Also returns that block's
+/// payload and one more record of the same size.
+fn after_copyable_block(tail: &[Vec<u8>]) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+    let records = aligned_records(10);
+    let s = stream(&records);
+    let block = s.bytes[s.header_len..].to_vec();
+    let mut input = bgzf_blocks(&s.bytes, &[s.header_len, s.bytes.len()], 1, false);
+    for frame in tail {
+        input.extend_from_slice(frame);
+    }
+    input.extend_from_slice(&BGZF_EOF);
+    let one = Rec::mapped(100, 100).input_bytes();
+    (input, block, one)
+}
+
+/// RFC 0007 review regression: ISIZE must equal the real inflated length.
+/// Each case fails at 1 and 3 threads in both framings, and leaves no EOF.
+#[test]
+fn isize_must_equal_the_inflated_length() {
+    let (_, a, b) = after_copyable_block(&[]);
+    assert_eq!(a.len(), 10 * b.len());
+    let body = raw_deflate(&b);
+    // The review's proof of concept: a short block whose ISIZE and CRC cover
+    // the previous block's leftover bytes, which used to publish nine copies.
+    let stale = [&b[..], &a[b.len()..]].concat();
+    let stale_frame = raw_frame(&body, libdeflater::crc32(&stale), a.len() as u32);
+    // A short block whose ISIZE and CRC cover zero padding.
+    let padded = [&b[..], &[0u8; 40][..]].concat();
+    let zero_frame = raw_frame(&body, libdeflater::crc32(&padded), padded.len() as u32);
+    // The review's truncated frame: the deflate data lacks the block's last 40
+    // bytes, while ISIZE and CRC describe the full length with zero padding.
+    // The zeros fall in the last record's qualities, so the records still
+    // validate and the old code copied this frame verbatim.
+    let short = &a[..a.len() - 40];
+    let zero_tail = [short, &[0u8; 40][..]].concat();
+    let truncated_frame = raw_frame(
+        &raw_deflate(short),
+        libdeflater::crc32(&zero_tail),
+        a.len() as u32,
+    );
+    let cases = [
+        ("stale-previous-block", stale_frame),
+        ("zero-padding", zero_frame),
+        ("truncated-deflate", truncated_frame),
+        (
+            "isize-over-64k",
+            raw_frame(&body, libdeflater::crc32(&b), 65537),
+        ),
+        (
+            "isize-larger",
+            raw_frame(&body, libdeflater::crc32(&b), b.len() as u32 + 1),
+        ),
+        (
+            "isize-smaller",
+            raw_frame(
+                &body,
+                libdeflater::crc32(&b[..b.len() - 1]),
+                b.len() as u32 - 1,
+            ),
+        ),
+    ];
+    let query = Query::new("chr1", 0, 1_000_000).unwrap();
+    for (name, frame) in cases {
+        let (input, _, _) = after_copyable_block(std::slice::from_ref(&frame));
+        for threads in [1, 3] {
+            for framing in [Framing::PassThrough, Framing::Reencode] {
+                let (result, output) = run_filter(&input, &query, threads, framing);
+                assert!(result.is_err(), "{name} {threads} {framing:?}");
+                assert!(!output.ends_with(&BGZF_EOF), "{name}");
+            }
+        }
+        // A failed inflate leaves no earlier block's bytes observable.
+        let mut data = a.clone();
+        assert!(inflate(&frame, &mut data).is_err(), "{name}");
+        assert!(data.is_empty(), "{name}");
+    }
+    // The same frame with an honest trailer is accepted.
+    let honest = raw_frame(&body, libdeflater::crc32(&b), b.len() as u32);
+    let (input, _, _) = after_copyable_block(&[honest]);
+    let (result, output) = run_filter(&input, &query, 1, Framing::PassThrough);
+    assert_eq!(result.unwrap().records_kept, 11);
+    assert_one_eof(&output);
 }

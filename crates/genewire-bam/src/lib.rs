@@ -320,12 +320,36 @@ fn read_frame<R: Read>(input: &mut R, frame: &mut Vec<u8>) -> io::Result<bool> {
     Ok(true)
 }
 
-/// Inflates one frame with noodles-bgzf, which checks its header, CRC32 and ISIZE.
+/// Validates one raw frame (from [`read_frame`]) and inflates it into `data`.
+///
+/// The header must be a BGZF header as noodles-bgzf accepts it (gzip magic,
+/// deflate, `FEXTRA`, one `BC` subfield). ISIZE must be at most 64 KiB, the
+/// deflate data must produce exactly ISIZE bytes, and CRC32 is computed over
+/// exactly those bytes. On failure `data` is empty, so no earlier block's
+/// bytes can be observed. Bytes after the final deflate block inside a frame
+/// are not detected (libdeflater does not report consumed input); HTSlib
+/// tolerates them as well, and the produced data is still fully checked.
 fn inflate(frame: &[u8], data: &mut Vec<u8>) -> io::Result<()> {
-    data.resize(MAX_BLOCK_DATA, 0);
-    // A buffer of at least 64 KiB makes noodles inflate the block directly into it.
-    let len = bgzf::io::Reader::new(frame).read(data)?;
-    data.truncate(len);
+    data.clear();
+    let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    let (body, trailer) = frame
+        .get(FRAME_HEADER..)
+        .and_then(|rest| rest.split_at_checked(rest.len().checked_sub(8)?))
+        .ok_or_else(invalid)?;
+    if frame[..4] != [0x1f, 0x8b, 0x08, 0x04] || frame[10..16] != [6, 0, b'B', b'C', 2, 0] {
+        return Err(invalid());
+    }
+    let crc32 = le_u32(trailer);
+    let isize = le_u32(&trailer[4..]) as usize;
+    if isize > MAX_BLOCK_DATA {
+        return Err(invalid());
+    }
+    data.resize(isize, 0);
+    let produced = libdeflater::Decompressor::new().deflate_decompress(body, data);
+    if produced != Ok(isize) || libdeflater::crc32(data) != crc32 {
+        data.clear();
+        return Err(invalid());
+    }
     Ok(())
 }
 
