@@ -1,15 +1,20 @@
-//! Native BAM mapped-read overlap filter (RFC 0006).
+//! Native BAM mapped-read overlap filter (RFC 0006, RFC 0007).
 //!
 //! Reads one BGZF BAM stream and writes one BGZF BAM stream containing the
 //! header block unchanged and each kept record's bytes, with HTSlib's
-//! recomputed `bin`. Validation follows HTSlib 1.24 `bam_read1`/`sam_read1`
-//! where accepting more input would be unsafe; it is stricter elsewhere.
-//! Errors never carry record contents.
+//! recomputed `bin`. Input blocks that hold only kept, unchanged records on
+//! record boundaries are copied compressed (RFC 0007); everything else is
+//! re-encoded. Validation follows HTSlib 1.24 `bam_read1`/`sam_read1` where
+//! accepting more input would be unsafe; it is stricter elsewhere. Errors
+//! never carry record contents.
 
-use std::io::{self, BufRead, Read, Write};
+use std::collections::VecDeque;
+use std::io::{self, Read, Write};
+use std::mem;
 use std::num::NonZero;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
 
 use noodles_bgzf as bgzf;
 
@@ -22,6 +27,19 @@ pub const MAX_THREADS: usize = 8;
 
 const UNMAPPED: u16 = 0x4;
 const FIXED_LEN: usize = 32;
+
+/// Largest BGZF block payload (ISIZE).
+const MAX_BLOCK_DATA: usize = 1 << 16;
+/// Payload per re-encoded block: the noodles-bgzf 0.53 writer's limit, so
+/// re-encoded spans are framed exactly as RFC 0006 output was.
+const MAX_STAGED: usize = MAX_BLOCK_DATA - 18 - 8 - 15;
+/// BGZF frame header length, up to and including `BSIZE`.
+const FRAME_HEADER: usize = 18;
+/// The BGZF end-of-file marker block.
+const BGZF_EOF: [u8; 28] = [
+    0x1f, 0x8b, 0x08, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x06, 0x00, 0x42, 0x43, 0x02, 0x00,
+    0x1b, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+];
 
 /// Why a stream was rejected. Variants carry no input data.
 #[derive(Debug)]
@@ -76,6 +94,17 @@ pub fn stdout_file() -> io::Result<std::fs::File> {
 pub struct Stats {
     pub records_read: u64,
     pub records_kept: u64,
+    /// Input blocks copied compressed under RFC 0007.
+    pub blocks_copied: u64,
+}
+
+/// How kept records are framed in the output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Framing {
+    /// RFC 0007, the product setting: copy eligible input blocks compressed.
+    PassThrough,
+    /// RFC 0006: re-encode every kept byte at level 6 (for comparison).
+    Reencode,
 }
 
 /// A unit of work inside one filter run, as seen by a [`Probe`].
@@ -85,7 +114,8 @@ pub enum Stage {
     Read,
     /// Record validation and the overlap predicate.
     Parse,
-    /// Writer calls: BGZF compression plus output write (header and finish included).
+    /// Writer calls: BGZF compression, block copies and output write (header
+    /// and finish included).
     Write,
 }
 
@@ -103,6 +133,9 @@ pub trait Probe {
     /// One record's decompressed length, including its 4-byte length prefix,
     /// whether it was kept and whether its written `bin` differs from the input.
     fn record(&mut self, _len: u64, _kept: bool, _bin_changed: bool) {}
+
+    /// One input block copied compressed; `len` is its decompressed length.
+    fn copied(&mut self, _len: u64) {}
 }
 
 /// The product's probe: observes nothing.
@@ -140,7 +173,8 @@ impl Query {
 /// Filter `input` to `output`. `threads` bounds BGZF worker threads (1 = none).
 ///
 /// Nothing is written to `output` before the header and requested reference
-/// are admitted. On error, partial output must be discarded by the caller.
+/// are admitted, and the BGZF EOF block is written only after the whole input
+/// was accepted. On error, partial output must be discarded by the caller.
 pub fn filter<R, W>(
     input: R,
     output: W,
@@ -151,15 +185,24 @@ where
     R: Read + Send + 'static,
     W: Write + Send + 'static,
 {
-    filter_probed(input, output, query, threads, &mut NoProbe)
+    filter_probed(
+        input,
+        output,
+        query,
+        threads,
+        Framing::PassThrough,
+        &mut NoProbe,
+    )
 }
 
-/// [`filter`] with a diagnostic [`Probe`]; output and errors are identical.
+/// [`filter`] with a chosen [`Framing`] and a diagnostic [`Probe`]. Decoded
+/// output and errors do not depend on either.
 pub fn filter_probed<R, W, P>(
     input: R,
     output: W,
     query: &Query,
     threads: NonZero<usize>,
+    framing: Framing,
     probe: &mut P,
 ) -> Result<Stats, FilterError>
 where
@@ -167,178 +210,447 @@ where
     W: Write + Send + 'static,
     P: Probe,
 {
-    if threads.get() > MAX_THREADS {
+    let threads = threads.get();
+    if threads > MAX_THREADS {
         return Err(FilterError::InvalidQuery);
     }
-    let open = Arc::new(AtomicBool::new(true));
-    let gated = Gate {
-        inner: output,
-        open: Arc::clone(&open),
+    let pool = || (threads > 1).then(|| Pool::new(threads));
+    let blocks = Blocks {
+        input,
+        pool: pool(),
+        ahead: VecDeque::new(),
+        depth: threads + 1,
+        ended: false,
+        current: Block::default(),
+        pos: 0,
     };
-    if threads.get() == 1 {
-        let reader = bgzf::io::Reader::new(input);
-        run(
-            reader,
-            move || Output::Single(bgzf::io::Writer::new(gated)),
-            query,
-            open,
-            probe,
-        )
-    } else {
-        let reader = bgzf::io::MultithreadedReader::with_worker_count(threads, input);
-        run(
-            io::BufReader::new(reader),
-            move || {
-                Output::Multi(bgzf::io::MultithreadedWriter::with_worker_count(
-                    threads, gated,
-                ))
-            },
-            query,
-            open,
-            probe,
-        )
-    }
+    let output = Output {
+        sink: output,
+        staged: Vec::with_capacity(MAX_STAGED),
+        pool: pool(),
+        pending: VecDeque::new(),
+        depth: threads + 1,
+    };
+    run(blocks, output, query, framing, probe)
 }
 
-/// Refuses writes once closed, so a BGZF writer finishing on drop after a
-/// failure cannot append an EOF block that makes partial output look complete.
-struct Gate<W> {
-    inner: W,
-    open: Arc<AtomicBool>,
+fn worker_failed<E>(_: E) -> io::Error {
+    io::Error::other("worker failed")
 }
 
-impl<W: Write> Write for Gate<W> {
-    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
-        if !self.open.load(Ordering::Acquire) {
-            return Err(io::ErrorKind::BrokenPipe.into());
+type Job = Box<dyn FnOnce() + Send>;
+
+/// Fixed worker threads; each job returns its result on its own channel, so
+/// callers keep results in submission order.
+struct Pool {
+    jobs: Option<mpsc::Sender<Job>>,
+    workers: Vec<JoinHandle<()>>,
+}
+
+impl Pool {
+    fn new(threads: usize) -> Self {
+        let (jobs, queue) = mpsc::channel::<Job>();
+        let queue = Arc::new(Mutex::new(queue));
+        let workers = (0..threads)
+            .map(|_| {
+                let queue = Arc::clone(&queue);
+                thread::spawn(move || {
+                    loop {
+                        let job = match queue.lock() {
+                            Ok(queue) => queue.recv(),
+                            Err(_) => return,
+                        };
+                        let Ok(job) = job else { return };
+                        // A failed job drops its result sender; the receiver reports it.
+                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+                    }
+                })
+            })
+            .collect();
+        Pool {
+            jobs: Some(jobs),
+            workers,
         }
-        self.inner.write(data)
     }
 
-    fn flush(&mut self) -> io::Result<()> {
-        if !self.open.load(Ordering::Acquire) {
-            return Err(io::ErrorKind::BrokenPipe.into());
+    fn submit<T: Send + 'static>(&self, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+        let (done, result) = mpsc::sync_channel(1);
+        if let Some(jobs) = &self.jobs {
+            let _ = jobs.send(Box::new(move || {
+                let _ = done.send(work());
+            }));
         }
-        self.inner.flush()
+        result
     }
 }
 
-/// Closes the gate on every exit path except a completed finish.
-struct CloseOnDrop {
-    open: Arc<AtomicBool>,
-    armed: bool,
-}
-
-impl Drop for CloseOnDrop {
+impl Drop for Pool {
     fn drop(&mut self) {
-        if self.armed {
-            self.open.store(false, Ordering::Release);
+        drop(self.jobs.take());
+        for worker in self.workers.drain(..) {
+            let _ = worker.join();
         }
     }
 }
 
-enum Output<W: Write + Send + 'static> {
-    Single(bgzf::io::Writer<W>),
-    Multi(bgzf::io::MultithreadedWriter<W>),
+/// One input BGZF block: its exact compressed frame and its validated data.
+#[derive(Default)]
+struct Block {
+    frame: Vec<u8>,
+    data: Vec<u8>,
 }
 
-impl<W: Write + Send + 'static> Output<W> {
-    fn write_all(&mut self, data: &[u8]) -> io::Result<()> {
-        match self {
-            Output::Single(w) => w.write_all(data),
-            Output::Multi(w) => w.write_all(data),
-        }
-    }
-
-    fn finish(self) -> io::Result<()> {
-        match self {
-            Output::Single(w) => w.finish().and_then(|mut inner| inner.flush()),
-            Output::Multi(w) => w.finish().and_then(|mut inner| inner.flush()),
-        }
-    }
-}
-
-fn run<R, W, F, P>(
-    mut reader: R,
-    make_output: F,
-    query: &Query,
-    open: Arc<AtomicBool>,
-    probe: &mut P,
-) -> Result<Stats, FilterError>
-where
-    R: BufRead,
-    W: Write + Send + 'static,
-    F: FnOnce() -> Output<W>,
-    P: Probe,
-{
-    let (header, selected) =
-        probe.stage(Stage::Read, || read_header(&mut reader, &query.reference))?;
-    if !selected.iter().any(|&s| s) {
-        return Err(FilterError::UnknownReference);
-    }
-    let n_ref = selected.len();
-    // Declared before the guard so the guard drops first and closes the gate.
-    let mut output = make_output();
-    let mut guard = CloseOnDrop { open, armed: true };
-    probe.stage(Stage::Write, || output.write_all(&header))?;
-    probe.header(header.len() as u64);
-    drop(header);
-
-    let mut stats = Stats::default();
-    let mut record = Vec::new();
-    let mut size = [0u8; 4];
-    let mut cigar = Vec::new();
-    while probe.stage(Stage::Read, || {
-        read_record(&mut reader, &mut size, &mut record)
-    })? {
-        stats.records_read += 1;
-        let len = 4 + record.len() as u64;
-        let verdict = probe.stage(Stage::Parse, || {
-            inspect(&record, n_ref, &selected, query, &mut cigar)
-        })?;
-        if let Some(bin) = verdict {
-            probe.record(len, true, bin != le_u16(&record[10..]));
-            record[10..12].copy_from_slice(&bin.to_le_bytes());
-            probe.stage(Stage::Write, || {
-                output.write_all(&size)?;
-                output.write_all(&record)
-            })?;
-            stats.records_kept += 1;
-        } else {
-            probe.record(len, false, false);
-        }
-    }
-    probe.stage(Stage::Write, || output.finish())?;
-    guard.armed = false;
-    Ok(stats)
-}
-
-/// Reads the next record's length prefix into `size` and its body into
-/// `record`. Returns `false` at a clean end of stream.
-fn read_record<R: Read>(
-    reader: &mut R,
-    size: &mut [u8; 4],
-    record: &mut Vec<u8>,
-) -> Result<bool, FilterError> {
-    match read_full(reader, size)? {
+/// Reads one raw BGZF frame into `frame`. Returns `false` at a clean end of
+/// stream; a partial frame, including a partial frame header, fails.
+fn read_frame<R: Read>(input: &mut R, frame: &mut Vec<u8>) -> io::Result<bool> {
+    frame.resize(FRAME_HEADER, 0);
+    match read_full(input, frame)? {
         0 => return Ok(false),
-        4 => {}
-        _ => return Err(FilterError::Malformed("partial record length")),
+        FRAME_HEADER => {}
+        _ => return Err(io::ErrorKind::UnexpectedEof.into()),
     }
-    let block_size = u32::from_le_bytes(*size);
+    let size = usize::from(le_u16(&frame[16..])) + 1;
+    if size < FRAME_HEADER + 8 {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    frame.resize(size, 0);
+    if read_full(input, &mut frame[FRAME_HEADER..])? != size - FRAME_HEADER {
+        return Err(io::ErrorKind::UnexpectedEof.into());
+    }
+    Ok(true)
+}
+
+/// Inflates one frame with noodles-bgzf, which checks its header, CRC32 and ISIZE.
+fn inflate(frame: &[u8], data: &mut Vec<u8>) -> io::Result<()> {
+    data.resize(MAX_BLOCK_DATA, 0);
+    // A buffer of at least 64 KiB makes noodles inflate the block directly into it.
+    let len = bgzf::io::Reader::new(frame).read(data)?;
+    data.truncate(len);
+    Ok(())
+}
+
+/// Compresses at most one block's payload into one BGZF frame (level 6).
+fn deflate(data: &[u8]) -> io::Result<Vec<u8>> {
+    let mut writer = bgzf::io::Writer::new(Vec::new());
+    writer.write_all(data)?;
+    writer.flush()?;
+    Ok(writer.into_inner())
+}
+
+/// Input blocks in order, inflated inline or on a pool with bounded read-ahead.
+/// Reading through [`Read`] yields the decompressed stream (used for the header).
+struct Blocks<R> {
+    input: R,
+    pool: Option<Pool>,
+    ahead: VecDeque<Receiver<io::Result<Block>>>,
+    depth: usize,
+    ended: bool,
+    current: Block,
+    /// Read position in `current.data`.
+    pos: usize,
+}
+
+impl<R: Read> Blocks<R> {
+    /// Makes the next non-empty block current; `false` at end of stream.
+    fn advance(&mut self) -> io::Result<bool> {
+        self.pos = 0;
+        loop {
+            let loaded = match &self.pool {
+                None => {
+                    let loaded = read_frame(&mut self.input, &mut self.current.frame)?;
+                    if loaded {
+                        inflate(&self.current.frame, &mut self.current.data)?;
+                    }
+                    loaded
+                }
+                Some(pool) => {
+                    while !self.ended && self.ahead.len() < self.depth {
+                        let mut frame = Vec::new();
+                        if !read_frame(&mut self.input, &mut frame)? {
+                            self.ended = true;
+                            break;
+                        }
+                        self.ahead.push_back(pool.submit(move || {
+                            let mut data = Vec::new();
+                            inflate(&frame, &mut data).map(|()| Block { frame, data })
+                        }));
+                    }
+                    match self.ahead.pop_front() {
+                        Some(result) => {
+                            self.current = result.recv().map_err(worker_failed)??;
+                            true
+                        }
+                        None => false,
+                    }
+                }
+            };
+            if !loaded {
+                self.current.data.clear();
+                return Ok(false);
+            }
+            if !self.current.data.is_empty() {
+                return Ok(true);
+            }
+        }
+    }
+}
+
+impl<R: Read> Read for Blocks<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
+        while self.pos == self.current.data.len() {
+            if !self.advance()? {
+                return Ok(0);
+            }
+        }
+        let len = buf.len().min(self.current.data.len() - self.pos);
+        buf[..len].copy_from_slice(&self.current.data[self.pos..self.pos + len]);
+        self.pos += len;
+        Ok(len)
+    }
+}
+
+/// Ordered BGZF output. Staged bytes are compressed at level 6, inline or on a
+/// pool; copied input frames are written between them unchanged. Nothing is
+/// written implicitly, so an abandoned output never gains an EOF block.
+struct Output<W> {
+    sink: W,
+    staged: Vec<u8>,
+    pool: Option<Pool>,
+    pending: VecDeque<Receiver<io::Result<Vec<u8>>>>,
+    depth: usize,
+}
+
+impl<W: Write> Output<W> {
+    fn write(&mut self, mut data: &[u8]) -> io::Result<()> {
+        while !data.is_empty() {
+            let len = data.len().min(MAX_STAGED - self.staged.len());
+            self.staged.extend_from_slice(&data[..len]);
+            data = &data[len..];
+            if self.staged.len() == MAX_STAGED {
+                self.seal()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Ends the staged span with a complete block.
+    fn seal(&mut self) -> io::Result<()> {
+        if self.staged.is_empty() {
+            return Ok(());
+        }
+        match &self.pool {
+            None => {
+                let frame = deflate(&self.staged)?;
+                self.staged.clear();
+                self.sink.write_all(&frame)
+            }
+            Some(pool) => {
+                let staged = mem::replace(&mut self.staged, Vec::with_capacity(MAX_STAGED));
+                let frame = pool.submit(move || deflate(&staged));
+                self.queue(frame)
+            }
+        }
+    }
+
+    /// Writes one validated input frame unchanged, after everything staged.
+    fn copy(&mut self, frame: &[u8]) -> io::Result<()> {
+        self.seal()?;
+        if self.pool.is_none() {
+            return self.sink.write_all(frame);
+        }
+        let (done, result) = mpsc::sync_channel(1);
+        let _ = done.send(Ok(frame.to_vec()));
+        self.queue(result)
+    }
+
+    fn queue(&mut self, frame: Receiver<io::Result<Vec<u8>>>) -> io::Result<()> {
+        self.pending.push_back(frame);
+        while self.pending.len() > self.depth {
+            self.write_next()?;
+        }
+        Ok(())
+    }
+
+    fn write_next(&mut self) -> io::Result<()> {
+        if let Some(frame) = self.pending.pop_front() {
+            self.sink
+                .write_all(&frame.recv().map_err(worker_failed)??)?;
+        }
+        Ok(())
+    }
+
+    /// Writes everything left, then the EOF block once.
+    fn finish(mut self) -> io::Result<()> {
+        self.seal()?;
+        while !self.pending.is_empty() {
+            self.write_next()?;
+        }
+        self.sink.write_all(&BGZF_EOF)?;
+        self.sink.flush()
+    }
+}
+
+/// Per-run record state: header facts, the query and counts.
+struct Records<'q> {
+    selected: Vec<bool>,
+    query: &'q Query,
+    cigar: Vec<u32>,
+    stats: Stats,
+}
+
+impl Records<'_> {
+    /// Validates one record (length prefix included). Returns its output `bin`
+    /// and whether that differs from the input when kept, or `None`.
+    fn inspect<P: Probe>(
+        &mut self,
+        record: &[u8],
+        probe: &mut P,
+    ) -> Result<Option<(u16, bool)>, FilterError> {
+        self.stats.records_read += 1;
+        let body = &record[4..];
+        let (selected, query, cigar) = (&self.selected, self.query, &mut self.cigar);
+        let verdict = probe.stage(Stage::Parse, || {
+            inspect(body, selected.len(), selected, query, cigar)
+        })?;
+        let kept = verdict.map(|bin| (bin, bin != le_u16(&body[10..])));
+        probe.record(
+            record.len() as u64,
+            kept.is_some(),
+            kept.is_some_and(|(_, changed)| changed),
+        );
+        self.stats.records_kept += u64::from(kept.is_some());
+        Ok(kept)
+    }
+}
+
+/// Writes a kept record (length prefix included) with its output `bin`.
+fn emit<W: Write>(output: &mut Output<W>, record: &[u8], bin: u16) -> io::Result<()> {
+    output.write(&record[..14])?;
+    output.write(&bin.to_le_bytes())?;
+    output.write(&record[16..])
+}
+
+/// Checks a record's length prefix and returns its `block_size`.
+fn record_size(prefix: &[u8]) -> Result<usize, FilterError> {
+    let block_size = le_u32(prefix);
     if (block_size as usize) < FIXED_LEN {
         return Err(FilterError::Malformed("record too short"));
     }
     if block_size > MAX_RECORD_BYTES {
         return Err(FilterError::Malformed("record too large"));
     }
-    record.clear();
-    // Grow with arriving data rather than trusting block_size up front.
-    let got = reader.take(u64::from(block_size)).read_to_end(record)?;
-    if got != block_size as usize {
-        return Err(FilterError::Malformed("partial record"));
+    Ok(block_size as usize)
+}
+
+/// Bytes still missing from a record that crosses block edges.
+fn missing(carry: &[u8]) -> Result<usize, FilterError> {
+    if carry.len() < 4 {
+        return Ok(4 - carry.len());
     }
-    Ok(true)
+    Ok(4 + record_size(carry)? - carry.len())
+}
+
+fn run<R, W, P>(
+    mut blocks: Blocks<R>,
+    mut output: Output<W>,
+    query: &Query,
+    framing: Framing,
+    probe: &mut P,
+) -> Result<Stats, FilterError>
+where
+    R: Read,
+    W: Write,
+    P: Probe,
+{
+    let (header, selected) =
+        probe.stage(Stage::Read, || read_header(&mut blocks, &query.reference))?;
+    if !selected.iter().any(|&s| s) {
+        return Err(FilterError::UnknownReference);
+    }
+    probe.stage(Stage::Write, || output.write(&header))?;
+    probe.header(header.len() as u64);
+    drop(header);
+
+    let mut records = Records {
+        selected,
+        query,
+        cigar: Vec::new(),
+        stats: Stats::default(),
+    };
+    // A record crossing block edges, length prefix included.
+    let mut carry = Vec::new();
+    // The rest of the header's last block is processed first; it holds header
+    // bytes, so it is never copied.
+    let mut at = blocks.pos;
+    let mut aligned = false;
+    loop {
+        let block = &blocks.current;
+        let data = &block.data[..];
+        if !carry.is_empty() {
+            loop {
+                let need = missing(&carry)?;
+                if need == 0 || at == data.len() {
+                    break;
+                }
+                let len = need.min(data.len() - at);
+                carry.extend_from_slice(&data[at..at + len]);
+                at += len;
+            }
+            if missing(&carry)? == 0 {
+                if let Some((bin, _)) = records.inspect(&carry, probe)? {
+                    probe.stage(Stage::Write, || emit(&mut output, &carry, bin))?;
+                }
+                carry.clear();
+            }
+        }
+        // While `copying`, data[..at] holds only kept records with unchanged bytes.
+        let mut copying = aligned && framing == Framing::PassThrough;
+        while at < data.len() {
+            let rest = &data[at..];
+            let size = match rest.get(..4) {
+                Some(prefix) => 4 + record_size(prefix)?,
+                None => usize::MAX,
+            };
+            let Some(record) = rest.get(..size) else {
+                // The record continues in the next block.
+                if copying {
+                    probe.stage(Stage::Write, || output.write(&data[..at]))?;
+                    copying = false;
+                }
+                carry.extend_from_slice(rest);
+                break;
+            };
+            let kept = records.inspect(record, probe)?;
+            if copying && !matches!(kept, Some((_, false))) {
+                probe.stage(Stage::Write, || output.write(&data[..at]))?;
+                copying = false;
+            }
+            if !copying && let Some((bin, _)) = kept {
+                probe.stage(Stage::Write, || emit(&mut output, record, bin))?;
+            }
+            at += size;
+        }
+        if copying {
+            probe.stage(Stage::Write, || output.copy(&block.frame))?;
+            probe.copied(data.len() as u64);
+            records.stats.blocks_copied += 1;
+        }
+        if !probe.stage(Stage::Read, || blocks.advance())? {
+            break;
+        }
+        at = 0;
+        aligned = carry.is_empty();
+    }
+    match carry.len() {
+        0 => {}
+        1..4 => return Err(FilterError::Malformed("partial record length")),
+        _ => return Err(FilterError::Malformed("partial record")),
+    }
+    probe.stage(Stage::Write, || output.finish())?;
+    Ok(records.stats)
 }
 
 fn read_full<R: Read>(reader: &mut R, buf: &mut [u8]) -> io::Result<usize> {
@@ -595,6 +907,9 @@ fn find_long_cigar(aux: &[u8], n_cigar: usize) -> Result<Option<&[u8]>, FilterEr
     }
     Ok(None)
 }
+
+#[cfg(test)]
+mod pass_through_tests;
 
 #[cfg(test)]
 mod tests {

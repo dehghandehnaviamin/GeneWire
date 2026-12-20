@@ -2,9 +2,11 @@
 //!
 //! `genewire-bam-stages PATH REFERENCE START END [THREADS]` filters the BAM
 //! file at PATH exactly as `genewire-bam-filter` does, writes the filtered BAM
-//! on stdout and one JSON object of numbers on stderr: stage durations, counts
-//! and the input BGZF blocks a block pass-through could copy unchanged. It
-//! never prints record names, sequences or paths. Any failure exits 1.
+//! on stdout and one JSON object of numbers on stderr: stage durations, counts,
+//! the input BGZF blocks a block pass-through could copy unchanged and the
+//! blocks the RFC 0007 filter actually copied. It fails if those two counts
+//! differ. It never prints record names, sequences or paths. Any failure
+//! exits 1.
 
 use std::fs::File;
 use std::io::{self, BufReader, Read, Write};
@@ -14,7 +16,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
-use genewire_bam::{Probe, Stage};
+use genewire_bam::{Framing, Probe, Stage};
 
 /// Decompressed sizes (ISIZE) of every BGZF block, read without inflating.
 fn block_sizes(path: &str) -> io::Result<Vec<u64>> {
@@ -155,6 +157,7 @@ struct Recorder {
     header_bytes: u64,
     kept_bytes: u64,
     bin_changed: u64,
+    copied_bytes: u64,
     eligibility: Eligibility,
     failed: bool,
 }
@@ -181,6 +184,10 @@ impl Probe for Recorder {
             Span::Rejected
         };
         self.failed |= self.eligibility.span(len, span).is_err();
+    }
+
+    fn copied(&mut self, len: u64) {
+        self.copied_bytes += len;
     }
 }
 
@@ -225,10 +232,20 @@ fn run() -> Option<String> {
         ..Default::default()
     };
     let started = Instant::now();
-    let stats = genewire_bam::filter_probed(input, output, &query, threads, &mut recorder).ok()?;
+    let stats = genewire_bam::filter_probed(
+        input,
+        output,
+        &query,
+        threads,
+        Framing::PassThrough,
+        &mut recorder,
+    )
+    .ok()?;
     let total = started.elapsed().as_nanos() as u64;
     let e = &recorder.eligibility;
-    if recorder.failed || !e.complete() {
+    let copied_matches =
+        stats.blocks_copied == e.eligible && recorder.copied_bytes == e.eligible_bytes;
+    if recorder.failed || !e.complete() || !copied_matches {
         return None;
     }
     let [read, parse, write] = recorder.nanos;
@@ -239,7 +256,8 @@ fn run() -> Option<String> {
             "\"input_bytes\":{},\"header_bytes\":{},\"records_read\":{},\"records_kept\":{},",
             "\"kept_bytes\":{},\"kept_bin_changed\":{},\"output_bytes\":{},",
             "\"eligible_blocks\":{},\"eligible_bytes\":{},\"lost_to_header\":{},",
-            "\"lost_to_edges\":{},\"lost_to_rejection\":{},\"lost_to_bin\":{}}}"
+            "\"lost_to_edges\":{},\"lost_to_rejection\":{},\"lost_to_bin\":{},",
+            "\"copied_blocks\":{},\"copied_bytes\":{}}}"
         ),
         threads,
         total,
@@ -262,6 +280,8 @@ fn run() -> Option<String> {
         e.lost[1],
         e.lost[2],
         e.lost[3],
+        stats.blocks_copied,
+        recorder.copied_bytes,
     ))
 }
 
