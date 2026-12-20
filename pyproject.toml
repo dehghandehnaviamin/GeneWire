@@ -1,6 +1,8 @@
 [build-system]
 requires = ["maturin==1.16.0"]
-build-backend = "maturin"
+build-backend = "genewire_build_backend"
+# maturin plus the second native artifact; see build_backend/.
+backend-path = ["build_backend"]
 
 [project]
 name = "genewire"
@@ -28,4 +30,11 @@ test = ["maturin==1.16.0", "pysam==0.24.1"]
 manifest-path = "crates/genewire-python/Cargo.toml"
 python-source = "python"
 module-name = "genewire._native"
-include = [{ path = "LICENSE", format = "sdist" }, { path = "NOTICE", format = "sdist" }]
+include = [
+    { path = "LICENSE", format = "sdist" },
+    { path = "NOTICE", format = "sdist" },
+    { path = "build_backend/genewire_build_backend.py", format = "sdist" },
+    # Compiled by the in-tree backend before maturin writes a wheel.
+    { path = "python/genewire/genewire-bam-filter", format = "wheel" },
+]
+exclude = [{ path = "python/genewire/genewire-bam-filter", format = "sdist" }]

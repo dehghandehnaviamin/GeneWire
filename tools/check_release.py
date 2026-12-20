@@ -46,7 +46,7 @@ def check(directory,artifacts):
     require(reports['competitive']['implementation_file_sha256']==hashes, 'evidence source mismatch: competitive')
     require(package["observations"]["installed"]["installed_outside_checkout"] and package["observations"]["analysis_installed_with_locked_hashes"],"isolated install missing")
     require(all(package['observations'].get(name) is True for name in ('fresh_isolated_build_target','archive_source_bytes_matched',
-            'wheel_python_source_bytes_matched','installed_native_range_api')), 'fresh source-derived native artifact qualification missing')
+            'wheel_python_source_bytes_matched','installed_native_range_api','packaged_native_decoder_qualified')), 'fresh source-derived native artifact qualification missing')
     require(package["observations"]["demo"]["new_requests_after_release"]==0,"installed released job refetched input")
     require(package['observations']['demo']['manifest_verified'], 'installed manifest integrity missing')
     resume=package['observations']['resume_demo']

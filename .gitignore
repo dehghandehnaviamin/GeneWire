@@ -68,3 +68,6 @@ synthetic-example/
 *.private-manifest.json
 synthetic-batch-example/
 synthetic-resume-example/
+
+# Native decoder built into the package by the in-tree build backend
+/python/genewire/genewire-bam-filter

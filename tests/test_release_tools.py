@@ -8,9 +8,11 @@ from tempfile import TemporaryDirectory
 import subprocess
 import shutil
 import tomllib
+import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import check_advisories
+import check_package
 import check_release
 
 
@@ -90,6 +92,49 @@ class AdvisoryTests(unittest.TestCase):
             opener.return_value.open.side_effect=response
             with self.assertRaisesRegex(RuntimeError,"invalid advisory"):
                 check_advisories.run()
+
+
+class PackagedDecoderQualificationTests(unittest.TestCase):
+    """The artifact check rejects a wheel without a usable native decoder entry."""
+
+    ELF = b"\x7fELF" + b"\0" * 60 + b"GLIBC_2.17\0GLIBC_2.34\0"
+    MACHO = b"\xcf\xfa\xed\xfe" + b"\0" * 60
+
+    def check(self, entries, name):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            with zipfile.ZipFile(path, "w") as archive:
+                for entry, payload, mode in entries:
+                    info = zipfile.ZipInfo(entry)
+                    info.external_attr = mode << 16
+                    archive.writestr(info, payload)
+            with zipfile.ZipFile(path) as archive:
+                return check_package.packaged_decoder(archive, name)
+
+    def test_valid_entries_are_described(self):
+        mac = self.check([("genewire/genewire-bam-filter", self.MACHO, 0o100755)],
+                         "genewire-0-cp310-abi3-macosx_11_0_arm64.whl")
+        self.assertEqual((mac["format"], mac["mode"]), ("Mach-O 64-bit", "0o755"))
+        linux = self.check([("genewire/genewire-bam-filter", self.ELF, 0o100755)],
+                           "genewire-0-cp310-abi3-manylinux_2_38_x86_64.whl")
+        self.assertEqual(linux["max_glibc_symbol_version"], "2.34")
+
+    def test_missing_non_executable_foreign_or_too_new_decoder_fails(self):
+        mac = "genewire-0-cp310-abi3-macosx_11_0_arm64.whl"
+        linux = "genewire-0-cp310-abi3-manylinux_2_28_x86_64.whl"
+        cases = {
+            "missing": ([("genewire/cli.py", b"", 0o100644)], mac, KeyError),
+            "not-executable": ([("genewire/genewire-bam-filter", self.MACHO, 0o100644)], mac, RuntimeError),
+            "symlink": ([("genewire/genewire-bam-filter", self.MACHO, 0o120755)], mac, RuntimeError),
+            "script": ([("genewire/genewire-bam-filter", b"#!/bin/sh\n", 0o100755)], mac, RuntimeError),
+            "wrong-platform": ([("genewire/genewire-bam-filter", self.ELF, 0o100755)], mac, RuntimeError),
+            "glibc-newer-than-tag": ([("genewire/genewire-bam-filter", self.ELF, 0o100755)], linux, RuntimeError),
+            "plain-linux-tag": ([("genewire/genewire-bam-filter", self.ELF, 0o100755)],
+                                "genewire-0-cp310-abi3-linux_x86_64.whl", RuntimeError),
+        }
+        for label, (entries, name, error) in cases.items():
+            with self.subTest(case=label), self.assertRaises(error):
+                self.check(entries, name)
 
 
 if __name__=="__main__":unittest.main()
