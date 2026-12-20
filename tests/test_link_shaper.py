@@ -21,7 +21,9 @@ from _competitive_support import Meter, gateway
 # Lower bounds are enforced by the shaper and are tight; upper bounds allow
 # scheduler noise on shared CI hosts.
 EARLY = .003
-LATE = .08
+# Lower bounds are the shaper's guarantee and stay tight. Upper bounds only
+# reject gross over-delay: hosted macOS runners overran 80 ms by up to 0.3 s.
+LATE = .4
 PAYLOAD = random.Random(20261220).randbytes(3*1024**2+12345)
 
 
@@ -98,7 +100,8 @@ class LinkShaperTests(unittest.TestCase):
         self.assertEqual(result['accepted_connections'], 1)
 
     def test_added_rtt_charges_handshake_once_and_each_exchange(self):
-        rtt = .1
+        # rtt > LATE keeps a fresh (2 RTT) and a reused (1 RTT) exchange disjoint.
+        rtt = .5
         result = calibrate(LinkProfile('rtt', rtt_seconds=rtt), transfer_bytes=65536, pings=4)
         self.assertGreaterEqual(result['first_exchange_seconds'], 2*rtt-EARLY)
         self.assertLess(result['first_exchange_seconds'], 2*rtt+LATE)
