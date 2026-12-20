@@ -29,6 +29,12 @@ compression may differ from HTSlib; truth compares decoded records and headers.
 
 - Input must be BGZF-framed. Each block's CRC32 and ISIZE are checked. Plain
   gzip and uncompressed BAM are rejected, which is stricter than HTSlib.
+  Correction (2026-12-20): the M13 implementation inflated through
+  noodles-bgzf 0.53. It did not require the inflated length to equal ISIZE,
+  and it computed CRC32 over an ISIZE-sized buffer that could hold stale or
+  zero bytes. [RFC 0007](0007-bgzf-block-pass-through.md) frame validation
+  now requires exactly ISIZE produced bytes and a CRC over exactly those
+  bytes. No published release contained the native filter.
 - Magic must be `BAM\1`. `l_text` and `n_ref` must be non-negative. Every
   reference name must be non-empty, NUL-terminated with no interior NUL, and
   its length must be non-negative. Header size is bounded.

@@ -35,9 +35,8 @@ semantic truth contract.
 
 An input block is copied verbatim only when all of these hold:
 
-1. Its BGZF frame passed the same checks as every other block. The header is
-   checked by noodles-bgzf 0.53 (gzip magic, deflate, `FEXTRA`, a single
-   `BC` subfield with `XLEN` 6). Its CRC32 and ISIZE match its inflated data.
+1. Its BGZF frame passed the same checks as every other block (see Frame
+   validation).
 2. Its decompressed data is non-empty. Empty blocks, including any EOF
    marker in the input, are never copied.
 3. It contains no header bytes. The block holding the end of the BAM header
@@ -60,6 +59,30 @@ The decision for a block is made only after the whole block was validated and
 every record in it was inspected. A record that spans blocks is assembled in
 the existing bounded record buffer. It makes each block it touches
 ineligible.
+
+### Frame validation
+
+The filter reads every frame itself and checks it before using any of its
+bytes:
+
+- The header must be what noodles-bgzf 0.53 accepts: gzip magic, deflate,
+  `FLG` = `FEXTRA`, and `XLEN` 6 holding one `BC` subfield of length 2.
+  `BSIZE` must cover at least the header and trailer.
+- ISIZE must be at most 65,536.
+- The deflate data is inflated with libdeflate (`libdeflater` 1.26.1, the
+  binding noodles-bgzf already uses) into a buffer of exactly ISIZE bytes. It
+  must produce exactly ISIZE bytes. A longer stream fails as insufficient
+  space, and a shorter one fails as a length mismatch.
+- CRC32 is computed over exactly the produced bytes and must equal the stored
+  value.
+- After a failure the block buffer is empty, so no earlier block's bytes can
+  be observed. The inline and pooled paths run the same checks, so the result
+  does not depend on the thread count.
+
+Bytes after the final deflate block inside a frame are not detected, because
+libdeflater does not report how much input was consumed. The produced data is
+still fully checked. HTSlib also tolerates such bytes: on 2026-12-20, pysam
+0.24.1 read all records of a frame with 8 junk bytes after its deflate data.
 
 ### Output framing
 
@@ -102,11 +125,16 @@ queue, so thread count does not change the output bytes.
   These replace the noodles-bgzf reader and writer buffers, so pass-through
   adds no per-block buffer. A record that crosses a block edge is held in the
   record buffer, which RFC 0006 already bounds by `MAX_RECORD_BYTES`.
-- 2–8 threads: at most `threads + 1` input blocks in flight (frame and
-  inflated data) and at most `threads + 1` output blocks in flight (staged
-  spans being compressed, or copies of input frames). That is at most 9 of
-  each, about 64 KiB per buffer. The previous noodles-bgzf multithreaded
-  reader and writer held queues of a similar size.
+- 2–8 threads, input: at most `threads + 2` blocks, each a frame plus its
+  inflated data. Up to `threads + 1` are queued for inflation, and one is the
+  current block.
+- 2–8 threads, output: at most `threads + 2` entries, each a staged span being
+  compressed or a copy of an input frame. The queue holds `threads + 1`
+  entries and briefly one more before the oldest is written. There is also
+  one staging buffer being filled.
+- At eight threads that is at most 10 input blocks and 10 output entries, at
+  about 64 KiB per buffer. The previous noodles-bgzf multithreaded reader and
+  writer held queues of a similar size.
 
 ### Failure behavior (G5, G8)
 
@@ -120,6 +148,32 @@ blocks, as it could hold re-encoded blocks before. The supervisor
 links its private staging file to the destination and removes it. A Python
 test injects a CRC failure after copied blocks and checks that nothing is
 published.
+
+#### Review correction: ISIZE must equal the inflated length
+
+An independent review on 2026-12-20 found that the first RFC 0007
+implementation did not compare ISIZE with the real inflated length. It
+inflated through noodles-bgzf 0.53, which sizes its output buffer to ISIZE,
+discards libdeflate's produced length and computes CRC32 over the whole
+buffer. A block that inflated to fewer bytes than ISIZE was therefore accepted
+when its stored CRC covered the real bytes plus the rest of the buffer:
+
+- At one thread, the rest of the buffer held the previous block's bytes. The
+  review showed exit 0 with nine fabricated copies of earlier records.
+- The pooled path used fresh zeroed buffers, so the same input could pass at
+  one thread count and fail at another.
+- A block missing its last 40 bytes, with ISIZE and CRC over zero padding, was
+  copied verbatim. HTSlib then rejected the published output.
+
+The RFC 0006 implementation had the same acceptance through the noodles-bgzf
+reader. It existed from M13, and pass-through made it worse by copying such
+frames. No published release contained the native filter; the public 0.2.0a1
+alpha decodes with pysam. Frame validation above is the fix. Regression tests
+cover these layouts and the ISIZE cases at 1 and 3 threads, in both framings
+and through `filter_bam`, with oracles independent of libdeflate and
+noodles-bgzf.
+
+#### Partial frame headers
 
 One framing check is stricter than before. RFC 0006 read frames through
 noodles-bgzf, which treats fewer than 18 trailing bytes as a clean end of
@@ -166,11 +220,20 @@ accepted.
    - re-encode-only framing equals the noodles-bgzf writer's framing;
    - the RFC 0006 negative controls (truncation mid-block, partial record,
      bad CRC, bad ISIZE, a partial frame header, invalid records after copied
-     blocks).
-2. Python tests through the product extension. Crafted BAMs with straddling
+     blocks);
+   - the review's ISIZE cases: a short inflate whose CRC covers the previous
+     block's bytes or zero padding, a block missing its last 40 bytes, ISIZE
+     above 64 KiB, and ISIZE larger or smaller than the produced length.
+
+   Decoded output is checked with zlib-rs, which is independent of libdeflate,
+   noodles-bgzf and the filter. It must consume the whole deflate body,
+   produce exactly ISIZE bytes and match the stored CRC32.
+2. Python tests through the packaged product binary. Crafted BAMs with straddling
    records, a header sharing a block with records, and stale `bin` values must
    match the pysam oracle. Output must be readable by pysam with one EOF
-   block. A late CRC failure must not publish anything.
+   block. A late CRC failure must not publish anything. The review's ISIZE
+   layouts, built with Python's zlib, must exit 1 with empty stderr at 1 and
+   3 threads, and must publish nothing through `filter_bam`.
 3. The `genewire-bam-stages` diagnostic reports copied blocks and bytes. It
    fails if they differ from its independent eligibility count.
 4. An informal before/after run, labeled as such. The formal gate is the
