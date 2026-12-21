@@ -201,14 +201,23 @@ pub fn effective_uid() -> u32 {
     unsafe { libc::geteuid() }
 }
 
-/// Start the decoder in a new session (`start_new_session=True`): setsid in
-/// the child between fork and exec. std resets the child's signal mask to
-/// empty and SIGPIPE to its default on this path (J8).
+/// Start the decoder in a new session (`start_new_session=True`) with an
+/// empty signal mask, in the child between fork and exec. The inherited
+/// SIGINT/SIGTERM block must not reach the decoder, or it would ignore the
+/// supervisor's TERM (J8). Caught signals revert to their default action at
+/// exec, and std restores SIGPIPE's default on this path.
 pub fn new_session(command: &mut Command) {
-    // SAFETY: the closure runs in the forked child before exec and calls only
-    // setsid, which is async-signal-safe and touches no parent memory.
+    // SAFETY: the closure runs in the forked child before exec. It uses only
+    // a local `sigset_t` (initialized by sigemptyset before sigprocmask reads
+    // it) and the async-signal-safe calls sigemptyset, sigprocmask and
+    // setsid; it touches no parent memory.
     unsafe {
         command.pre_exec(|| {
+            let mut empty: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut empty);
+            if libc::sigprocmask(libc::SIG_SETMASK, &empty, std::ptr::null_mut()) != 0 {
+                return Err(io::Error::last_os_error());
+            }
             if libc::setsid() < 0 {
                 return Err(io::Error::last_os_error());
             }
