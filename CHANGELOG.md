@@ -12,9 +12,14 @@
   - **Addresses:** only the native core's IP grammar is accepted. A scoped
     IPv6 address such as `fe80::1%en0` is now `InvalidConfig`/`schema`,
     exit 2, instead of `InvalidQuery`, exit 1.
+  - **Scope of the narrowing:** the JSON and address rules apply to every
+    operation that reads a job file through `load_job`: `fetch`, `recover`,
+    `inspect`, `clean`, `manifest` and each batch member. The batch plan file
+    and the source manifest file themselves still use the lenient parser.
   - **Credentials:** a token variable whose value is not valid UTF-8 is now
-    `InvalidConfig`/`control_token_env`, exit 2, instead of `InternalFailure`,
-    exit 1.
+    `InvalidConfig`/`control_token_env`, exit 2. For `fetch`, `recover`,
+    `inspect`, `clean` and `manifest` it was `InternalFailure`, exit 1. For a
+    batch member it was `InvalidConfig`/`batch_plan`, exit 2.
   - **Fetch without pysam:** `fetch` no longer requires the analysis extra and
     never returns `MissingAnalysisDependency`. `recover` keeps that check.
   - **Contract corpus:** `tests/fetch_contract/` checks this contract.

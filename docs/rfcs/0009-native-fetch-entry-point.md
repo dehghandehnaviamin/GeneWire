@@ -256,6 +256,14 @@ observable result unless a P item says otherwise.
 - Text validity is `recovery._valid_text`: a non-empty string of at most 4,096
   UTF-8 bytes with no code point below 32 and none in 127–159.
 - Booleans are not integers anywhere (`type(x) is int`).
+- `-0` is the integer 0 wherever an integer is read (Python's `int("-0")`);
+  `-0.0` is a float. So `"start": -0` is accepted as 0, and
+  `"timeout_ms": -0` fails as `timeout_ms`, not as `schema`.
+- Destination origins are checked in file order, each origin's checks
+  completing before the next origin starts. The first failing origin decides
+  the field (`destinations` or `schema`), not the first in sorted order.
+- Nesting depth is bounded before or while parsing, and every over-deep
+  outcome (the explicit bound, a parser recursion limit) is `schema`.
 - Defaults: 1 GiB for both byte limits, `timeout_s` 600, `cleanup_timeout_s` 5,
   `timeout_ms` 600,000, loopback false, no token, no CA.
 

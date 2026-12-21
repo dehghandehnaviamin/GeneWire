@@ -32,13 +32,13 @@ difference disappears or changes.
 | `cases/arguments.json` | J1 argument grammar, `--help`, `--version` | 9 |
 | `cases/config_file.json` | J2 configuration-file and CA-file reads: size, mode, link, FIFO, directory, missing file or parent | 25 |
 | `cases/grammar.json` | P2 JSON grammar: encodings and BOM, non-finite numbers, surrogates, invalid UTF-8, depth, duplicates | 34 |
-| `cases/fields.json` | J3 field checks, boundaries and check order | 112 |
+| `cases/fields.json` | J3 field checks, boundaries, check order, `-0` and destination file order | 122 |
 | `cases/paths.json` | J4 `pathlib` destination forms; the workspace is never created | 6 |
 | `cases/credentials.json` | J5/P6 token variable: absent, empty, oversized, non-UTF-8, gate order | 7 |
 | `cases/gates.json` | J7 destination-exists and manifest gates | 7 |
 | `cases/scenarios.json` | Runs against the runner's loopback service with a synthetic BAM: success with and without a token, invalid BAM | 3 |
 
-That is 268 cases in total, each run in a fresh private directory against its
+That is 278 cases in total, each run in a fresh private directory against its
 own loopback service.
 
 ## Case format

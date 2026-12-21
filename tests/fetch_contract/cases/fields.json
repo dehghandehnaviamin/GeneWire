@@ -2497,6 +2497,209 @@
      "operation": "fetch"
     }
    }
+  },
+  {
+   "id": "fields.start-negative-zero",
+   "text_replace": [
+    [
+     "\"start\": 99",
+     "\"start\": -0"
+    ]
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.end-negative-zero",
+   "text_replace": [
+    [
+     "\"end\": 101",
+     "\"end\": -0"
+    ]
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.start-negative-zero-float",
+   "text_replace": [
+    [
+     "\"start\": 99",
+     "\"start\": -0.0"
+    ]
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.version-negative-zero",
+   "text_replace": [
+    [
+     "\"version\": 1",
+     "\"version\": -0"
+    ]
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.timeout-ms-negative-zero",
+   "raw_members": [
+    "\"timeout_ms\": -0"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_ms",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.timeout-s-negative-zero",
+   "raw_members": [
+    "\"timeout_s\": -0"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.timeout-s-negative-zero-float",
+   "raw_members": [
+    "\"timeout_s\": -0.0"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.destinations-file-order-address-first",
+   "rfc": [
+    "J3",
+    "P3"
+   ],
+   "config_raw": "{\"version\": 1, \"service\": \"{origin}/reads/\", \"destinations\": {\"http://b.invalid/\": {\"addresses\": [\"not-an-address\"]}, \"http://a.invalid/\": {\"addresses\": \"x\"}}, \"object_id\": \"synthetic\", \"reference\": \"chrSynthetic\", \"start\": 99, \"end\": 101, \"destination\": \"output.bam\", \"loopback_http_for_tests\": true}",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.destinations-file-order-policy-first",
+   "rfc": [
+    "J3"
+   ],
+   "config_raw": "{\"version\": 1, \"service\": \"{origin}/reads/\", \"destinations\": {\"http://b.invalid/\": {\"addresses\": \"x\"}, \"http://a.invalid/\": {\"addresses\": [\"not-an-address\"]}}, \"object_id\": \"synthetic\", \"reference\": \"chrSynthetic\", \"start\": 99, \"end\": 101, \"destination\": \"output.bam\", \"loopback_http_for_tests\": true}",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
+  },
+  {
+   "id": "fields.destinations-file-order-extra-key-first",
+   "rfc": [
+    "J3"
+   ],
+   "config_raw": "{\"version\": 1, \"service\": \"{origin}/reads/\", \"destinations\": {\"http://b.invalid/\": {\"addresses\": [\"127.0.0.1\"], \"extra\": 1}, \"http://a.invalid/\": {\"addresses\": [\"not-an-address\"]}}, \"object_id\": \"synthetic\", \"reference\": \"chrSynthetic\", \"start\": 99, \"end\": 101, \"destination\": \"output.bam\", \"loopback_http_for_tests\": true}",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "f": [
+    "F02"
+   ]
   }
  ]
 }

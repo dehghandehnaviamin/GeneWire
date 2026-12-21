@@ -100,8 +100,11 @@ def _read(path, limit, *, private):
 
 
 # The deepest valid configuration is 4 (object > destinations > policy >
-# addresses). 32 leaves headroom and stays far below both serde_json's 128 and
-# CPython's recursion limit, so the explicit bound is always reached first.
+# addresses). 32 leaves headroom below serde_json's 128. The bound is checked
+# only after json.loads has parsed the whole document, so deeper input can
+# raise RecursionError first (sooner on a small thread stack). load_job and
+# load_plan catch RecursionError and report it as schema as well, so every
+# outcome of over-deep input is the same InvalidConfig/schema.
 CONFIG_JSON_DEPTH = 32
 
 
