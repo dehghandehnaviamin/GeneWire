@@ -348,8 +348,11 @@ is therefore found by the connection's local and peer addresses (hyper-util
   `getsockname` and `getpeername` and then set the option: three system calls
   inline, with the cache lock released first. A descriptor that no longer
   names the connection starts one new background scan. The owner-local cache
-  holds at most 16 connections and evicts the least recently used; a hit
-  refreshes an entry.
+  holds at most 32 connections and evicts the least recently used; a hit
+  refreshes an entry. 32 is the RFC 0008 bound on pooled sockets that can
+  serve a response at the largest valid limits
+  ([RFC 0008](0008-bounded-parallel-ranges.md#socket-bound-restates-rfc-0004-phase-2));
+  this fix first used 16, the C-1 bound with room for background connects.
 - **Safety.** These are the project's first `unsafe` blocks (the two address
   calls and `setsockopt`), recorded under T10 of the
   [security model](../spec/security-model.md). The descriptor is used only as

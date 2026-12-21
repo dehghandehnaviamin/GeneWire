@@ -38,9 +38,9 @@ switch.
 
 Why 3: a ticket has 8–9 URLs, so three in flight already cut the chain of
 round trips about threefold in the ideal case. The busy-socket bound per client
-grows linearly with the setting (below). Each extra request also adds one
-library read buffer that the logical window does not count (see the memory
-bound), so the default stays well below the maximum of 4.
+grows linearly with the setting (below). Each extra request also adds up to
+two library read buffers that the logical window does not count (see the
+memory bound), so the default stays below the maximum of 4.
 
 ## Design
 
@@ -115,12 +115,13 @@ charge in `current_payload_bytes`/`peak_payload_bytes` and reports it as
 binding does not expose it.
 
 This is still a logical count, not process memory. Outside the window, each
-in-flight response has the library's own read buffer and, for HTTPS, TLS
-buffers: up to `parallel_ranges` per query instead of one. A prefetch task
-holds at most one library fragment at a time, and that fragment lives in the
-response's current read buffer, so prefetch retains no further library
-buffers. The library's buffer size is a dependency property, not a GeneWire
-bound. The earlier statement that hyper fragments never exceed 417,792 bytes
+in-flight response holds up to two library read buffers (the view its reader
+or prefetch task holds, plus hyper's one-item body slot), as on the sequential
+path, and, for HTTPS, TLS buffers: up to `parallel_ranges` responses per query
+instead of one. A prefetch task holds at most one library fragment at a time
+and does not poll for the next one until it has copied it, so it retains no
+more library buffers per response than the sequential reader does. The
+library's buffer size is a dependency property, not a GeneWire bound. The earlier statement that hyper fragments never exceed 417,792 bytes
 was wrong: a fragment of 507,904 bytes was observed on loopback with the locked
 dependencies, because a read fills the spare capacity of the buffer.
 
@@ -198,8 +199,10 @@ client, even when it is prefetched.
   an unfinished socket, and drops its buffer, which returns its credit. If the
   wait times out, close reports `CleanupTimeout` and keeps the unconfirmed
   handles, so a retried close waits for them again rather than reporting
-  completion. A panic in a task still held by a slot reports
-  `InternalFailure`. The query slot is held until cleanup completes. Dropping
+  completion. A panic in any prefetch task reports `InternalFailure`: a
+  joined handle reports its own, and every task records a panic in a
+  per-query flag that close checks after the tracker is empty, so a task whose
+  slot was dropped is covered too. The query slot is held until cleanup completes. Dropping
   the client shuts down its runtime and with it any remaining task.
 - **Client close race (pre-existing).** `Client::close` stops admission before
   it fails the queries. A request attempted in between is refused with
@@ -230,6 +233,18 @@ client, even when it is prefetched.
 Unchanged: four entries, LRU eviction, idle timeout (default 4 s), HTTP/1.1
 only, reqwest retries disabled, close/clear behavior.
 
+**Delayed-ACK flush (RFC 0004 amendment, Linux).** Prefetch requests go
+through the same `Transport::get`, so a prefetched response on a reused pooled
+socket gets the same `TCP_QUICKACK` flush as the current block's; a Nagle-held
+prefetch head would otherwise stall in the same way. A connection's first
+response and unpooled requests stay unflushed. The flush's descriptor cache
+holds at most 32 connections: the pooled sockets that can serve a response at
+the largest valid limits, idle 4·p plus busy `max_queries`·p with p = 4 and
+`max_queries` = 4. A pending background connect has served no response and
+has no entry. With the defaults (24) the cache keeps every live pooled socket
+plus eight entries of closed connections before it evicts a live one, which
+would then be unflushed for one response and rescanned on the next.
+
 ## Required tests
 
 Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests):
@@ -244,7 +259,9 @@ Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests
 - Real retention: one-byte segments are coalesced into allocations sized to
   the declared lengths (20,000 + 30,000 bytes charged in total). A unit test
   shows that 100,000 one-byte fragments, each pinning an 8 KiB owner, leave no
-  owner alive. A credit unit test covers back-pressure, the charge of whole
+  owner alive once copied: the task's single held view (and hyper's body slot,
+  outside this test) is the only library storage left, as on the sequential
+  path. A credit unit test covers back-pressure, the charge of whole
   allocations and the return of every byte.
 - A later block fails validation (wrong `Content-Range`), or its body is
   truncated, while the current block is still streaming. The read is
@@ -257,8 +274,10 @@ Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests
 - Cancellation with three requests in flight closes all three sockets. Close
   ends both prefetch tasks before it returns (the tracker is empty), and then
   every runtime task, hyper connections included, ends.
-- Close waits for a task whose promotion was interrupted, and a retried close
-  after `CleanupTimeout` still waits for an unconfirmed task.
+- Close waits for a task whose promotion was interrupted. A retried close
+  after `CleanupTimeout` still waits for an unconfirmed task held only by the
+  retained handle list (not by the tracker). A panic in a tracked task with no
+  slot handle makes close report `InternalFailure`.
 - A prefetched response head that arrives after more than the idle timeout,
   but before promotion, is accepted. A head that never arrives fails with
   `DeadlineExceeded` one idle timeout after promotion, after the whole earlier
@@ -273,6 +292,12 @@ Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests
 - Four concurrent parallel queries stay within the restated bound, and the
   idle sockets settle at or below 4·p.
 - `parallel_ranges` 0 and 5 are rejected.
+- ACK flush with p = 3: more flushes than the three responses that are not
+  prefetched could produce, so prefetched responses are flushed, and never
+  more than the responses on reused sockets; none off Linux. A split-write
+  Nagle server with nine 100-byte ranges on reused sockets keeps the median
+  query under 40 ms on Linux. The descriptor cache keeps every socket of the
+  largest bound and evicts only the least recently used one beyond it.
 
 The existing C-1 tests that count data sockets now pin `parallel_ranges = 1`.
 The Python binding tests restate the idle bound, and the recovery harness
@@ -281,7 +306,9 @@ passes unchanged.
 ## Untested or not established
 
 - No hosted Linux/macOS CI run and no envelope measurement yet; no speed or
-  efficiency claim.
+  efficiency claim. The Linux ACK flush paths, including the flush-count and
+  split-write timing assertions above, were compiled and run on macOS only,
+  where they reduce to zero flushes; they are confirmed only by Linux CI.
 - The stale-socket race of RFC 0004 (FIN after checkout) is unchanged and
   still has no deterministic test. It may now occur on several sockets of one
   query.
