@@ -34,7 +34,7 @@ difference disappears or changes.
 | `cases/arguments.json` | J1 argument grammar, repeated `--config`, `--help`, `--version` | 11 |
 | `cases/config_file.json` | J2 configuration-file and CA-file reads: size, mode, link, FIFO, directory, missing file or parent | 25 |
 | `cases/grammar.json` | P2 JSON grammar: encodings and BOM, non-finite numbers, surrogates, invalid UTF-8, depth, duplicates | 34 |
-| `cases/fields.json` | J3 field checks, boundaries, check order, `-0` and destination file order | 122 |
+| `cases/fields.json` | J3 field checks, boundaries, check order, `-0`, destination file order and the default workspace | 124 |
 | `cases/paths.json` | J4 `pathlib` destination forms; the workspace is never created | 6 |
 | `cases/credentials.json` | J5/P6 token variable: absent, empty, oversized, non-UTF-8, gate order | 7 |
 | `cases/gates.json` | J7 destination-exists and manifest gates | 7 |
@@ -42,7 +42,7 @@ difference disappears or changes.
 | `cases/decoder.json` | J9/J10 decoder launch, supervision and cleanup: copied package with the real decoder; missing, non-executable, symlinked or directory decoder; spawn failure; destination created after the gate; early and late non-zero exit; abrupt kill; deadline; stdout and stderr budgets; a decoder that ignores TERM; late transport failure after decoder success; mislabeled SAM and CRAM | 17 |
 | `cases/transport.json` | RFC case family 10 from a scripted service: ticket 403, malformed ticket, truncated body, 200 for a range, `timeout_ms` exceeded, result budget exceeded | 6 |
 
-That is 303 cases in total, each run in a fresh private directory against its
+That is 305 cases in total, each run in a fresh private directory against its
 own loopback service. The CA-file cases are listed in `config_file.json` with
 the `ca_file.` prefix.
 
@@ -69,6 +69,9 @@ A case holds:
   - Generators written as `{"$gen": ...}` build long values (`repeat`, `list`,
     `origins`, `nested`, `digits`).
   - Placeholders: `{origin}`, `{root}` (the case directory) and `{config}`.
+- **Directory:** `config_dir` places the configuration in that new private
+  subdirectory of the case directory (so it becomes the configuration's
+  parent).
 - **File:** `config_file` is `regular` (the default), `symlink`,
   `dangling_symlink`, `hardlink`, `fifo`, `directory`, `missing` or
   `missing_parent`. `config_mode` defaults to `0600`.
@@ -165,10 +168,13 @@ binaries contain no seam; `tools/check_package.py` verifies that.
 | F26 (P4) | A signal pending before admission: native `Cancelled` with no request; Python completes (documented difference) |
 | F29 | A second signal is ignored; signal machinery that does not stop fails the job (fault build) |
 | J12 | A failed stdout write |
+| J10 (native) | A panic in supervision or the input pump still cleans up and reports `InternalFailure` (fault build) |
 
 Native-only internals (JSON grammar, path normalization, argument parsing,
-cancellation token, vocabulary drift) are Rust unit tests in
-`crates/genewire-fetch`.
+cancellation token, vocabulary drift, default workspace) are Rust unit tests
+in `crates/genewire-fetch`. `crates/genewire-fetch/tests/process_signals.rs`
+checks the executable with signals at random start-up moments (it must never
+hang) and an envelope write that blocks and must stay interruptible.
 
 ## Not covered
 

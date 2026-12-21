@@ -6,13 +6,16 @@ State: **Approved for implementation**, 2026-12-21, for D031 M14 B7
 `0d7ba24`, P2 `4e32853`, P3 `6f6d8d4`, P6 `114cf10`, and the
 [corpus](../../tests/fetch_contract/README.md) `a256f03` with the review
 follow-ups `9ff48fa`, checked against Python only. P4 and P5 concern only the native entry point.
-**Phase 2 (native entry point) is implemented locally**, not yet pushed or run
-in CI: the crate, backend and wheel entry `86048e7`, the decoder signal mask
+**Phase 2 (native entry point) is implemented** on branch `m14-b7-native`,
+not merged: the crate, backend and wheel entry `86048e7`, the decoder signal mask
 `521b7f9`, pre-admission signals and the stdout status `604e897`, the
 decoder, transport, signal and fault checks `7e5ff4b`, and the package check
-and CI wiring `1218be2`. Checked on macOS arm64 only so far. The security
-review and the envelope run of the [acceptance](#acceptance) list are still
-open. Where phase 2 departs from the text below, see
+and CI wiring `1218be2`. After the first Linux CI run and the independent
+security review: the manylinux glibc fix `40c1e2f`, the start-up signal,
+signal-state and panic-cleanup fixes `1f76fdd` and the default-workspace
+check `cf3b500`. Checked locally on macOS arm64 and in an Ubuntu 24.04
+x86_64 container; Linux/macOS CI has not passed yet. The envelope run of the
+[acceptance](#acceptance) list is still open. Where phase 2 departs from the text below, see
 [Phase 2 deviations](#phase-2-deviations). The sections marked "proposed"
 keep their original wording.
 No performance claim is made. The expected effect is an estimate from one
@@ -785,16 +788,54 @@ closely as possible. Each item is pinned by a test.
   (default `Map`) and parse `-0` as a float.
 - **Wider `unsafe` inventory.** Besides the calls named in the design sketch,
   the crate needs `sigaction` and an errno-preserving `write` for the
-  self-pipe handler, `sigpending`/`sigwait` for P4 on macOS (below), `fcntl`,
-  `poll`, `geteuid` and `close` (to observe close errors on the staging
-  file). All are in `src/sys.rs`, each with a `SAFETY` comment, and
-  [T10](../spec/security-model.md) lists them.
-- **P4 on macOS.** A signal that arrives while every thread blocks it (before
-  exec, or before the signal thread unblocks) stays pending on macOS's main
-  thread instead of moving to the thread that later unblocks it. The main
-  thread therefore takes such signals with `sigwait` once the signal thread
-  is ready. Linux delivers them to the signal thread. The P4 behavior is the
-  same on both. Test: `test_signal_before_admission`.
+  self-pipe handler, saving and restoring the previous dispositions and mask,
+  `sigpending`/`sigwait` (macOS) or a zero-timeout `sigtimedwait` (Linux) for
+  P4 (below), `fcntl`, `poll`, `geteuid` and `close` (to observe close errors
+  on the staging file). All are in `src/sys.rs`, each with a `SAFETY`
+  comment, and [T10](../spec/security-model.md) lists them.
+- **P4 on macOS and Linux.** A signal that arrives while every thread blocks
+  it (before exec, or before the signal thread unblocks) stays pending on
+  macOS's main thread instead of moving to the thread that later unblocks
+  it. The main thread therefore takes such signals once the signal thread is
+  ready. On macOS, `sigpending` reports only the calling thread's set, so the
+  following `sigwait` returns at once. On Linux, `sigpending` also reports
+  process-wide signals that the signal thread may take first, so a blocking
+  `sigwait` could wait forever (found in review); Linux uses
+  `sigtimedwait` with a zero timeout, which never blocks and takes only a
+  signal still pending (for example one sent to the main thread before
+  exec). The P4 behavior is the same on both. Tests:
+  `test_signal_before_admission` and the Rust test
+  `a_signal_at_any_moment_of_start_up_never_hangs` (300 signals at start-up
+  offsets from 0 to 2 ms, each bounded).
+- **Signal state after the job.** As Python's signal context does on exit,
+  the previous SIGINT/SIGTERM dispositions and the caller's mask are
+  restored before the envelope is written, so a signal during a blocked
+  stdout write takes its normal effect. Rust test:
+  `a_blocked_envelope_write_stays_interruptible`. The decoder child calls
+  `setsid` before it opens its mask.
+- **Panic in supervision.** A Rust panic inside supervision or in the input
+  pump is caught. The whole J10 cleanup still runs (group signals, reap,
+  pump join, stream close, staging removal, no publication), as Python's
+  `finally` does for any exception, and the result is the bare
+  `{"operation": "fetch", "ok": false, "error": "InternalFailure"}`, exit 1,
+  that Python prints for an unexpected exception. A panicked pump ends the
+  relay at once instead of at `timeout_s`. If the signal machinery is
+  dropped during an unwind, it still stops and restores the dispositions.
+  Test: `test_native_panic_in_supervision_still_cleans_up` (fault build).
+- **Default workspace.** When `workspace` is absent, the default
+  `destination.job` path is checked like a given one (at most 4096 bytes,
+  no control characters, valid UTF-8): field `workspace`, as in Python.
+  Corpus: `fields.default-workspace-*`; Rust test for a non-UTF-8 parent.
+- **glibc symbol versions.** std's `Command::spawn` links its `posix_spawn`
+  path, whose weak references to `pidfd_spawnp` and `pidfd_getpid` carry a
+  hard `GLIBC_2.39` version need when linked on glibc 2.39 (the Linux CI
+  runner). That exceeded the wheel's `manylinux_2_38` tag and would stop the
+  binary from loading on an older glibc. `genewire-fetch` never reaches
+  that path (its `pre_exec` closure selects fork/exec, and pidfds need the
+  unstable `create_pidfd`), so `build.rs` defines both symbols as address 0
+  for the Linux executable: the null weak symbol std already handles on any
+  glibc older than 2.39. Checked with `objdump -T` and `check_package.py`'s
+  wheel-entry check on an Ubuntu 24.04 x86_64 build.
 - **Decoder environment order.** The decoder receives the same four
   variables in sorted order (std's `Command`); Python passes them in
   insertion order. The set is the contract, and no decoder depends on order.
@@ -816,6 +857,20 @@ leaves zombie children, can therefore report `CleanupTimeout` on macOS in both
 entry points. The real decoder is reaped before cleanup on the success path,
 so the corpus decoders that test budgets stay alive instead of exiting.
 Unchanged from Python.
+
+Two more known limits are shared with Python and deliberately unchanged:
+
+- **Group signals after reaping.** J10 step 2 signals the decoder's process
+  group even after the decoder was reaped on the success path. If every
+  member has exited, the group id can in principle be reused by an
+  unrelated session before the signal is sent, which would signal that
+  group. Both entry points behave the same.
+- **`..` after a symlink in the destination.** The staging file is created
+  in the destination's lexical parent, which the kernel resolves through any
+  symlink, while the staging path used for linking and unlinking is
+  normalized lexically (`os.path.abspath`, mirrored natively). A destination
+  such as `link/../out.bam`, where `link` is a symlink, can therefore leave
+  the staging file behind and fail. Both entry points behave the same.
 
 ## Acceptance
 
