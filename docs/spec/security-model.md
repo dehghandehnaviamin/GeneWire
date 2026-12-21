@@ -69,7 +69,7 @@ A policy-rejected upstream response is not automatically a protocol violation.
 | T07 | Cancellation/FFI lifetime produces stale memory or orphan work | Owned outputs, serialized handoffs, task joins and truthful cleanup status | C12, C20–C25 |
 | T08 | Query metadata or sensitive records enter logs/cache | No default persistence; redact URLs, headers, IDs, coordinates and payload | C16; failed-path inspection |
 | T09 | Malicious source/index/reference yields a plausible wrong result | Scope restriction, independent truth and explicit service/dependency assumptions | C17–C18; later format-specific review |
-| T10 | Dependency/build configuration weakens intended controls | Pin versions/features, review unsafe/native boundaries and test effective behavior | M2 setup/security review |
+| T10 | Dependency/build configuration weakens intended controls | Pin versions/features, review unsafe/native boundaries and test effective behavior. The first `unsafe` blocks are in `crates/genewire-core/src/network.rs` (RFC 0004 phase 2, Linux): `getsockname`/`getpeername` to identify a pooled socket's descriptor and `setsockopt(TCP_QUICKACK)` on it. Each has a `SAFETY` comment; the descriptor is only an integer passed to these calls, never read, written or closed, and a stale one fails validation | M2 setup/security review; RFC 0004 descriptor lookup tests |
 
 No local output path is accepted by the byte-stream core. A later filesystem
 exporter must define traversal, symlink, permissions and atomic promotion policy
