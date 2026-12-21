@@ -1112,3 +1112,23 @@ Decisions record rationale and limits, not implementation claims.
   on hosted macOS. Macro wall-time comparisons there stay labeled per runner
   and are not pooled with Linux, and the recorded timer evidence is reported
   with each macOS envelope run.
+- **C-1 implemented as a candidate, not yet accepted ([RFC 0004 phase 2](../rfcs/0004-bounded-native-transport-reuse.md#phase-2-specification-m14-c-1)):**
+  - Each native Client owner holds an LRU cache of at most four pinned HTTP/1.1
+    clients, each keeping one idle socket.
+  - The cache key is origin + admitted address set + credential class.
+  - Control and data use separate entries, so the control token never shares a
+    socket with ticket-directed requests. This costs one handshake per query
+    whose ticket and data share an origin, and is kept for threat T02.
+  - A data request is pooled only if its headers are limited to `Range`,
+    `If-Match` and GeneWire's `Accept-Encoding`. Any other ticket header gets a
+    fresh unpooled client.
+  - The socket bound is 4 idle + 4 busy + pending background connects, each
+    limited by `connect_timeout`.
+  - hyper re-pools a socket before GeneWire's peer check. Every later response
+    is checked again, so the check still fails closed.
+  - The stale-socket race (FIN after checkout) ends in either hyper's
+    unsent-request resend or a counted GeneWire retry. It has no deterministic
+    test and is recorded as untested.
+  - Local gates pass, including 20 transport-reuse integration tests, so the
+    change is a candidate. The per-change envelope run against `d5a9605` and
+    the 20% rule decide acceptance.

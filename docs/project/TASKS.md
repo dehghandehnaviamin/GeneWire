@@ -276,6 +276,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact (local gates pass; Linux/macOS CI pending).
 - [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
+- [ ] M14 C-1: one idle socket per cached origin (implemented and locally checked; per-change envelope decision pending).
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.

@@ -14,6 +14,10 @@
 - Copy eligible BGZF blocks verbatim (RFC 0007) and require each frame's
   ISIZE to equal the inflated length; output can be ~10% larger because copied
   blocks keep the source's compression.
+- Keep one idle HTTP/1.1 socket per cached origin (RFC 0004 phase 2, at most
+  four entries per Client); control and data never share a socket, and data
+  requests with ticket headers beyond `Range`/`If-Match` stay unpooled.
+  Measured acceptance is pending.
 - Update serde_json to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659.
 - Adopt D030: the M13–M17 performance and presentation cycle replaces D029's
   M13/M14 plan.
