@@ -1306,3 +1306,17 @@ Decisions record rationale and limits, not implementation claims.
     critical-path share was not isolated. It stays open for later.
   - Each change is still accepted or rejected by its own per-change
     envelope run.
+- **RFC 0009 drafted (proposed, not implemented):**
+  [native fetch entry point](../rfcs/0009-native-fetch-entry-point.md).
+  - **Design:** a separate native executable for `fetch --config` only. The
+    decoder stays a separate child process; only the supervisor moves to
+    Rust. There is no fallback in either direction, and a shared contract
+    (J1–J13) with a differential corpus keeps the two paths from drifting.
+  - **Its own estimate:** a fixed saving reaches the 0.8 bar only where it
+    is at least 20% of the cell median. That is plausible in L0 cells and
+    perhaps R20-100 at 100,000 records, not in R80-25 or R200-100. B7 is
+    therefore not expected to make C2 hold against samtools in shaped cells.
+  - **Order:** implementation waits for the B6 envelope result, because B6
+    removes part of the same cost and so changes B7's remaining headroom.
+    The prerequisite alignments P1–P6, three of which narrow what Python
+    accepts, each need their own recorded decision first.
