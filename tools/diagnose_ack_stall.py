@@ -3,15 +3,17 @@
 A server that writes a response head and body in separate sends without
 TCP_NODELAY holds a body shorter than one MSS (Nagle) until its head is
 acknowledged. On Linux a reused socket delays that ACK (about 40 ms); a fresh
-socket does not. This prints per-request medians for small Range GETs over one
-keep-alive connection:
+socket does not. This prints per-request medians for Range GETs, directly
+between client and server with no link shaper (whose upstream socket ACKs at
+once, benchmark protocol amendment A2, and so hides this cost):
 
-- direct to a split-writing Python server (like tools/_competitive_support.py):
-  default client, a client that sets TCP_QUICKACK once the head is in (what the
-  native client does on Linux), a fresh connection per request, and the server
-  with TCP_NODELAY (mechanism check only, not a fix);
-- through tools/_link_shaper.py (L0 and R20-100), with and without its ACK relay;
-- optionally direct to the pinned htsget-axum data server (--server).
+- against a split-writing Python server (like tools/_competitive_support.py):
+  a reused connection without the flush (the C-1 behaviour), a reused
+  connection that sets TCP_QUICKACK once the head is in (the socket effect of
+  the native client's Linux flush), a fresh connection per request, and the
+  server with TCP_NODELAY (mechanism check only, not a fix);
+- optionally the same client variants against the pinned htsget-axum data
+  server (--server).
 
 The native client's own paired check is the ignored Rust test
 `diagnostic_reused_socket_delayed_ack_stall`. Standard library only.
@@ -28,10 +30,6 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _link_shaper  # noqa: E402
-from _link_shaper import LinkProfile, ShapingProxy  # noqa: E402
 
 SIZES = (28, 102, 61917, 250000)
 PAYLOAD = os.urandom(1 << 20)
@@ -92,20 +90,9 @@ def run(port, rounds, path='/object', quickack=False, fresh=False):
 
 
 def clients(port, rounds, path='/object'):
-    return dict(reused=run(port, rounds, path), reused_client_quickack=run(port, rounds, path, quickack=True),
+    """Client variants; `reused_with_flush` is None where TCP_QUICKACK does not exist."""
+    return dict(reused_no_flush=run(port, rounds, path), reused_with_flush=run(port, rounds, path, quickack=True),
                 fresh_per_request=run(port, rounds, path, fresh=True))
-
-
-def shaped(port, profile, rounds, relay):
-    saved = _link_shaper._ACK_RELAY
-    _link_shaper._ACK_RELAY = relay and saved
-    proxy = ShapingProxy(port, profile).start()
-    try:
-        result = clients(proxy.port, rounds)
-        result['relayed_acks'] = proxy.snapshot()['relayed_acks']
-        return result
-    finally:
-        proxy.stop(); _link_shaper._ACK_RELAY = saved
 
 
 def htsget_axum(binary, rounds):
@@ -148,13 +135,10 @@ def main(argv=None):
                       tcp_quickack_available=QUICKACK is not None, sizes=list(SIZES))
         report['direct_split_writer'] = clients(plain.server_port, args.rounds)
         report['direct_split_writer']['server_nodelay_mechanism_check'] = run(nodelay.server_port, args.rounds)
-        for profile in (LinkProfile('L0'), LinkProfile('R20-100', .02, 12_500_000)):
-            report[profile.name] = dict(relay=shaped(plain.server_port, profile, args.rounds, True),
-                                        no_relay=shaped(plain.server_port, profile, args.rounds, False))
         if args.server is not None:
             report['htsget_axum_data'] = htsget_axum(args.server, args.rounds)
     finally:
-        plain.shutdown(); nodelay.shutdown()
+        for service in (plain, nodelay): service.shutdown(); service.server_close()
     text = json.dumps(report, indent=1)
     if args.report is not None: args.report.write_text(text+'\n')
     print(text)

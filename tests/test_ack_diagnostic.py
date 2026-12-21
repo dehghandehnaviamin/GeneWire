@@ -1,4 +1,6 @@
 """The delayed-ACK diagnostic exchanges real keep-alive requests and reports every variant."""
+import contextlib
+import io
 from pathlib import Path
 import socket
 import sys
@@ -15,9 +17,9 @@ class AckDiagnosticTests(unittest.TestCase):
             result = diagnostic.clients(server.server_port, rounds=1)
         finally:
             server.shutdown(); server.server_close()
-        self.assertEqual(set(result), {'reused', 'reused_client_quickack', 'fresh_per_request'})
+        self.assertEqual(set(result), {'reused_no_flush', 'reused_with_flush', 'fresh_per_request'})
         for name, sizes in result.items():
-            if name == 'reused_client_quickack' and not hasattr(socket, 'TCP_QUICKACK'):
+            if name == 'reused_with_flush' and not hasattr(socket, 'TCP_QUICKACK'):
                 self.assertIsNone(sizes); continue
             self.assertEqual(set(sizes), {str(size) for size in diagnostic.SIZES})
             for cell in sizes.values():
@@ -32,6 +34,16 @@ class AckDiagnosticTests(unittest.TestCase):
                 diagnostic.exchange(client, '/object', 0, 10, False)
         finally:
             client.close(); listener.close()
+
+
+    def test_the_report_holds_only_direct_variants(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            report = diagnostic.main(['--rounds', '1'])
+        self.assertEqual(set(report['direct_split_writer']),
+                         {'reused_no_flush', 'reused_with_flush', 'fresh_per_request',
+                          'server_nodelay_mechanism_check'})
+        self.assertNotIn('htsget_axum_data', report)
+        self.assertTrue(report['diagnostic_only'])
 
 
 if __name__ == '__main__':

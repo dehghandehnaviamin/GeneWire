@@ -1,9 +1,10 @@
 name: Delayed-ACK diagnostic
 
 # RFC 0004 phase 2: a reused keep-alive socket against a server that writes the
-# response head and body separately without TCP_NODELAY. Manual dispatch only;
-# diagnostic output, not a benchmark or an acceptance gate. Runners are
-# reported separately.
+# response head and body separately without TCP_NODELAY, measured directly with
+# no link shaper (its upstream socket ACKs at once, benchmark protocol amendment
+# A2). Manual dispatch only; diagnostic output, not a benchmark or an acceptance
+# gate. Runners are reported separately.
 
 on:
   workflow_dispatch:
@@ -55,7 +56,7 @@ jobs:
           git -C "$RUNNER_TEMP/htsget-rs" sparse-checkout set htsget-actix htsget-axum htsget-config htsget-http htsget-lambda htsget-search htsget-storage htsget-test
           git -C "$RUNNER_TEMP/htsget-rs" checkout --detach 2a91e661e6a287e3adf30e65c26a8f47697f3548
           CARGO_TARGET_DIR="$RUNNER_TEMP/htsget-build" cargo +1.93.0 build --manifest-path "$RUNNER_TEMP/htsget-rs/Cargo.toml" --locked -p htsget-axum --no-default-features
-      - name: Socket-level variants, shaped links and the pinned server
+      - name: Direct client variants against the split writer and the pinned server
         env:
           PINNED_SERVER: ${{ inputs.pinned_server }}
         run: |
