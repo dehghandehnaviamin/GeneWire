@@ -3,6 +3,10 @@ use std::{net::IpAddr, time::Duration};
 use url::Url;
 
 pub const MAX_CHUNK: usize = 256 * 1024;
+/// Largest valid `Limits::max_queries`.
+pub(crate) const MAX_QUERIES: usize = 4;
+/// RFC 0008: largest valid `Limits::parallel_ranges`.
+pub(crate) const MAX_PARALLEL_RANGES: usize = 4;
 
 #[derive(Clone)]
 pub struct Limits {
@@ -42,8 +46,8 @@ impl Limits {
             || self.ticket_bytes > 1024 * 1024
             || self.result_bytes == 0
             || self.max_queries == 0
-            || self.max_queries > 4
-            || !(1..=4).contains(&self.parallel_ranges)
+            || self.max_queries > MAX_QUERIES
+            || !(1..=MAX_PARALLEL_RANGES).contains(&self.parallel_ranges)
             || self.pool_idle_timeout.is_zero()
             || self.pool_idle_timeout > Duration::from_secs(60)
             || [

@@ -731,7 +731,7 @@ fn a_prefetched_range_keeps_the_three_attempt_budget() {
 
 #[test]
 fn parallel_data_requests_never_share_the_control_socket_or_credential() {
-    let sizes = vec![3000usize; 5];
+    let sizes = vec![3000usize; 9];
     let server = delayed(sizes.clone(), |_| Duration::from_millis(20));
     let mut config = server.config(3);
     config.control_token = Some("synthetic-control".into());
@@ -767,11 +767,26 @@ fn parallel_data_requests_never_share_the_control_socket_or_credential() {
         .map(|(c, _)| *c)
         .collect::<Vec<_>>();
     let distinct = data.iter().collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(data.len(), 10);
+    assert_eq!(data.len(), 18);
     assert!(
         distinct.len() < data.len(),
         "no data socket reused: {data:?}"
     );
+    // RFC 0004 phase 2 ACK flush (Linux only): only responses on reused
+    // sockets can be flushed. Block 0 of each query is the only data response
+    // that is not prefetched, and only the second ticket is on a reused
+    // control socket, so more than three flushes include a prefetched one.
+    let reused = (data.len() - distinct.len()) + (control.len() - 1);
+    if cfg!(target_os = "linux") {
+        wait_until(
+            "prefetched responses flushed",
+            Duration::from_secs(5),
+            || client.transport_stats().ack_flushes >= 4,
+        );
+        assert!(client.transport_stats().ack_flushes <= reused as u64);
+    } else {
+        assert_eq!(client.transport_stats().ack_flushes, 0);
+    }
     client.close().unwrap();
     wait_until("all sockets closed", Duration::from_secs(2), || {
         server.open() == 0
@@ -935,4 +950,52 @@ fn the_idle_clock_for_a_prefetched_head_starts_at_promotion() {
     wait_until("all sockets closed", Duration::from_secs(2), || {
         server.open() == 0
     });
+}
+
+/// A data server that writes each response head and body in separate sends
+/// with Nagle enabled, like the pinned htsget-axum data server.
+fn split_write(sizes: Vec<usize>) -> Server {
+    Server::new(move |request, _, origin| match block_index(request) {
+        None => ticket(origin, &sizes),
+        Some(i) => vec![
+            Step::Write(head206(sizes[i])),
+            Step::Write(body(i, sizes[i])),
+        ],
+    })
+}
+
+/// RFC 0004 phase 2 with RFC 0008: prefetched responses on reused sockets are
+/// flushed like the current block's. Without the flush on Linux, each short
+/// split-write response on a reused socket waits for the delayed-ACK timer
+/// (about 40 ms), so a query of nine blocks in waves of three takes at least
+/// about 120 ms. Timing is asserted on Linux only, where the flush exists.
+#[test]
+fn parallel_split_write_ranges_on_reused_sockets_do_not_wait_for_delayed_acks() {
+    let sizes = vec![100usize; 9];
+    let server = split_write(sizes.clone());
+    let client = Client::new(server.config(3)).unwrap();
+    let run = || {
+        let began = Instant::now();
+        let stream = client.open(query()).unwrap();
+        assert_eq!(drain(&stream), expected(&sizes));
+        stream.close().unwrap();
+        began.elapsed()
+    };
+    // Warm-up: the pooled sockets and their background lookups settle.
+    for _ in 0..3 {
+        run();
+    }
+    thread::sleep(Duration::from_millis(100));
+    let mut times = (0..7).map(|_| run()).collect::<Vec<_>>();
+    times.sort();
+    let flushes = client.transport_stats().ack_flushes;
+    eprintln!("median query {:?}, ACK flushes {flushes}", times[3]);
+    if cfg!(target_os = "linux") {
+        assert!(times[3] < Duration::from_millis(40), "{times:?}");
+        // Ten queries of nine data responses each, most on reused sockets.
+        assert!(flushes >= 40, "{flushes}");
+    } else {
+        assert_eq!(flushes, 0);
+    }
+    client.close().unwrap();
 }

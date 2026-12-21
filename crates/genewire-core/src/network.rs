@@ -104,7 +104,7 @@ pub(crate) struct Transport {
 /// grow with the host process's descriptor count (about 0.7 us each). Later
 /// responses reuse the cached descriptor after checking it with
 /// `getsockname` and `getpeername`: three system calls inline. The cache holds
-/// at most 16 connections, least recently used first out.
+/// at most 32 connections, least recently used first out.
 ///
 /// The descriptor is a plain integer to the kernel: if the owning connection
 /// closes it and the number is reused, the address check or the option fails,
@@ -123,9 +123,18 @@ mod ack {
         },
     };
 
-    /// Bound on the connection cache: above the RFC 0004 live-socket bound of
-    /// four idle plus four busy, with room for background connects.
-    pub(super) const MAX_SOCKETS: usize = 16;
+    /// Bound on the connection cache: the RFC 0008 bound on pooled sockets
+    /// that can serve a response, idle (4 entries × p) plus busy
+    /// (`max_queries` × p), at the largest valid limits (p = `parallel_ranges`
+    /// = 4, `max_queries` = 4). A pending background connect has served no
+    /// response, so it has no entry, and once pooled it is within the idle
+    /// limit. Entries of closed connections stay until evicted; with the
+    /// defaults (p = 3, bound 24) that leaves eight entries for them before a
+    /// live socket can be evicted. An evicted socket is only unflushed for its
+    /// next response and rescanned on the one after. An entry is two addresses
+    /// and a state.
+    pub(super) const MAX_SOCKETS: usize =
+        (super::MAX_CACHED_ORIGINS + crate::model::MAX_QUERIES) * crate::model::MAX_PARALLEL_RANGES;
     const FD_DIRECTORY: &str = if cfg!(target_os = "linux") {
         "/proc/self/fd"
     } else {
@@ -1045,6 +1054,34 @@ mod tests {
         assert_eq!(sockets.state(address(100), peer), Some(State::First));
     }
 
+    /// RFC 0008: every socket that can serve a response at the largest valid
+    /// limits stays cached, so none is evicted and found again by a scan.
+    #[cfg(unix)]
+    #[test]
+    fn ack_cache_holds_every_pooled_socket_of_the_parallel_range_bound() {
+        use crate::model::{MAX_PARALLEL_RANGES, MAX_QUERIES};
+        use ack::State;
+        let bound = |queries: usize, parallel: usize| (MAX_CACHED_ORIGINS + queries) * parallel;
+        let defaults = crate::Limits::default();
+        assert_eq!(bound(defaults.max_queries, defaults.parallel_ranges), 24);
+        assert_eq!(ack::MAX_SOCKETS, bound(MAX_QUERIES, MAX_PARALLEL_RANGES));
+        let sockets = ack::Sockets::default();
+        let peer = address(1);
+        // Two rounds over the largest bound: the second response of each
+        // socket is a hit (no runtime here, so its scan marks it missing).
+        for _ in 0..2 {
+            for port in 1..=ack::MAX_SOCKETS as u16 {
+                sockets.observe(address(port), peer, flush_ok);
+            }
+        }
+        assert_eq!(sockets.states(), vec![State::Missing; ack::MAX_SOCKETS]);
+        // One socket more evicts only the least recently used one.
+        sockets.observe(address(1000), peer, flush_ok);
+        assert_eq!(sockets.states().len(), ack::MAX_SOCKETS);
+        assert_eq!(sockets.state(address(1), peer), None);
+        assert_eq!(sockets.state(address(2), peer), Some(State::Missing));
+    }
+
     #[cfg(unix)]
     #[test]
     fn ack_scans_and_flushes_never_hold_the_cache_lock() {
@@ -1167,7 +1204,7 @@ mod tests {
             let began = std::time::Instant::now();
             let body = self.runtime.block_on(async {
                 let response = transport
-                    .get(&self.config, self.url.clone(), headers, false)
+                    .get(&self.config, self.url.clone(), headers, false, None)
                     .await
                     .unwrap();
                 response.bytes().await.unwrap()
@@ -1234,7 +1271,13 @@ mod tests {
         assert!(!ack::quickack(-1));
         let mut response = server
             .runtime
-            .block_on(transport.get(&server.config, server.url.clone(), HeaderMap::new(), false))
+            .block_on(transport.get(
+                &server.config,
+                server.url.clone(),
+                HeaderMap::new(),
+                false,
+                None,
+            ))
             .unwrap();
         assert_eq!(transport.stats().ack_flushes, 3);
         // An unpooled response, or one without connection information, is
