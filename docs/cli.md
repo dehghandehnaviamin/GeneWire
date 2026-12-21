@@ -71,6 +71,11 @@ under a trusted stable directory. Paths are relative to the config's parent,
 not the invocation directory. Existing destinations and symlink destinations are
 refused. Unknown/duplicate fields, unsafe config links/types/permissions,
 oversized JSON and invalid scalar/query values fail before a request/workspace.
+The file must be RFC 8259 JSON in UTF-8 without a byte-order mark, with no
+`NaN`/`Infinity` tokens or numbers that overflow a double (such as `1e400`),
+no lone surrogate escapes, at most 32 levels of nested arrays/objects and no
+duplicate key at any level; any violation is `InvalidConfig` with field
+`schema` before other fields are checked.
 
 This is an illustrative configuration, **not a live service or runnable job**:
 

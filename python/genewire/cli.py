@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from importlib import util
 import ipaddress
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -98,12 +99,61 @@ def _read(path, limit, *, private):
             os.close(fd)
 
 
+# The deepest valid configuration is 4 (object > destinations > policy >
+# addresses). 32 leaves headroom and stays far below both serde_json's 128 and
+# CPython's recursion limit, so the explicit bound is always reached first.
+CONFIG_JSON_DEPTH = 32
+
+
+def _reject_constant(token):
+    raise ValueError("non-finite")
+
+
+def _finite_float(token):
+    value = float(token)
+    if value in (math.inf, -math.inf):
+        raise ValueError("non-finite")
+    return value
+
+
+def _finite_int(token):
+    value = int(token)
+    try:
+        float(value)
+    except OverflowError:
+        raise ValueError("non-finite") from None
+    return value
+
+
+def parse_config_json(data):
+    """Shared RFC 0009 P2 grammar: RFC 8259 JSON in strict UTF-8 without a BOM,
+    finite numbers, no lone surrogates, depth <= 32, no duplicate keys.
+    Raises ValueError (or a subclass) on any violation."""
+    if data.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("bom")
+    # A strict UTF-8 decode also rejects UTF-16/32 and encoded surrogates.
+    value = json.loads(data.decode("utf-8"), object_pairs_hook=store._unique_pairs,
+                       parse_constant=_reject_constant, parse_float=_finite_float,
+                       parse_int=_finite_int)
+    pending = [(value, 1)]
+    while pending:
+        item, depth = pending.pop()
+        if isinstance(item, str):
+            item.encode("utf-8")  # a lone surrogate escape raises UnicodeEncodeError
+        elif isinstance(item, (dict, list)):
+            if depth > CONFIG_JSON_DEPTH:
+                raise ValueError("depth")
+            children = [*item.keys(), *item.values()] if isinstance(item, dict) else item
+            pending.extend((child, depth + 1) for child in children)
+    return value
+
+
 def load_job(path, operation):
     """Read one bounded owner-controlled file; never echo its values on failure."""
     try:
         config_path = Path(path).absolute()
         parent = config_path.parent.resolve(strict=True)
-        data = json.loads(_read(config_path, 65536, private=True), object_pairs_hook=store._unique_pairs)
+        data = parse_config_json(_read(config_path, 65536, private=True))
         required = {"version", "service", "destinations", "object_id", "reference", "start", "end", "destination"}
         optional = {"workspace", "expected_sha256", "max_source_bytes", "max_output_bytes",
                     "timeout_s", "cleanup_timeout_s", "timeout_ms", "loopback_http_for_tests",

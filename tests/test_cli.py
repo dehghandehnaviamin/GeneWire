@@ -151,6 +151,69 @@ class CliTests(unittest.TestCase):
                             if extra.exists():extra.unlink()
                 self.assertEqual(seen, [])
 
+    def test_config_json_grammar_is_strict_and_reported_as_schema(self):
+        # RFC 0009 P2. Each variant replaces one JSON fragment of a valid config;
+        # the expected field shows the grammar runs before any field check.
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            with service() as (origin,seen,_):
+                text=config(root,origin,b"ABCD").read_text()
+                self.assertIn('"start": 99',text);self.assertIn('"object_id": "synthetic"',text)
+                def check(data,field):
+                    path=root/"job.json";path.write_bytes(data);path.chmod(0o600)
+                    if field is None:
+                        return cli.load_job(path,"fetch")
+                    with self.assertRaises(cli.ConfigError) as caught:
+                        cli.load_job(path,"fetch")
+                    self.assertEqual(caught.exception.field,field)
+                def swap(old,new,field):
+                    self.assertIn(old,text)
+                    check(text.replace(old,new,1).encode(),field)
+                nest=lambda n:"["*n+"1"+"]"*n
+                check(text.encode(),None)
+                for data in (b"\xef\xbb\xbf"+text.encode(),text.encode("utf-16"),text.encode("utf-16-le"),
+                             text.encode("utf-32"),text.encode("utf-32-be")):
+                    check(data,"schema")
+                for old,new,field in [
+                        ('"start": 99','"start": 99, "timeout_s": NaN',"schema"),
+                        ('"start": 99','"start": 99, "timeout_s": Infinity',"schema"),
+                        ('"start": 99','"start": 99, "timeout_s": -Infinity',"schema"),
+                        ('"start": 99','"start": 99, "timeout_s": 1e400',"schema"),
+                        ('"start": 99','"start": 99, "timeout_s": -1E400',"schema"),
+                        ('"start": 99','"start": 1'+"0"*400,"schema"),
+                        ('"object_id": "synthetic"','"object_id": "\\ud800"',"schema"),
+                        ('"object_id": "synthetic"','"object_id": "\\udc00x"',"schema"),
+                        ('"object_id": "synthetic"','"object_id": "\\ud800\\u0041"',"schema"),
+                        ('"start": 99','"start": 99, "\\ud800": 1',"schema"),
+                        ('"start": 99','"start": 99, "control_token_env": "\\udfff"',"schema"),
+                        ('"start": 99','"start": 99, "timeout_s": '+nest(32),"schema"),
+                        ('"start": 99','"start": 99, "timeout_s": '+'{"a": '*32+"1"+"}"*32,"schema"),
+                        ('"start": 99','"start": 9٩',"schema"),
+                        ('"start": 99','"start": 099',"schema"),
+                        ('"start": 99','"start": 99,',"schema"),
+                        ('"start": 99',"\"start\": 99, 'x': 1","schema"),
+                        ('"addresses": ["127.0.0.1"]','"addresses": ["127.0.0.1"], "addresses": ["127.0.0.1"]',"schema"),
+                        # Within the grammar: the field check reports as before.
+                        ('"start": 99','"start": 99, "timeout_s": '+nest(31),"timeout_s"),
+                        ('"start": 99','"start": 99, "timeout_s": '+'{"a": '*31+"1"+"}"*31,"timeout_s"),
+                        ('"start": 99','"start": 99, "timeout_s": 1e-400',"timeout_s"),
+                        ('"start": 99','"start": 99, "timeout_s": 1e308',"timeout_s"),
+                        ('"start": 99','"start": 99, "max_source_bytes": '+str(2**64),"max_source_bytes"),
+                        ('"start": 99','"start": 99, "timeout_s": 1.5',None),
+                        ('"object_id": "synthetic"','"object_id": "\\ud83d\\ude00"',None),
+                        ('"object_id": "synthetic"','"object_id": "\\u00e9t\\u00e9"',None)]:
+                    with self.subTest(new=new[:60]):
+                        swap(old,new,field)
+                # Invalid and surrogate-encoding UTF-8 bytes inside a string.
+                for raw in (b"\xff",b"\xed\xa0\x80",b"\xc0\xaf",b"\xf4\x90\x80\x80"):
+                    with self.subTest(raw=raw):
+                        check(text.encode().replace(b'"synthetic"',b'"syn'+raw+b'"',1),"schema")
+                path=root/"job.json";path.write_text(text.replace('"start": 99','"start": 99, "timeout_s": NaN',1))
+                process,result=invoke("fetch",path)
+                self.assertEqual((process.returncode,process.stderr),(2,b""))
+                self.assertEqual(result,{"operation":"fetch","ok":False,"error":"InvalidConfig","field":"schema"})
+                self.assertEqual(seen,[]);self.assertFalse((root/"job").exists())
+
     def test_missing_digest_is_allowed_only_for_fetch_and_existing_destination_is_preserved(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
