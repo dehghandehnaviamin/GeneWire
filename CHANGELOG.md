@@ -24,6 +24,22 @@
     never returns `MissingAnalysisDependency`. `recover` keeps that check.
   - **Contract corpus:** `tests/fetch_contract/` checks this contract.
 
+- Add the native `genewire-fetch` executable (RFC 0009 phase 2): the same
+  `fetch --config PATH` job contract as `genewire fetch` (configuration,
+  credentials, gates, signals, supervision of the unchanged
+  `genewire-bam-filter` child, staging, publication and the report envelope)
+  without starting Python. It accepts exactly `--config PATH`,
+  `--config=PATH`, `--version` and `--help`, and covers `fetch` only: a job
+  with `source_manifest` or `source_version` is `Unsupported`, and
+  `recover`, `inspect`, `clean`, `manifest`, `batch` and the demos stay in
+  Python. The wheel ships it as `genewire/genewire-fetch` beside the decoder,
+  built from source by the in-tree backend; the sdist carries only its
+  source. The shared corpus and `tests/test_fetch_entry_points.py` check both
+  entry points; the documented differences are listed in RFC 0009. A failed
+  stdout write exits 120, Python's status, without writing to stderr.
+  No speed or efficiency benefit is claimed until the per-change envelope run
+  decides it.
+
 - Replace the supervised pysam decoder child with the native RFC 0006 BAM
   overlap filter (Rust, libdeflate-backed BGZF). The predicate, admission and
   supervision contract are unchanged; malformed input is rejected at least as

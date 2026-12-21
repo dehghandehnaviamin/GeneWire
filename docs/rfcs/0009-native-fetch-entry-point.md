@@ -4,9 +4,17 @@ State: **Approved for implementation**, 2026-12-21, for D031 M14 B7
 ([decisions](../project/DECISIONS.md), "B7 approved for implementation").
 **Phase 1 (Python alignment and contract corpus) is implemented:** P1
 `0d7ba24`, P2 `4e32853`, P3 `6f6d8d4`, P6 `114cf10`, and the
-[corpus](../../tests/fetch_contract/README.md) `a256f03`, checked against Python
-only. P4 and P5 concern only the native entry point. No native code exists, and
-the native interfaces, names and files below are still proposals.
+[corpus](../../tests/fetch_contract/README.md) `a256f03` with the review
+follow-ups `9ff48fa`, checked against Python only. P4 and P5 concern only the native entry point.
+**Phase 2 (native entry point) is implemented locally**, not yet pushed or run
+in CI: the crate, backend and wheel entry `86048e7`, the decoder signal mask
+`521b7f9`, pre-admission signals and the stdout status `604e897`, the
+decoder, transport, signal and fault checks `7e5ff4b`, and the package check
+and CI wiring `1218be2`. Checked on macOS arm64 only so far. The security
+review and the envelope run of the [acceptance](#acceptance) list are still
+open. Where phase 2 departs from the text below, see
+[Phase 2 deviations](#phase-2-deviations). The sections marked "proposed"
+keep their original wording.
 No performance claim is made. The expected effect is an estimate from one
 informal trace, not a result. B6 does not wait for this RFC
 ([M14 order](../project/DECISIONS.md), last M14 bullet).
@@ -444,7 +452,8 @@ After the analysis report, `client.close()` runs. A failure adds
   content appears in any output.
 - A failed stdout write (for example a closed pipe) is exit 1. Python also
   prints a traceback to stderr there; the native entry point stays silent. This
-  is a documented difference.
+  is a documented difference. (Phase 2 observed exit 120 for Python; see
+  [Phase 2 deviations](#phase-2-deviations).)
 
 ### J13. Exit codes
 
@@ -751,6 +760,62 @@ and the envelope serializer (sorted keys, ASCII escaping, separators).
    portable path, with the native entry point as the product fetch for
    claims?
 9. **Name:** `genewire-fetch` is a placeholder.
+
+## Phase 2 deviations
+
+Where the implementation differs from the text above, it follows Python as
+closely as possible. Each item is pinned by a test.
+
+- **J12 stdout failure status: 120, not 1.** The RFC said Python exits 1. In
+  fact Python buffers the one-line envelope for a pipe or file, `print`
+  succeeds, and the flush at interpreter exit fails. CPython then prints
+  `Exception ignored while flushing sys.stdout: BrokenPipeError` and exits
+  120 (observed with a closed pipe). Python exits 1 only if the write itself
+  fails earlier, for example on a line-buffered terminal. The native entry
+  point exits 120 and writes nothing to stderr. The silence remains the
+  documented difference. Test: `test_stdout_write_failure`.
+- **Repeated `--config`: the last value wins.** J1 left this open. argparse
+  keeps the last value, and so does the native grammar. Corpus:
+  `arguments.repeated-config-*`.
+- **JSON parser.** Instead of serde_json with a custom visitor, the crate has
+  its own strict RFC 8259 parser (`src/json.rs`, no new crate). It keeps
+  members in file order (J3 origin order), bounds depth while parsing
+  (every outcome is `schema`), rejects duplicates at every level and reads
+  `-0` and `-0.0` as Python's `_finite_int` does. serde_json would sort keys
+  (default `Map`) and parse `-0` as a float.
+- **Wider `unsafe` inventory.** Besides the calls named in the design sketch,
+  the crate needs `sigaction` and an errno-preserving `write` for the
+  self-pipe handler, `sigpending`/`sigwait` for P4 on macOS (below), `fcntl`,
+  `poll`, `geteuid` and `close` (to observe close errors on the staging
+  file). All are in `src/sys.rs`, each with a `SAFETY` comment, and
+  [T10](../spec/security-model.md) lists them.
+- **P4 on macOS.** A signal that arrives while every thread blocks it (before
+  exec, or before the signal thread unblocks) stays pending on macOS's main
+  thread instead of moving to the thread that later unblocks it. The main
+  thread therefore takes such signals with `sigwait` once the signal thread
+  is ready. Linux delivers them to the signal thread. The P4 behavior is the
+  same on both. Test: `test_signal_before_admission`.
+- **Decoder environment order.** The decoder receives the same four
+  variables in sorted order (std's `Command`); Python passes them in
+  insertion order. The set is the contract, and no decoder depends on order.
+  Test: the probe check compares the sorted set.
+- **Pipe close errors.** The decoder's pipes are closed by dropping std's
+  handles, which does not report a `close(2)` error; Python would count an
+  `OSError` there as incomplete cleanup. On a pipe, `close(2)` fails only
+  with `EBADF` or `EINTR`, which neither entry point can provoke in a test.
+  The staging file's close error is observed, as J10 step 6 requires.
+- **Stage path.** `tempfile.mkstemp` returns `os.path.abspath` of the staging
+  path, which normalizes it; the native entry point applies the same
+  `normpath` before linking, so `..` components resolve the same way.
+
+One shared behavior is a risk, not a deviation. Both entry points treat any
+`killpg` error other than `ESRCH` as incomplete cleanup (J10 step 2). On
+macOS, `killpg` on a process group whose members are all zombies returns
+`EPERM`. A decoder that exits by itself and is not reaped before cleanup, or
+leaves zombie children, can therefore report `CleanupTimeout` on macOS in both
+entry points. The real decoder is reaped before cleanup on the success path,
+so the corpus decoders that test budgets stay alive instead of exiting.
+Unchanged from Python.
 
 ## Acceptance
 
