@@ -2,6 +2,23 @@
 
 ## 0.3.0a1 — development candidate
 
+- Narrow the job configuration to the shared RFC 0009 contract (behavior
+  change):
+  - **JSON:** RFC 8259 JSON in UTF-8 only. A byte-order mark, UTF-16/32,
+    invalid UTF-8, `NaN`/`Infinity`, numbers that overflow a double (`1e400`),
+    lone surrogate escapes and nesting deeper than 32 are now `InvalidConfig`
+    with field `schema`. Some of these files were accepted before; others
+    failed at a later field.
+  - **Addresses:** only the native core's IP grammar is accepted. A scoped
+    IPv6 address such as `fe80::1%en0` is now `InvalidConfig`/`schema`,
+    exit 2, instead of `InvalidQuery`, exit 1.
+  - **Credentials:** a token variable whose value is not valid UTF-8 is now
+    `InvalidConfig`/`control_token_env`, exit 2, instead of `InternalFailure`,
+    exit 1.
+  - **Fetch without pysam:** `fetch` no longer requires the analysis extra and
+    never returns `MissingAnalysisDependency`. `recover` keeps that check.
+  - **Contract corpus:** `tests/fetch_contract/` checks this contract.
+
 - Replace the supervised pysam decoder child with the native RFC 0006 BAM
   overlap filter (Rust, libdeflate-backed BGZF). The predicate, admission and
   supervision contract are unchanged; malformed input is rejected at least as

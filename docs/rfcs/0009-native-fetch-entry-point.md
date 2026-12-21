@@ -1,7 +1,12 @@
 # RFC 0009: native `fetch` entry point
 
-State: **Draft (proposed)**, 2026-12-21, for D031 M14 B7. Design only: nothing
-here is implemented, and every interface, name and file below is a proposal.
+State: **Approved for implementation**, 2026-12-21, for D031 M14 B7
+([decisions](../project/DECISIONS.md), "B7 approved for implementation").
+**Phase 1 (Python alignment and contract corpus) is implemented:** P1
+`0d7ba24`, P2 `4e32853`, P3 `6f6d8d4`, P6 `114cf10`, and the
+[corpus](../../tests/fetch_contract/README.md) `a256f03`, checked against Python
+only. P4 and P5 concern only the native entry point. No native code exists, and
+the native interfaces, names and files below are still proposals.
 No performance claim is made. The expected effect is an estimate from one
 informal trace, not a result. B6 does not wait for this RFC
 ([M14 order](../project/DECISIONS.md), last M14 bullet).
