@@ -1099,3 +1099,16 @@ Decisions record rationale and limits, not implementation claims.
     connections. C-1 (one idle connection per origin) goes
     first, then C-2; client start-up and RSS remain open for B6. The macOS
     shaper precision is investigated separately.
+- **Shaper precision on Darwin (6bec08d):** The macOS calibration failures
+  match Darwin timer coalescing. When the shaper ran under a utility or
+  background QoS clamp, its timed waits woke tens of milliseconds late, which
+  reproduces the 2–5× RTT exchanges and the low R200-100 rate locally. On
+  Darwin the shaper now waits on kqueue `EVFILT_TIMER` with `NOTE_CRITICAL`
+  against absolute monotonic deadlines. Linux is unchanged, and so are byte
+  transparency, interruption offsets and the declared calibration bounds.
+  Calibration now records host timer overshoot and the Darwin background state.
+  This is a local result only: a hosted macOS run has not yet passed
+  calibration. **Limit:** the same clamp may also slow the measured clients
+  on hosted macOS. Macro wall-time comparisons there stay labeled per runner
+  and are not pooled with Linux, and the recorded timer evidence is reported
+  with each macOS envelope run.

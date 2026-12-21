@@ -268,7 +268,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
 - [x] M14 A4: amendment A1, T_ic origin, separate envelope workflow; baseline envelope run (ubuntu valid; macOS shaped links failed calibration).
-- [ ] M14 A4: shaper precision on hosted macOS runners.
+- [ ] M14 A4: shaper precision on hosted macOS runners (Darwin coalescing-exempt timers done locally; hosted calibration pending).
 - [x] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls (local; [informal](../benchmarks/bam-pass-through-informal.md)).
 - [x] M14 B1: [protocol v3](../benchmarks/bam-native-filter-v3.md) component study in Linux/macOS CI (benefit in all cells; output ~11% larger).
 - [ ] M14 B2: deferred until M15 data shows a large re-encoded share.
