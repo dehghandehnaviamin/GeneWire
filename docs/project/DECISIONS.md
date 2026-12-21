@@ -1132,3 +1132,16 @@ Decisions record rationale and limits, not implementation claims.
   - Local gates pass, including 20 transport-reuse integration tests, so the
     change is a candidate. The per-change envelope run against `d5a9605` and
     the 20% rule decide acceptance.
+- **C-1 per-change envelope (run 50757716105, efef10c vs d5a9605):** C-1 is
+  not accepted as measured.
+  - **Benefit on both runners:** R80-25 and R200-100 at 100,000 records
+    (0.63–0.75) and R200-100 at 1,000,000 records (0.76–0.77).
+  - **Cost on ubuntu only:** loopback L0 is 1.97 at 100,000 records and 1.35
+    at 1,000,000 records, about +130–170 ms with high variance. The working
+    hypothesis is a delayed-ACK and Nagle stall on reused sockets; it is
+    being diagnosed, and the fix will be client-side.
+  - **Unchanged:** C2 still does not hold, at 1.08–1.16 against indexed
+    remote at 1,000,000 records. C3 verdicts are the same as the baseline.
+  - **Shaper fix:** this run is the first with valid macOS shaped links, so
+    the Darwin shaper fix is verified on hosted macOS.
+  - [Result](../benchmarks/bam-envelope-c1-results.md).

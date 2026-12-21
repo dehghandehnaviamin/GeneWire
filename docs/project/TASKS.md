@@ -268,7 +268,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
 - [x] M14 A4: amendment A1, T_ic origin, separate envelope workflow; baseline envelope run (ubuntu valid; macOS shaped links failed calibration).
-- [ ] M14 A4: shaper precision on hosted macOS runners (Darwin coalescing-exempt timers done locally; hosted calibration pending).
+- [x] M14 A4: shaper precision on hosted macOS runners (all links calibrated in run 50757716105).
 - [x] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls (local; [informal](../benchmarks/bam-pass-through-informal.md)).
 - [x] M14 B1: [protocol v3](../benchmarks/bam-native-filter-v3.md) component study in Linux/macOS CI (benefit in all cells; output ~11% larger).
 - [ ] M14 B2: deferred until M15 data shows a large re-encoded share.
@@ -276,7 +276,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact (local gates pass; Linux/macOS CI pending).
 - [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
-- [ ] M14 C-1: one idle socket per cached origin (implemented and locally checked; per-change envelope decision pending).
+- [ ] M14 C-1: one idle socket per cached origin; not accepted as measured ([result](../benchmarks/bam-envelope-c1-results.md): shaped benefit, ubuntu L0 cost under diagnosis).
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.
