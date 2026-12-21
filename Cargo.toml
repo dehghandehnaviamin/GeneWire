@@ -26,6 +26,11 @@ serde_json = "1"
 socket2 = "=0.6.5"
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
 tokio-util = { version = "0.7", features = ["rt"] }
+# Data pre-connect connector layers and the liveness check of a pre-connected
+# socket (RFC 0004 phase 3); all three are already locked through reqwest.
+hyper = { version = "=1.13.0", default-features = false }
+tower-layer = "=0.3.3"
+tower-service = "=0.3.3"
 url = "2"
 # Test-only inflate oracle, independent of libdeflate; already locked via noodles-bgzf.
 zlib-rs = "=0.6.9"

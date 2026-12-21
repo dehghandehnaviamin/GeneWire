@@ -394,6 +394,9 @@ impl Client {
                 buffered: None,
                 head_done: false,
                 credit: 0,
+                preconnect: None,
+                preconnect_started: false,
+                preconnect_block: None,
             }),
             watchdog: Mutex::new(Some(watchdog)),
             unjoined: Mutex::new(Vec::new()),
@@ -583,6 +586,7 @@ impl Stream {
                 reader.pending_storage_bytes = 0;
                 reader.blocks = None;
                 reader.buffered = None;
+                reader.preconnect = None;
                 break std::mem::take(&mut reader.slots);
             }
             if Instant::now() >= deadline {
@@ -1054,6 +1058,14 @@ struct Reader {
     head_done: bool,
     /// Prefetch credit taken from the payload window; zero disables prefetch.
     credit: usize,
+    /// RFC 0004 phase 3: this query's data pre-connect, dropped (which ends
+    /// it) when it can no longer serve the query's first data request.
+    preconnect: Option<network::Preconnect>,
+    /// At most one pre-connect per query.
+    preconnect_started: bool,
+    /// The block index whose request is the designated claimant of the
+    /// pre-connected socket: the largest of the first window.
+    preconnect_block: Option<u64>,
 }
 impl Reader {
     fn inline_bytes(&self) -> usize {
@@ -1117,26 +1129,71 @@ impl Reader {
                 continue;
             }
             let promote = CancellationToken::new();
-            let task = tokio::spawn(tracked(
-                shared,
-                prefetch(
-                    shared.clone(),
-                    owner.config.clone(),
-                    owner.transport.clone(),
-                    (
-                        url.clone(),
-                        headers.clone(),
-                        *range,
-                        identity.as_deref().cloned(),
-                    ),
-                    promote.clone(),
+            let fetch = prefetch(
+                shared.clone(),
+                owner.config.clone(),
+                owner.transport.clone(),
+                (
+                    url.clone(),
+                    headers.clone(),
+                    *range,
+                    identity.as_deref().cloned(),
                 ),
-            ));
+                promote.clone(),
+            );
+            let task = match &self.preconnect {
+                Some(preconnect) if self.preconnect_block == Some(index) => {
+                    tokio::spawn(tracked(shared, preconnect.claim(fetch)))
+                }
+                _ => tokio::spawn(tracked(shared, fetch)),
+            };
             self.slots.push_back(Slot {
                 index,
                 promote,
                 task: AbortOnDrop(task),
             });
+        }
+    }
+    /// RFC 0004 phase 3: reserve the pre-connected socket for the largest
+    /// block of the first window (RFC 0008) that can use it, which starts the
+    /// longest transfer one handshake earlier. An unknown length counts as
+    /// largest; ties go to the earlier block. If no block of that window can
+    /// use the socket (data elsewhere, or a credential header), close it
+    /// before any data request.
+    fn designate_preconnect(&mut self, config: &Configuration) {
+        let Some(preconnect) = &self.preconnect else {
+            return;
+        };
+        let mut best: Option<(u64, u64)> = None;
+        let mut http = 0;
+        for (offset, block) in self.blocks.iter().flatten().enumerate() {
+            let Block::Http {
+                url,
+                headers,
+                range,
+                ..
+            } = block
+            else {
+                continue;
+            };
+            http += 1;
+            if http > config.limits.parallel_ranges {
+                break;
+            }
+            if !network::Transport::preconnect_serves(config, preconnect, url, headers) {
+                continue;
+            }
+            let length = range.map_or(u64::MAX, |(a, b)| b.saturating_sub(a).saturating_add(1));
+            if best.is_none_or(|(_, longest)| length > longest) {
+                best = Some((self.head_index + offset as u64, length));
+            }
+        }
+        match best {
+            Some((index, _)) => {
+                preconnect.designate();
+                self.preconnect_block = Some(index);
+            }
+            None => self.preconnect = None,
         }
     }
     /// Make the current block's prefetched request the reader's own.
@@ -1178,6 +1235,9 @@ impl Reader {
         expected: Option<u64>,
         validator: Validator,
     ) -> Result<()> {
+        // RFC 0004 phase 3: every request of the first window has its
+        // connection by now; an unclaimed pre-connected socket is closed.
+        self.preconnect = None;
         self.expected = expected;
         if self
             .expected
@@ -1240,6 +1300,17 @@ impl Reader {
         let (config, transport) = (&*owner.config, &*owner.transport);
         if self.blocks.is_none() {
             shared.state(State::Ticketing);
+            // RFC 0004 phase 3: one data pre-connect per htsget query, running
+            // beside the ticket request. Its outcome never affects the query.
+            if !self.preconnect_started && self.query.is_some() {
+                self.preconnect_started = true;
+                if let Some((handle, task)) =
+                    network::Transport::preconnect(&owner.transport, &owner.config, &shared.cancel)
+                {
+                    drop(tokio::spawn(tracked(shared, task)));
+                    self.preconnect = Some(handle);
+                }
+            }
             // One phase budget covers all attempts, body reads, parsing and waits.
             self.blocks = Some(
                 tokio::time::timeout(
@@ -1250,6 +1321,7 @@ impl Reader {
                 .map_err(|_| Error::new(Category::DeadlineExceeded))??
                 .into(),
             );
+            self.designate_preconnect(config);
             self.enable_prefetch(config, shared);
             shared.payload(self.retained_payload(), 0, 0);
             shared.state(State::Fetching);
@@ -1350,15 +1422,19 @@ impl Reader {
                     identity,
                 } => {
                     self.attempts += 1;
-                    let response = transport
-                        .get(
-                            config,
-                            url.clone(),
-                            headers.clone(),
-                            false,
-                            Some(config.limits.idle_timeout),
-                        )
-                        .await;
+                    let request = transport.get(
+                        config,
+                        url.clone(),
+                        headers.clone(),
+                        false,
+                        Some(config.limits.idle_timeout),
+                    );
+                    let response = match &self.preconnect {
+                        Some(preconnect) if self.preconnect_block == Some(self.head_index) => {
+                            preconnect.claim(request).await
+                        }
+                        _ => request.await,
+                    };
                     let response = match response {
                         Ok(r) => r,
                         Err(e) if e.category == Category::TransportFailed && !self.exposed => {

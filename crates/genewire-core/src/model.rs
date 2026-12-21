@@ -23,6 +23,10 @@ pub struct Limits {
     /// RFC 0008 (M14 C-2): data requests in flight per htsget query, the
     /// current block included. 1 restores sequential fetching; valid 1..=4.
     pub parallel_ranges: usize,
+    /// RFC 0004 phase 3 (M14 C-5): while an htsget ticket request is in
+    /// flight, open one data-class socket to the service origin without
+    /// sending anything on it. Only active when `parallel_ranges` is at least 2.
+    pub data_preconnect: bool,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -37,6 +41,7 @@ impl Default for Limits {
             max_queries: 4,
             pool_idle_timeout: Duration::from_secs(4),
             parallel_ranges: 3,
+            data_preconnect: true,
         }
     }
 }

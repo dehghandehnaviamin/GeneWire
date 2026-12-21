@@ -294,6 +294,7 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "httpdate",
+ "hyper",
  "hyper-util",
  "libc",
  "reqwest",
@@ -302,6 +303,8 @@ dependencies = [
  "socket2",
  "tokio",
  "tokio-util",
+ "tower-layer",
+ "tower-service",
  "url",
 ]
 

@@ -12,11 +12,14 @@ publish = false
 base64.workspace = true
 bytes.workspace = true
 httpdate.workspace = true
+hyper.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
+tower-layer.workspace = true
+tower-service.workspace = true
 url.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

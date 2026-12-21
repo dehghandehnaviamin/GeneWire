@@ -509,6 +509,8 @@ fn separate_clients_are_separate_admission_contexts() {
 fn credentialed_data_requests_are_never_pooled() {
     let server = Origin::new(|request, _, origin| {
         Reply::Keep(if request.starts_with("GET /reads/") {
+            // Let the RFC 0004 phase 3 data pre-connect finish first.
+            thread::sleep(Duration::from_millis(200));
             ticket(json!([
                 {"url": format!("{origin}/object"), "headers": {"Range": "bytes=0-7", "Authorization": "Bearer ticket-a"}},
                 {"url": format!("{origin}/object"), "headers": {"Range": "bytes=8-15", "Authorization": "Bearer ticket-b"}},
@@ -526,7 +528,14 @@ fn credentialed_data_requests_are_never_pooled() {
     assert_eq!(drain(&stream), DATA);
     stream.close().unwrap();
     let requests = server.requests();
-    assert_eq!((requests.len(), server.accepted()), (3, 3));
+    // The fourth connection is the pooled data pre-connect (RFC 0004 phase
+    // 3). A credentialed request can never use it, so it was closed without
+    // a request once the ticket arrived.
+    assert_eq!((requests.len(), server.accepted()), (3, 4));
+    let mut used = requests.iter().map(|(conn, _)| *conn).collect::<Vec<_>>();
+    used.sort();
+    used.dedup();
+    assert_eq!(used.len(), 3);
     // RFC 0008 may issue both data requests at once; their order is not fixed.
     let mut credentials = requests[1..]
         .iter()
@@ -540,12 +549,15 @@ fn credentialed_data_requests_are_never_pooled() {
     // Each credential used its own connection.
     assert_ne!(requests[1].0, requests[2].0);
     let stats = client.transport_stats();
-    assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 1));
-    // Uncached sockets are not idle in any pool; only the control socket remains.
+    // Control and the pre-connect's data entry; neither credential used it.
+    assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 2));
+    assert_eq!((stats.preconnects, stats.preconnects_used), (1, 0));
+    // Uncached sockets are not idle in any pool, and the unused pre-connect
+    // is closed; only the control socket remains.
     wait_until(
-        "credentialed sockets closed",
+        "credentialed and pre-connected sockets closed",
         Duration::from_secs(2),
-        || server.open() == 1,
+        || server.open() == 1 && server.client_eofs() == 3,
     );
     client.close().unwrap();
 }
@@ -825,6 +837,8 @@ fn a_warm_cache_keeps_admission_and_exact_range_validation() {
 fn any_ticket_header_outside_the_allowlist_disables_pooling() {
     let server = Origin::new(|request, _, origin| {
         Reply::Keep(if request.starts_with("GET /reads/") {
+            // Let the RFC 0004 phase 3 data pre-connect finish first.
+            thread::sleep(Duration::from_millis(200));
             ticket(json!([
                 {"url": format!("{origin}/object"), "headers": {"Range": "bytes=0-7", "X-Api-Key": "ticket-a"}},
                 {"url": format!("{origin}/object"), "headers": {"Range": "bytes=8-15", "X-Amz-Security-Token": "ticket-b"}},
@@ -839,9 +853,16 @@ fn any_ticket_header_outside_the_allowlist_disables_pooling() {
         .unwrap();
     assert_eq!(drain(&stream), DATA);
     stream.close().unwrap();
-    assert_eq!((server.requests().len(), server.accepted()), (3, 3));
+    // The fourth connection is the unused pooled data pre-connect (RFC 0004
+    // phase 3), closed without a request.
+    assert_eq!((server.requests().len(), server.accepted()), (3, 4));
+    // The two unpooled sockets and the pre-connect close; control stays.
+    wait_until("unused sockets closed", Duration::from_secs(2), || {
+        server.client_eofs() == 3 && server.open() == 1
+    });
     let stats = client.transport_stats();
-    assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 1));
+    assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 2));
+    assert_eq!((stats.preconnects, stats.preconnects_used), (1, 0));
     // Neither a connection's first response nor an unpooled one is flushed.
     assert_eq!(stats.ack_flushes, 0);
     client.close().unwrap();
