@@ -266,7 +266,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 A3: product job stage trace ([informal](../benchmarks/bam-job-stages.md)).
 - [x] M14 A3 retrace on current main: start-up/import/exit 79.6 of 100.9 ms at 100k; relay residual ≤ ~9 ms ([informal](../benchmarks/bam-job-stages.md#current-main-trace-2026-12-21)).
 - [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done; import trimming on the `fetch` path next).
-- [ ] M14 B7: native `fetch` entry point without a CPython interpreter; RFC 0009 first, then implementation with job-contract checks.
+- [ ] M14 B7: native `fetch` entry point without a CPython interpreter; [RFC 0009](../rfcs/0009-native-fetch-entry-point.md) drafted (proposed; open questions and P1–P6 alignment pending), then implementation with job-contract checks.
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
 - [x] M14 A4: amendment A1, T_ic origin, separate envelope workflow; baseline envelope run (ubuntu valid; macOS shaped links failed calibration).
