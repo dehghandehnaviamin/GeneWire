@@ -35,7 +35,11 @@ unverified and deployment is blocked.
 
 Disable automatic redirects, environment/system proxies, cookies and application
 retries in the chosen HTTP adapter. Handle redirects explicitly with a finite
-limit. Revalidate every hop. Origin changes require an operator rule and
+limit. Implementation note (RFC 0004 phase 2): reqwest's retries are disabled,
+but the underlying hyper-util pool still resends a request once on a new
+connection when a reused socket closed before any request byte was written
+(`retry_canceled_requests`, not configurable through reqwest). Nothing was sent
+in that case, so no request is replayed; it is not counted as a GeneWire retry. Revalidate every hop. Origin changes require an operator rule and
 destination-specific credentials; never reuse authorization blindly. Disable
 Referer propagation and reject URL userinfo, unsupported schemes, malformed
 headers and header injection.

@@ -117,7 +117,8 @@ nothing. Construction holds a short mutex without any network await. The key is:
   policy: operator IP pins, or the admitted IP literal);
 - the credential class: `Control` (the configured service origin, with the
   operator control token added per request) or `Data` (a ticket or immutable
-  range URL without an `Authorization` header).
+  range URL whose headers are only `Range`, `If-Match` and GeneWire's own
+  `Accept-Encoding: identity`).
 
 TLS settings (TLS 1.2 minimum, HTTP/1.1 only, platform roots plus the owner's
 optional additional CA) and the loopback test mode are immutable owner
@@ -127,9 +128,15 @@ contexts or CA sets never share a connection.
 
 Two contexts are never cached:
 
-- A data request carrying a ticket-supplied `Authorization` header (allowed only
-  by `allow_ticket_authorization`) uses a fresh client with zero idle sockets,
-  as before. A socket is never shared between distinct ticket credentials.
+- A data request carrying any ticket-supplied header outside that allowlist
+  (`Authorization`, which also needs `allow_ticket_authorization`, or any other
+  header such as `X-Api-Key` or `X-Amz-Security-Token`) uses a fresh client with
+  zero idle sockets, as before. A socket is never shared between distinct
+  ticket header credentials. Credentials carried in a URL query (for example a
+  signed URL) are not detected: requests to the same origin with different
+  query credentials can share a pooled socket. HTTP/1.1 keeps no request state
+  on the socket, so nothing from one request reaches another; the separation is
+  by connection only.
 - Control and data requests to the same origin use separate entries, so the
   control credential context never shares a socket with ticket-directed data
   requests (threat T02). An htsget query whose ticket and data share one origin
@@ -142,9 +149,25 @@ Two contexts are never cached:
   and only within the original origin. With `pool_max_idle_per_host(1)` an entry
   holds at most one idle socket, so a Client holds at most four.
 - Each active query has at most one request in flight, so at most
-  `max_queries` (four) sockets are busy. A Client therefore has at most eight
-  live sockets. A busy socket whose entry was evicted or cleared is closed, not
-  pooled, when its response ends, because its pool no longer exists.
+  `max_queries` (four) sockets are busy.
+- **Background connects.** When a request starts a connect and an idle socket
+  of the same entry becomes free first, hyper-util uses the idle socket and
+  moves the unfinished connect into a background task that holds a strong
+  reference to that entry's pool. Each request attempt can leave at most one
+  such connect. It ends when the TCP+TLS handshake completes or fails, bounded
+  by `connect_timeout` (default 10 s, configurable up to 86,400 s). It can
+  outlive eviction or `Client::close`, and can finish its handshake after
+  close; no request is ever sent on it then. When it completes, the socket
+  joins that pool under the one-idle bound or is closed when the pool has no
+  other owner.
+- **Actual bound.** Live sockets per Client are at most four idle, plus four
+  busy, plus the pending background connects. The last term has no constant
+  bound independent of connect latency: at most one per same-entry request
+  attempt that lost the race within the last `connect_timeout`. On loopback,
+  where connects finish at once, the four-query test observes at most twelve.
+- A busy socket whose entry was evicted or cleared is closed, not pooled, when
+  its response ends, unless a background connect still holds that pool; then
+  it joins that pool under the same bound and closes when the connect ends.
 - `Limits::pool_idle_timeout` bounds idle time: default 4 s, valid in
   (0, 60 s]. It is shorter than common 5 s server keep-alive timeouts. Checkout
   never returns an expired socket; the pool's reaper closes one within about
@@ -163,12 +186,13 @@ range, `If-Match`, ETag and Content-Range validation are unchanged.
 - `admit` still runs before every request, redirect and retry, cache hits
   included. Because the key contains the admitted address set and credential
   class, a cache hit requires the identical admission result.
-- A socket enters an entry's pool only after that entry's connector
-  established it: pinned to the admitted addresses, TLS-validated against the
-  owner's roots, and checked by the peer check on its first response.
-- Every response, including one on a reused socket, carries the socket's
-  connected peer address, and `get` rejects it unless that address is in the
-  current admitted set.
+- A socket can only be created by its entry's connector: pinned to the
+  admitted addresses and TLS-validated against the owner's roots.
+- hyper returns a socket to the pool when its HTTP message completes, not after
+  GeneWire's peer check. A socket whose response failed the peer check can
+  therefore be pooled. This still fails closed: every response, including one
+  on a reused socket, carries the socket's connected peer address, and `get`
+  rejects it unless that address is in the current admitted set.
 - A socket never moves between entries, and an entry never moves between
   owners. A reused socket therefore cannot serve a different admission
   decision: a different origin, address set, credential class or owner.
@@ -178,20 +202,30 @@ range, `If-Match`, ETag and Content-Range validation are unchanged.
 All requests are GETs without a body; a data block repeats the same `Range`
 and `If-Match`.
 
-- **Idle socket closed by the server.** hyper marks it closed and checkout opens
-  a new connection. No GeneWire retry is consumed.
+- **Idle socket closed by the server, FIN seen before checkout.** hyper marks
+  it closed and checkout opens a new connection. No GeneWire retry is consumed.
+- **FIN arriving after checkout, before the request is written.** Depending on
+  where hyper's dispatcher is, the result is either the unsent-request resend
+  below or `TransportFailed`: a counted GeneWire retry with its backoff of at
+  least 1 s. This race has no deterministic test.
 - **Closed before the request was written.** hyper-util re-dispatches the
   unsent request once on a new connection; this applies only to a reused socket
-  whose request bytes were never written. It is not a GeneWire retry and is not
-  counted; the request and idle deadlines still bound it.
+  whose request bytes were never written. reqwest does not expose hyper-util's
+  `retry_canceled_requests` switch, so it cannot be disabled. It is not a
+  GeneWire retry and is not counted; the request and idle deadlines still bound
+  it.
 - **Closed after the request was written, before a complete response.** This
   is `TransportFailed`. The existing attempt budget applies: a counted retry,
   at most three attempts, and never after bytes were exposed. This is the
   existing replay rule for an unexposed GET.
-- **Incomplete bodies.** A response dropped before its end, on cancellation,
-  deadline, budget or validation failure, never returns its socket to the pool;
-  hyper reinserts a socket only after a complete keep-alive message. A
-  `Connection: close` or HTTP/1.0 response is never pooled.
+- **Incomplete bodies.** hyper reinserts a socket only after a complete
+  keep-alive message. A response dropped before hyper has read its whole
+  message, on cancellation, deadline, budget or validation failure, is not
+  pooled. A complete message that GeneWire rejects (for example an empty or
+  already buffered body that fails range validation) can be pooled; the next
+  response on that socket is validated independently. Bytes past the declared
+  `Content-Length` make hyper discard the socket. A `Connection: close` or
+  HTTP/1.0 response is never pooled.
 - **Cancellation or deadline** while waiting for headers or body drops the
   request or response, which closes its socket.
 
@@ -201,12 +235,13 @@ and `If-Match`.
 `InvalidState`. It then cancels and cleans up queries under the existing budget
 and finally drops every cached handle, also when query cleanup fails. Dropping
 an entry's last handle drops its pool, and its idle socket closes on the owner
-runtime without further requests. Dropping the Client shuts the runtime down
+runtime without further requests. A pending background connect keeps its pool
+until the connect ends (see the bound above). Dropping the Client shuts the runtime down
 and closes all of its sockets. The return value of close is not socket-lifetime
 evidence.
 
 `Client::transport_stats()` reports cached entries (at most four), hits,
-misses, evictions and uncached credentialed requests. It does not count
+misses, evictions and uncached data requests (a header outside the allowlist). It does not count
 sockets. Tests observe sockets outside the client: accepted TCP connections and
 requests at the server, live server-side connections, and the client's EOF
 after close, idle timeout or eviction.
@@ -217,8 +252,10 @@ after close, idle timeout or eviction.
   htsget query uses one control and one data connection; a `Connection: close`
   server still gets one connection per request.
 - No sharing across origins (including two origins naming the same socket),
-  across owners, between control and data, or for credentialed data requests;
-  the cache stays within four entries and an evicted entry's idle socket closes.
+  across owners, between control and data, or for data requests with a header
+  outside the allowlist; the cache stays within four entries and an evicted
+  entry's idle socket closes. Four concurrent queries over six origins stay
+  within the live-socket bound at the server.
 - The idle timeout closes the socket, and the next request reconnects.
 - A server-closed idle socket and a socket closed after the request was written
   yield correct bytes, without a duplicated prefix or an uncounted GeneWire
@@ -226,9 +263,13 @@ after close, idle timeout or eviction.
 - Cancellation and deadlines while waiting for headers or body close the
   socket; the next query uses a new connection and returns correct bytes.
 - Close releases idle sockets (EOF observed), and later admission fails.
+- Bytes past `Content-Length` never reach the next response; a complete
+  rejected response may be reused and the next response is validated.
 - Cross-origin redirects stay refused; admission and peer checks still apply
-  with a warm cache; range, `If-Match` and Content-Range strictness is unchanged
-  on a reused socket; the recovery fault harness passes.
+  with a warm cache, and a peer-check failure on a reused socket is rejected
+  (through a test-only override of the admitted set); range, `If-Match` and
+  Content-Range strictness is unchanged on a reused socket; the recovery fault
+  harness passes.
 
 ### Acceptance
 
