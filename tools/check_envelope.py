@@ -624,8 +624,9 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
         raise RuntimeError('measurement source/protocol changed')
     measured = [x for x in observations if x['status'] == 'measured']
     report = dict(mode='pilot' if pilot else 'full', diagnostic_only=pilot,
-        label=PILOT_LABEL if pilot else 'M14 envelope matrix (protocol docs/benchmarks/bam-envelope.md, amendment A1)',
-        amendment='A1, accepted 2026-12-20 by the coordinator, declared before any reported run',
+        label=PILOT_LABEL if pilot else 'M14 envelope matrix (protocol docs/benchmarks/bam-envelope.md, amendments A1 and A2)',
+        amendment='A1, accepted 2026-12-20 by the coordinator, declared before any reported run; '
+                  'A2 (shaper upstream-ACK rule), declared 2026-12-21 before its first run',
         cells_reported=not pilot,
         successful=all(x['ok'] for x in measured),
         qualifying_matrix=(not pilot and tuple(sizes) == SIZES and tuple(phases) == PHASES

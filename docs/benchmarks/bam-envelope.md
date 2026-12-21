@@ -1,11 +1,15 @@
 # M14 remote envelope protocol
 
 State: declared on 2026-12-20, before any run of this study, as D031 phases
-A4 (network-condition tool) and A5 (measurement protocol). No envelope matrix
-has run. The matrix runs only in a manual workflow. The harness is
-[`tools/check_envelope.py`](../../tools/check_envelope.py). Only its diagnostic
-`--pilot` has run. [Amendment A1](#amendment-a1-accepted) fixes the matrix that runs.
-A harness that has to differ needs an amendment, declared before its first run.
+A4 (network-condition tool) and A5 (measurement protocol). The matrix runs only
+in a manual workflow; the harness is
+[`tools/check_envelope.py`](../../tools/check_envelope.py).
+[Amendment A1](#amendment-a1-accepted) fixes the matrix. Two matrices have run
+under A1: the baseline run 50673221414 ([results](bam-envelope-results.md)) and
+the C-1 per-change run 50757716105 ([results](bam-envelope-c1-results.md)).
+[Amendment A2](#amendment-a2-declared-not-yet-run) adds the shaper's
+upstream-ACK rule; no run has used it yet. A harness that has to differ needs
+an amendment, declared before its first run.
 
 The study inherits the [original efficiency protocol](bam-efficiency.md) and
 its [version 2 accounting addendum](bam-efficiency-v2.md) unless this document
@@ -43,6 +47,7 @@ crosses the link. Without a link or an armed interruption, the existing
 | Reset after N body bytes | At the gateway, before body byte N (counted from 0) of the armed trial. The client receives exactly N body bytes and never byte N. The RST is sent only after the prefix has left the gateway's send buffer (Darwin `SO_NWRITE`, Linux `SIOCOUTQ`). The link delivers the prefix, then forwards the RST, again after draining. |
 | Close after N body bytes | The same offset rule, ending with a FIN, so the client sees a truncated body. |
 | Stall | The same offset rule, then a pause of a fixed duration before the rest is delivered. |
+| Upstream ACK (A2) | Where `TCP_QUICKACK` exists (Linux), the link's server-facing socket ACKs every receive at once, on fresh and reused connections alike. Elsewhere (macOS) ACK timing is the kernel default. Reports record the rule as `upstream_ack`. |
 
 Offsets count response-body bytes across all non-ticket responses since the
 interruption was armed. Ticket JSON and response heads are excluded. An armed
@@ -399,6 +404,66 @@ runs that was not re-measured. Hosted-runner durations are unmeasured.
 
 A short local smoke run of the A1 C3 and stall cells confirmed the
 client-visible T_ic path. Its numbers are not recorded here.
+
+## Amendment A2 (declared, not yet run)
+
+**Declared 2026-12-21, after runs 50673221414 and 50757716105 and before any
+run under it.** Where this amendment differs from the sections above or from
+A1, it governs. The A1 matrix, rounds, randomization, accounting, validity
+rules, calibration bounds and label thresholds are unchanged.
+
+### Finding
+
+In the C-1 per-change run 50757716105
+([result](bam-envelope-c1-results.md)), C-1 was slower than d5a9605 on L0 on
+ubuntu-latest only (ratios 1.97 and 1.35), in multiples of about 40 ms. The
+cause is in the harness path, as
+[RFC 0004](../rfcs/0004-bounded-native-transport-reuse.md#delayed-ack-stall-on-reused-sockets)
+records. The gateway writes each response head and body in separate sends with
+Nagle on, so it holds a small body until the head is acknowledged. The link
+terminates TCP, so that ACK comes from the shaper's server-facing socket, not
+from the client. Left to the Linux kernel, that socket ACKs at once on a fresh
+connection and about 40 ms late on a reused one. The harness therefore
+charged a reusing client a delay that no client behaviour could avoid, and
+never charged a client that opens a fresh connection per request. macOS does
+not delay these ACKs.
+
+### Upstream-ACK rule
+
+Where `TCP_QUICKACK` exists (Linux), the shaper sets it on its server-facing
+socket after every receive, so it ACKs the server at once. The rule applies to
+every connection, fresh or reused, and to every client. It keeps no state and
+reads nothing from the client, so it cannot favour one client. Elsewhere ACK
+timing stays the kernel default. The link profile and the link snapshot record
+the rule as `upstream_ack`: `immediate` on Linux, `kernel default` on macOS.
+The calibration bounds are unchanged. The gateway's write pattern and the
+servers' Nagle settings are unchanged; adding `TCP_NODELAY` to a test server
+would hide a real cost.
+
+### Comparability
+
+Linux cells from runs before A2 (50673221414 and 50757716105) are not
+comparable with A2 cells in absolute times: the rule removes the shaper's
+delayed ACK from every reused connection. Paired ratios within one run remain
+valid comparisons under that run's harness. The macOS rule is the kernel
+default before and after A2.
+
+### Limit
+
+On a real path, a server that splits a small response would make the client
+wait about one RTT for the head's ACK, plus the client's own delayed ACK on a
+reused Linux socket. The harness charges neither, so A2 cells cannot show
+either cost or the effect of a client-side fix for it. The manual
+[`ack-diagnostic.yml`](../../.github/workflows/ack-diagnostic.yml) workflow
+measures those separately, directly against a split-writing server and the
+pinned htsget-axum data server, with no shaper. Its output is diagnostic,
+not an envelope cell.
+
+### Next run
+
+The next per-change run measures C-1 with the Linux ACK flush (efef10c plus
+the RFC 0004 fix; the report names the exact commit) against d5a9605, both
+built and qualified in the same job, under A1 and A2.
 
 ## References
 
