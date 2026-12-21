@@ -1,0 +1,871 @@
+{
+  "source_commit": "d5a9605c3c2bdcfc14f8c3edc02e4026790874bb",
+  "workflow": "Local reference checks (.github/workflows/checks.yml), push",
+  "workflow_run_id": 50673212892,
+  "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/50673212892",
+  "workflow_conclusion": "success",
+  "scope": "D031 M14: native filter component study under protocol v3 (bam-native-filter-v3.md) and the post-M13 candidate under the efficiency matrix (bam-efficiency-candidate.md), Linux/macOS hosted runners; synthetic data, loopback, one run per runner",
+  "results_documents": [
+    "docs/benchmarks/bam-native-filter-v3-results.md",
+    "docs/benchmarks/bam-efficiency-candidate-results.md"
+  ],
+  "artifact_zip": {
+    "alpha-candidate-macos-latest": {
+      "sha256": "98b64e0249ee9428fe2979b3a20126cf2d118500ed9cd2c966c2949fefc78285",
+      "bytes": 3169647
+    },
+    "alpha-candidate-ubuntu-latest": {
+      "sha256": "9135fc4fcdca72ffd422911294e05fb95a894fe2b08b490a240b391773988e63",
+      "bytes": 5384002
+    },
+    "evaluation-macos-latest": {
+      "sha256": "02576d2f68628f81c7470a12ccf47a9e698ec472e99a2665d7ec4cf90c86d2b9",
+      "bytes": 376051
+    },
+    "evaluation-ubuntu-latest": {
+      "sha256": "0c9ba1ac1c07e7aee1c9b1d2c4264c29fab35032cd754ce6e9ecc1dc1acaabd7",
+      "bytes": 355040
+    }
+  },
+  "retained_reports": {
+    "ubuntu-native-filter.json": {
+      "sha256": "2e728923f2a93edc707bc05ea727bc1bc9e67da69a0f77283f2188578b4e1a10",
+      "bytes": 115628,
+      "byte_identical_to_artifact": true
+    },
+    "ubuntu-efficiency-candidate.json": {
+      "sha256": "615b7e468ba63bc57e00230f9948eba1527601dbfbf41e9ed6083a0065aea0ab",
+      "bytes": 959155,
+      "byte_identical_to_artifact": true
+    },
+    "macos-native-filter.json": {
+      "sha256": "9254cd1cb85378f7b79caacd08569ccad57b39ecf04a226715fceed9f13d5664",
+      "bytes": 114814,
+      "byte_identical_to_artifact": true
+    },
+    "macos-efficiency-candidate.json": {
+      "sha256": "3f4563bc20e6a9aaad1f1b73b3442823678f3c2f8447b9070d1960578ccb5836",
+      "bytes": 958845,
+      "byte_identical_to_artifact": true
+    }
+  },
+  "retention_note": "native-filter.json and efficiency-candidate.json are copied verbatim from the evaluation artifacts, following the verbatim efficiency.json retention in ci-46244318956; other reports are bound by SHA-256 only",
+  "jobs": [
+    {
+      "runner": "ubuntu",
+      "job_id": 156361784063,
+      "conclusion": "success",
+      "rust_tests_passed": 70,
+      "python_tests_passed": 263,
+      "job_harness_tests_passed": 105,
+      "skips": 0,
+      "evaluation_report_sha256": {
+        "advisories.json": "0e9a4c6e6d45a114061d5b7b70c8d45d99871b7ae6e2d6a8b8168644e506c665",
+        "benchmark.json": "b4409c8c8239efc89be7daabdff91fd9f5788df83871e11390bc4563fd7a4941",
+        "competitive.json": "a5a5afec6beab7c5baf8706cee3e06b42b995d8f86da61120411e973b7261c5e",
+        "components.json": "1bbaf446298c5644008d20292e2a4093c9f217de3a295de4b81489cdeffe8231",
+        "contract-index.json": "301b6714bb87d4ade2e581f657e3f4ee8f2d9be70c701bb4cb9f968129944e66",
+        "efficiency-candidate.json": "615b7e468ba63bc57e00230f9948eba1527601dbfbf41e9ed6083a0065aea0ab",
+        "efficiency-gate.json": "f6f9d2aa8971cd0e7d54d812fee0c704b3bef15ac76f5a92c03bcd6a209cdcdd",
+        "efficiency.json": "e1bbe5a20457f9ee4bde78b3274edd63865356e54513bbd25d275cc15e54fb13",
+        "envelope-pilot.json": "1b488e9852f6fad98fa94d35dc5fc029505d19810a955f389293bbd002e239bf",
+        "frozen-baseline.json": "5b67c4c841ad38ef387e863f6f8ae2286726712515e0372df20373fd749d7aac",
+        "interop.json": "735771799181702dc093ba427260bffd31372deb9bad116b2eb583fcb01454ef",
+        "licenses.json": "860a0cda8f2cdbf1a72438c8af855cbca3180bad770b3a97e03c1cba9dd28baa",
+        "lifecycle-costs.json": "a90db5a17a49806af23a91bb5dd5f3bc932698fb6d6cc9525d767a502c25442f",
+        "native-filter.json": "2e728923f2a93edc707bc05ea727bc1bc9e67da69a0f77283f2188578b4e1a10",
+        "native-transport.json": "68efeda8400d49c47308402bf6f8f5ca5166079f3accf142a917d6e32cec83b9",
+        "package.json": "2e0545c38de119549b485bccc2d207643e9b84f7718e5d09f34b295899541bab",
+        "recovery.json": "ebf10b4279bb32ae12adedeadd0a10a02afdfd1bded659f1184b73a0dc53bca7",
+        "reference-build.json": "68ee1777ea4fdefddd15d14b304d27a8d5cbc0b558fce8f37bdbb6aa127de36d",
+        "reference-truth.json": "2e13027b38ca565e477ea00970aaa30ba11d373dbe65bda8ac2963d2f4d894b6",
+        "release.json": "b5c1d6791b0b0baa118954a985b6f8f7dd56b7b2b1a65dd49ca3c1b173cecff5",
+        "resources.json": "673b36af72324a86abbcba6800f7ac30c6d61ee5aa49f5b8c53f5a0708820151"
+      },
+      "alpha_candidate_files": [
+        {
+          "name": "SHA256SUMS",
+          "sha256": "effdefb9dee996275fbe7062add09d3324ae7a4365278ec34e8e4a9ce047e5d2",
+          "bytes": 302
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "genewire-0.3.0a1-cp310-abi3-manylinux_2_38_x86_64.whl",
+          "sha256": "2c836112c4410aabcf2f4f3a86f2084181462d010db2ab2269ed1edef55a44d0",
+          "bytes": 5230267
+        },
+        {
+          "name": "genewire-0.3.0a1.tar.gz",
+          "sha256": "22ec1655db45b626a632aa4b571b05166f7dc7364bc0c6cdb160ba1b324aa6b9",
+          "bytes": 164457
+        }
+      ],
+      "native_filter": {
+        "protocol": "bam-native-filter v3",
+        "protocol_sha256": "d2f2775402586a3a2dc65342180fc70d9c48d4fdcf53570a8c4e665305dbf322",
+        "native_sha256": "4666ac9edbc5c8a3e96ae725eefae6bfca64e8609964f7cbe6b49ce6d83cb5b1",
+        "native_equals_source_build": true,
+        "samtools": {
+          "binary_sha256": "319d8be568a9d2e38953342cece4e67fb1b0355a896a7cb753c61e5cb14815bf",
+          "version": "1.25",
+          "htslib": "1.25",
+          "libdeflate": "1.23"
+        },
+        "platform": {
+          "system": "Linux",
+          "machine": "x86_64",
+          "python": "3.14.11",
+          "cpus": 4
+        },
+        "rss_floor_median_bytes": 1466368.0,
+        "trials": 240,
+        "warmup_trials": 40,
+        "queries": {
+          "one-percent": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 0.8558,
+              "native_1": 0.1871,
+              "native_4": 0.0896,
+              "samtools_1": 0.5997,
+              "samtools_4": 0.4762
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.218,
+              "native_4/pysam_worker": 0.1046,
+              "native_1/samtools_1": 0.3124,
+              "native_4/samtools_4": 0.1893
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 0.9992,
+              "native_4/pysam_worker": 0.9992,
+              "native_1/samtools_1": 1.1081,
+              "native_4/samtools_4": 1.1081
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 31,
+                "eligible": 31,
+                "output_data_blocks": 33,
+                "copied_block_share": 0.9394
+              },
+              "native_4": {
+                "copied": 31,
+                "eligible": 31,
+                "output_data_blocks": 33,
+                "copied_block_share": 0.9394
+              }
+            }
+          },
+          "half": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 3.0554,
+              "native_1": 0.2013,
+              "native_4": 0.0995,
+              "samtools_1": 1.2524,
+              "samtools_4": 0.6804
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.0658,
+              "native_4/pysam_worker": 0.0325,
+              "native_1/samtools_1": 0.1599,
+              "native_4/samtools_4": 0.1467
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 0.9999,
+              "native_4/pysam_worker": 0.9999,
+              "native_1/samtools_1": 1.1095,
+              "native_4/samtools_4": 1.1095
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 1586,
+                "eligible": 1586,
+                "output_data_blocks": 1588,
+                "copied_block_share": 0.9987
+              },
+              "native_4": {
+                "copied": 1586,
+                "eligible": 1586,
+                "output_data_blocks": 1588,
+                "copied_block_share": 0.9987
+              }
+            }
+          },
+          "remaining": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 4.1973,
+              "native_1": 0.2068,
+              "native_4": 0.1029,
+              "samtools_1": 1.5783,
+              "samtools_4": 0.7722
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.0495,
+              "native_4/pysam_worker": 0.0243,
+              "native_1/samtools_1": 0.1309,
+              "native_4/samtools_4": 0.1325
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 0.9999,
+              "native_4/pysam_worker": 0.9999,
+              "native_1/samtools_1": 1.1096,
+              "native_4/samtools_4": 1.1096
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 2381,
+                "eligible": 2381,
+                "output_data_blocks": 2382,
+                "copied_block_share": 0.9996
+              },
+              "native_4": {
+                "copied": 2381,
+                "eligible": 2381,
+                "output_data_blocks": 2382,
+                "copied_block_share": 0.9996
+              }
+            }
+          },
+          "full": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 5.2449,
+              "native_1": 0.2143,
+              "native_4": 0.1051,
+              "samtools_1": 1.8968,
+              "samtools_4": 0.8671
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.0409,
+              "native_4/pysam_worker": 0.02,
+              "native_1/samtools_1": 0.1126,
+              "native_4/samtools_4": 0.1209
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 1.0,
+              "native_4/pysam_worker": 1.0,
+              "native_1/samtools_1": 1.1097,
+              "native_4/samtools_4": 1.1097
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 3174,
+                "eligible": 3174,
+                "output_data_blocks": 3175,
+                "copied_block_share": 0.9997
+              },
+              "native_4": {
+                "copied": 3174,
+                "eligible": 3174,
+                "output_data_blocks": 3175,
+                "copied_block_share": 0.9997
+              }
+            }
+          }
+        }
+      },
+      "efficiency_candidate": {
+        "successful": true,
+        "qualifying_matrix": true,
+        "client_role": "candidate",
+        "observations": 288,
+        "warmups": 48,
+        "failed": 0,
+        "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "candidate_vs_samtools": {
+          "100000/fast/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 6.0954,
+              "label": "cost"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 11.873,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.2614,
+              "label": "cost"
+            }
+          },
+          "100000/fast/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 2.1725,
+              "label": "cost"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 2.8319,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.2973,
+              "label": "cost"
+            }
+          },
+          "100000/paced/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 2.7165,
+              "label": "cost"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 12.6624,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.3208,
+              "label": "cost"
+            }
+          },
+          "100000/paced/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 1.2099,
+              "label": "none"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 3.1267,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.2835,
+              "label": "cost"
+            }
+          },
+          "1000000/fast/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 0.3109,
+              "label": "benefit"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.3978,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.3197,
+              "label": "cost"
+            }
+          },
+          "1000000/fast/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 0.2397,
+              "label": "benefit"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.3048,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.3512,
+              "label": "cost"
+            }
+          },
+          "1000000/paced/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 1.1597,
+              "label": "none"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.4234,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.2646,
+              "label": "cost"
+            }
+          },
+          "1000000/paced/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 1.009,
+              "label": "none"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.3201,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 2.2956,
+              "label": "cost"
+            }
+          }
+        }
+      }
+    },
+    {
+      "runner": "macos",
+      "job_id": 156361783776,
+      "conclusion": "success",
+      "rust_tests_passed": 70,
+      "python_tests_passed": 263,
+      "job_harness_tests_passed": 105,
+      "skips": 0,
+      "evaluation_report_sha256": {
+        "advisories.json": "8e45a8fdcc6d9fec80889ffb3d0dfdb3603064bb872386878df49f722958fd35",
+        "benchmark.json": "d5dbb19e30f355f30a846116bd807bff625d5ddaa6a65ce5b07308ee4ff24807",
+        "competitive.json": "965c0b6fc4037d17d34445a30f97b087e5d33c7bc0738e0042aca3f92e890de8",
+        "components.json": "1c00f6d41a8c20bd994e823b706236af3ce9e131876849a2a1aaa185f313c4ad",
+        "contract-index.json": "301b6714bb87d4ade2e581f657e3f4ee8f2d9be70c701bb4cb9f968129944e66",
+        "efficiency-candidate.json": "3f4563bc20e6a9aaad1f1b73b3442823678f3c2f8447b9070d1960578ccb5836",
+        "efficiency-gate.json": "45f75dbf928ba3e0de6818002b728ac5189fdc4aff9a00b1711edaaf7c731e10",
+        "efficiency.json": "39358e32bcd2feb186ac046c558e7d14575b5896ed53aa0e9e375b51c03ae1c3",
+        "envelope-pilot.json": "b054a67ff485f082de34627fd4570968e1537466dc802e53056d5e5110a36e9e",
+        "frozen-baseline.json": "ee48861d1861c451b8b4a864907204609d80bc4bffd54036584fcfe96496cf7c",
+        "interop.json": "50fed04d98da915c2ed80af774d01d21d887685376a754e27aeea8b8b6f64f60",
+        "licenses.json": "860a0cda8f2cdbf1a72438c8af855cbca3180bad770b3a97e03c1cba9dd28baa",
+        "lifecycle-costs.json": "1483c0d1495e4ed5e2a9771b496dd3dfa6712e7dd1cd4dcdbaed830874e721ae",
+        "native-filter.json": "9254cd1cb85378f7b79caacd08569ccad57b39ecf04a226715fceed9f13d5664",
+        "native-transport.json": "de69da0addbb78f739ea75a6abb5c2e9550a810fb729eef3bfaf73721cbecbc6",
+        "package.json": "ee83e4606d6bbbfa26fb5cedc070f87dae8ac73ea59cbf51624f346a1c2a748c",
+        "recovery.json": "3340960e36a3cb319b568ff8bc3dc936e9d57fe70f7c423a201db986c15d3e0d",
+        "reference-build.json": "fa8849927034a32653808d0de7fb2405b25d50e19f0255842b404e75a5edef36",
+        "reference-truth.json": "947678702fb87845bf627d66a92aff4a23fcb5affad18ec2b13a6dcb5f1458ba",
+        "release.json": "2a69ae7160adb7ab916a4801bea8f1a17a06abb0bddc35c4cffba26248980a9d",
+        "resources.json": "de2df3bf26dce486779f5f82edb380079901fd5131c866fa498018bdac901bd2"
+      },
+      "alpha_candidate_files": [
+        {
+          "name": "SHA256SUMS",
+          "sha256": "18b84f1dbfa34202ead80b26535b5f1981a2851b473a2ef7f0906ce4195f65fb",
+          "bytes": 298
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "genewire-0.3.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+          "sha256": "170896de4ebcb4d20d538076217a59efa19754666e05cad91c5cf4cafb0c8e9e",
+          "bytes": 3012183
+        },
+        {
+          "name": "genewire-0.3.0a1.tar.gz",
+          "sha256": "22ec1655db45b626a632aa4b571b05166f7dc7364bc0c6cdb160ba1b324aa6b9",
+          "bytes": 164457
+        }
+      ],
+      "native_filter": {
+        "protocol": "bam-native-filter v3",
+        "protocol_sha256": "d2f2775402586a3a2dc65342180fc70d9c48d4fdcf53570a8c4e665305dbf322",
+        "native_sha256": "4767167884c7a94b56d980f388b0316772f016b2af1352ec05f9251d42c615ea",
+        "native_equals_source_build": true,
+        "samtools": {
+          "binary_sha256": "69a9ba6ce3dceb86e22d6b8cdddfd83ed48f502bb02349eeea773ab046304a6a",
+          "version": "1.25",
+          "htslib": "1.25",
+          "libdeflate": "1.27"
+        },
+        "platform": {
+          "system": "Darwin",
+          "machine": "arm64",
+          "python": "3.14.11",
+          "cpus": 3
+        },
+        "rss_floor_median_bytes": 1294336.0,
+        "trials": 240,
+        "warmup_trials": 40,
+        "queries": {
+          "one-percent": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 0.6445,
+              "native_1": 0.1703,
+              "native_4": 0.0813,
+              "samtools_1": 0.5187,
+              "samtools_4": 0.4862
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.265,
+              "native_4/pysam_worker": 0.127,
+              "native_1/samtools_1": 0.3283,
+              "native_4/samtools_4": 0.1694
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 0.9992,
+              "native_4/pysam_worker": 0.9992,
+              "native_1/samtools_1": 1.1081,
+              "native_4/samtools_4": 1.1081
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 31,
+                "eligible": 31,
+                "output_data_blocks": 33,
+                "copied_block_share": 0.9394
+              },
+              "native_4": {
+                "copied": 31,
+                "eligible": 31,
+                "output_data_blocks": 33,
+                "copied_block_share": 0.9394
+              }
+            }
+          },
+          "half": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 2.697,
+              "native_1": 0.1836,
+              "native_4": 0.0902,
+              "samtools_1": 1.0539,
+              "samtools_4": 0.5683
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.0685,
+              "native_4/pysam_worker": 0.0337,
+              "native_1/samtools_1": 0.1754,
+              "native_4/samtools_4": 0.1599
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 0.9999,
+              "native_4/pysam_worker": 0.9999,
+              "native_1/samtools_1": 1.1095,
+              "native_4/samtools_4": 1.1095
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 1586,
+                "eligible": 1586,
+                "output_data_blocks": 1588,
+                "copied_block_share": 0.9987
+              },
+              "native_4": {
+                "copied": 1586,
+                "eligible": 1586,
+                "output_data_blocks": 1588,
+                "copied_block_share": 0.9987
+              }
+            }
+          },
+          "remaining": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 3.878,
+              "native_1": 0.196,
+              "native_4": 0.0958,
+              "samtools_1": 1.321,
+              "samtools_4": 0.6377
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.0505,
+              "native_4/pysam_worker": 0.0248,
+              "native_1/samtools_1": 0.1439,
+              "native_4/samtools_4": 0.148
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 0.9999,
+              "native_4/pysam_worker": 0.9999,
+              "native_1/samtools_1": 1.1096,
+              "native_4/samtools_4": 1.1096
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 2381,
+                "eligible": 2381,
+                "output_data_blocks": 2382,
+                "copied_block_share": 0.9996
+              },
+              "native_4": {
+                "copied": 2381,
+                "eligible": 2381,
+                "output_data_blocks": 2382,
+                "copied_block_share": 0.9996
+              }
+            }
+          },
+          "full": {
+            "payloads_identical": true,
+            "median_elapsed_s": {
+              "pysam_worker": 4.6309,
+              "native_1": 0.1922,
+              "native_4": 0.098,
+              "samtools_1": 1.5375,
+              "samtools_4": 0.6994
+            },
+            "paired_elapsed_median": {
+              "native_1/pysam_worker": 0.041,
+              "native_4/pysam_worker": 0.0212,
+              "native_1/samtools_1": 0.1242,
+              "native_4/samtools_4": 0.1428
+            },
+            "paired_output_bytes_median": {
+              "native_1/pysam_worker": 1.0,
+              "native_4/pysam_worker": 1.0,
+              "native_1/samtools_1": 1.1097,
+              "native_4/samtools_4": 1.1097
+            },
+            "elapsed_labels": {
+              "native_1/pysam_worker": "benefit",
+              "native_4/pysam_worker": "benefit",
+              "native_1/samtools_1": "benefit",
+              "native_4/samtools_4": "benefit"
+            },
+            "losses": {
+              "native_1/pysam_worker": [],
+              "native_4/pysam_worker": [],
+              "native_1/samtools_1": [
+                "output_bytes"
+              ],
+              "native_4/samtools_4": [
+                "output_bytes"
+              ]
+            },
+            "copied_blocks": {
+              "native_1": {
+                "copied": 3174,
+                "eligible": 3174,
+                "output_data_blocks": 3175,
+                "copied_block_share": 0.9997
+              },
+              "native_4": {
+                "copied": 3174,
+                "eligible": 3174,
+                "output_data_blocks": 3175,
+                "copied_block_share": 0.9997
+              }
+            }
+          }
+        }
+      },
+      "efficiency_candidate": {
+        "successful": true,
+        "qualifying_matrix": true,
+        "client_role": "candidate",
+        "observations": 288,
+        "warmups": 48,
+        "failed": 0,
+        "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+        "candidate_vs_samtools": {
+          "100000/fast/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 10.9159,
+              "label": "cost"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 9.32,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 4.5185,
+              "label": "cost"
+            }
+          },
+          "100000/fast/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 4.1562,
+              "label": "cost"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 2.4559,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.4821,
+              "label": "cost"
+            }
+          },
+          "100000/paced/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 2.2325,
+              "label": "cost"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 10.8618,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.5263,
+              "label": "cost"
+            }
+          },
+          "100000/paced/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 0.9006,
+              "label": "none"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 1.6891,
+              "label": "cost"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.436,
+              "label": "cost"
+            }
+          },
+          "1000000/fast/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 0.5903,
+              "label": "benefit"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.3806,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.4133,
+              "label": "cost"
+            }
+          },
+          "1000000/fast/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 0.4401,
+              "label": "benefit"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.2844,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.5904,
+              "label": "cost"
+            }
+          },
+          "1000000/paced/samtools_indexed_remote": {
+            "elapsed_ns": {
+              "ratio": 1.0929,
+              "label": "none"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.4252,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.3116,
+              "label": "cost"
+            }
+          },
+          "1000000/paced/samtools_htsget": {
+            "elapsed_ns": {
+              "ratio": 1.0047,
+              "label": "none"
+            },
+            "client_tree_cpu_seconds": {
+              "ratio": 0.3553,
+              "label": "benefit"
+            },
+            "sampled_client_tree_peak_rss_bytes": {
+              "ratio": 3.4756,
+              "label": "cost"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,4874 @@
+{
+  "mode": "full",
+  "diagnostic_only": false,
+  "label": "M14 envelope matrix (protocol docs/benchmarks/bam-envelope.md, amendment A1)",
+  "amendment": "A1, accepted 2026-12-20 by the coordinator, declared before any reported run",
+  "cells_reported": true,
+  "successful": false,
+  "qualifying_matrix": true,
+  "failed_observations": 240,
+  "unavailable_observations": 0,
+  "unsupported_observations": 0,
+  "protocol_sha256": {
+    "bam-envelope.md": "05fbc3c9f3868a2af8b160eb1157932477c2e04f4d4d28cb215e9fc62e9bc7db",
+    "bam-efficiency.md": "6189df75f1b3e2993887753eab88e2420b62eed0503e301a89c2d30d84235207",
+    "bam-efficiency-v2.md": "690eb1aa238e3877d680d47c8b49ef0a397a01b7d5064160107b61c66b11828a"
+  },
+  "measurement_file_sha256": {
+    "Cargo.lock": "f68676d4dc4bafb88960ba6e865b08c6c2b658a37531b4a1ae8192a4b7e0e5e9",
+    "Cargo.toml": "2be9081b1c98218027c9363204b237de8e02070a1f4240744aa4b5d27134bedf",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+    "README.md": "347c113eecd3843aef8d5614f22d2310064c7060a0b9712563824233cff2bb82",
+    "THIRD-PARTY-NOTICES.txt": "d7493ea39113f491d1ef045a6feb21c789d0ba92e94bb62b7830929d0ada80b9",
+    "build_backend/genewire_build_backend.py": "02e6a7838ee121027951ca33400b85acf27fec3a6ed9d3959f30ccf5f3f017a6",
+    "crates/genewire-bam/Cargo.toml": "04d5ea9fd2ad1024d4fdee8fcc76baad782d8d44a66f854c9a0de683cf499e4f",
+    "crates/genewire-bam/src/bin/genewire-bam-filter.rs": "f28d60c693781ba9bad2053477288086be180df4c344f936a5e2ff10c5a89a5f",
+    "crates/genewire-bam/src/bin/genewire-bam-stages.rs": "5108a2e1e70069515454799ee1ca647007e81e28a37a5cdbe16d54fc1dc6433f",
+    "crates/genewire-bam/src/lib.rs": "ea3eb20c8c83ce74d5115ff3dccf23944df345da6f07335d7b28e8aef3e06524",
+    "crates/genewire-bam/src/pass_through_tests.rs": "bb38895caf3ebb5dc148bb244db29aae8e5c32afcb040757f0ce4edcee2faef9",
+    "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+    "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+    "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+    "crates/genewire-core/src/model.rs": "a34157bf9985cc4e3c3752bca3550ff0f45de35dad35d3227ad31886c7595bb9",
+    "crates/genewire-core/src/network.rs": "55ec7e128d76310fa359a60de5271e06cbb7b87e1c2038ed6a51e15956b7572f",
+    "crates/genewire-core/src/stream.rs": "74e7135c349a0860027cde4b84067420c589cfd604467d094d8892e36846de04",
+    "crates/genewire-core/src/ticket.rs": "331ca182b0d2a5721caf9a6451ff3a3f2db71d009e3edab56c2cc7a09aac8bfa",
+    "crates/genewire-core/tests/streaming.rs": "97289ee33d2719c04de252e68dcd059cf8a1ff2218f05950daabf81e92a98f66",
+    "crates/genewire-python/Cargo.toml": "2680c70320f4309d56363e04c22949af4e4c2f57a83b6fb4fd801309d6fed9a8",
+    "crates/genewire-python/src/lib.rs": "4c3992c1d0663f6ca8a7acb260336da1f2e4584c96a0c6792b56e9a41b51bda3",
+    "docs/project/SECURITY-REVIEW-ALPHA.md": "5f5a12c6441b2457ad4f5c3052de9891d819df558601c5fc3e8c40fced370891",
+    "docs/spec/bam-operational-contract.md": "1288aa2f6a0f92f460c47fd27759979caac04d0964a9d00bc9811426a2d8db5e",
+    "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+    "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+    "pyproject.toml": "fb101bb5399154a21c8426be3691337bd1f6ae4cb6b890c4b728f003c76d7bcc",
+    "python/genewire/__init__.py": "a62149ca90cf42d876105be719608219a305fa4f6d2db15250385f323a7bf394",
+    "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+    "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+    "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+    "python/genewire/_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+    "python/genewire/_manifest_client.py": "c63fadbea2aad6ff78efe14d3789adaa10ad03bae25f29eb7229d69f589f8179",
+    "python/genewire/_resume_demo.py": "d67302c0870e9377e4465ece0b7eed4cfc5bc9cc5fc0408d6aa176706bd0bd6c",
+    "python/genewire/_source_cache.py": "bb47f2af2ded4248aa7ff732a6a2b6a7ff46eabc5d6c01a60693ebeaeef2b69f",
+    "python/genewire/analysis.py": "b1b946f0076d8861b3fc36135c5d057ae722bddee04bebbe1448033e1d604f8d",
+    "python/genewire/batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+    "python/genewire/cli.py": "5ba288dc6c832e1e3b9fddb47b129e9d78d7b0f941426141156cca904e90ff7b",
+    "python/genewire/jobs.py": "1c73874039e0692f706a7313fb6508724f844dc20bdac972d36f65bebec9e815",
+    "python/genewire/manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+    "python/genewire/recovery.py": "ac09e210b0b4a5460cde4c5f67878a56d00c1f8bed9faf1b9cdcce38a1472443",
+    "tests/_range_io_worker.py": "378bb1ddf276e0c656e7922e00b407c9f67c7cda9ea60c2c09a1ceab27c27eac",
+    "tests/_range_support.py": "7e2eee83eae974d0f259824c9eafb9d7a47d88a0226ba30bf8e983ef1aff77d2",
+    "tests/_range_worker.py": "1dc2e1b0d2378f6143c3a991e56426a9ed30920d2761f4470d1663feac81fe38",
+    "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+    "tests/test_analysis.py": "6cf79d7e4ae2fbb7b4b3411242418ec3b873e90d1ba874e37643a4195a7a99e2",
+    "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+    "tests/test_batch.py": "174f7ad32d56e5d114500315fed235f360663f07828321d218c577c76e184330",
+    "tests/test_cache_storage.py": "f412f2d268c72c96c551a06b8690f0c465ce9b5d6116366147b3021fe216c76c",
+    "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+    "tests/test_cli.py": "e10ceffad0871e5c48e84b0587acc4b1de9e63987edea23c38211de7f0378244",
+    "tests/test_competitive.py": "4984c4c55d3360fc35b8c57669fe87b69f8648bff022accc227f59b9f6bc758b",
+    "tests/test_efficiency.py": "648caf9e23e99973eca3bd772fdfb7ec0a95fe0e2329f3c21e97f7ade408e8c3",
+    "tests/test_efficiency_gate.py": "e2537facbf09c2b0285897bc3d5462f68318b1d6c63cfb263a1d237f2719a20e",
+    "tests/test_envelope.py": "d9e20e1e49e5c05c29c4eafc3fd9029e620ca07e9881bc70305c9edc81c14a89",
+    "tests/test_frozen_baseline.py": "28633c28ed9d657a4bbf65ff423eee2bb4542b428087474ef259dab860c122b5",
+    "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+    "tests/test_link_shaper.py": "cd9c718fc70bc2d71fa71f8f869ce789053b747a797c17e96c675ea5160569a0",
+    "tests/test_manifests.py": "69bd5a166e17c3a06a53675660d7fda8471fe175fd633538f78451eff248cc48",
+    "tests/test_native_filter.py": "fa97562014b686ad64145bf2208c242f41f186f12cc51e8389730fb5fe835b2b",
+    "tests/test_native_filter_study.py": "29fd1312de0f3d45afb5bce2bbf4fd4d8468b8fd53c38a3a19edd6e6b9ba35d0",
+    "tests/test_publication.py": "aa0bb551ccd30a0f2ff6f8a730726ec35490f768ffc93318ac41c84a4fa35538",
+    "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+    "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+    "tests/test_release_tools.py": "c7041ecaa2ff815dcaa9e58870225c6b7cf242121079cbff9ee127fa5135492c",
+    "tests/test_resume.py": "8feef107259721b2c71ba1f22f78c83105bb77c6fc0a4c18471a9a3318381de3",
+    "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+    "tests/test_trace_job.py": "0a3c9fc094811db9728bd664769dac134eade19b47a089312b042218587a25df",
+    "tests/test_transport_measurement.py": "082a6c0dcb7143a96df51bb07c73ecad22b256e6c41960ab060dbc23f73df211",
+    "tools/_competitive_support.py": "77e2b31c21b6c9fb5416791d7050aa918ba17d30f127f1d21ef98864286d92f4",
+    "tools/_competitive_worker.py": "98eaf6d3a4e8e216897d658569146ab1264a12ae3c78f4090f93d9d08847b8d2",
+    "tools/_component_worker.py": "80c0ae83a9bae8ec0400fe1f7be53b72bc6e8d0a94953f48b3d930e3f6a10d2f",
+    "tools/_evidence.py": "f55f01dc6acd7a9617fc2b04d71dfd86ae42cff267dd2da822d7b4eb378126d9",
+    "tools/_link_shaper.py": "93ff574c3c38ef0ea4afaa894af45a9f241f1134a412e4bd604f4e755fb22c7a",
+    "tools/_trace_job_worker.py": "0edcb1bbc3a1549ae0be6913eeb11d1b3d7ac20e7600ff2feb1502e5956b7cc2",
+    "tools/_transport_worker.py": "d76a11ee3e2da46c449d3277567c3b6d8057ec5f9ec3d1c2986ace4e7c6ebfd9",
+    "tools/build_samtools.py": "dd216f2f66c7028d56950d880968f02d746b5ec956a87857caef30db9ca96dc8",
+    "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+    "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+    "tools/check_competitive.py": "6b86698224447e2ef1c58bcfbe74196c33a4ea13e66f821ddf0798c6d091f273",
+    "tools/check_components.py": "02163148968e3cb210c1927b242ef6cf6beaf0105589042560715e2250a4f448",
+    "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+    "tools/check_efficiency.py": "cbe82ddf24a5afed55522fb438775561c0bf4d56ce31807bac3ed13485c648ec",
+    "tools/check_efficiency_gate.py": "75df8306f0b4917ac7f1ee4a1d99c5a0bf97d305d100e15f6686b5da7b3cd7d1",
+    "tools/check_envelope.py": "d0f25f863b3c4a7f32d978092a0e56f22b80bd862fde19b7035122115429d765",
+    "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+    "tools/check_lifecycle_costs.py": "9105b2daaac77015db6c75ff041f53d22f9a1c32a6191ea2bdf2bac4d8248a98",
+    "tools/check_native_filter.py": "eee9db32e49b15e5c6d3fdb181149da3bb8114de4e6470cd42d5faadf0e02e17",
+    "tools/check_package.py": "2de7f1d91a9a3e42b97b58f14f78cb79fd2d937e6466e0eb687d38efdd738cf5",
+    "tools/check_recovery.py": "31eb23946116373032b36757a860241697c2a18215bfd4ca08c07a9609e723b0",
+    "tools/check_release.py": "4a638e992a61227e78cd08de0d3b005ea78824551ff28ac8161ffbc718db8055",
+    "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+    "tools/check_samtools.py": "90334f453d956e92b3b53aab0cef67a25669aa964c9a56110042b91a2378bf25",
+    "tools/check_transport.py": "fff607cad459f3b8ede461cdc4502cdc78f64c62262c66eb370d752438aaa60b",
+    "tools/fetch_frozen_baseline.py": "826aa62ac84b3b2b6d4c09ed57d7fbadbeca59378c1a94f5d48ea89f052080ac",
+    "tools/generate_notices.py": "6da4d9c13d0fd7ab3073f8c0082a9a5ccc7b8f1ea6cd9d394d9720c343845d9d",
+    "tools/prepare_publication.py": "20e844899b95c9b9219d851c96c12c87f6375270e5bed8cbb6ca23a49a139327",
+    "tools/rusage_launch.c": "72e12f7ac19afd5af2a83a72108071e1ed71ba8d8259f666fb9e91f3aa802769",
+    "tools/trace_job.py": "c589774174289da4f11b1fdd8243abe08e331640f2a8b79a2c507e33497a868a",
+    "tools/verify_publication.py": "6648792054d6261ed5a966ecf4af704514714c70088c7a542fb12d72a359c52d",
+    "uv.lock": "6f7c5a7977a9454e6f829422606e875de40fd6089e92526ae07988bf5e8e17bc"
+  },
+  "qualified_clients": {
+    "frozen": {
+      "installed": {
+        "version": "0.2.0a1",
+        "files": {
+          "manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+          "analysis.py": "429e349e2260466a072046fd9179cee59f15f3abba5d45717fc43eb11b64ddee",
+          "recovery.py": "ac09e210b0b4a5460cde4c5f67878a56d00c1f8bed9faf1b9cdcce38a1472443",
+          "_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+          "batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+          "_manifest_client.py": "c63fadbea2aad6ff78efe14d3789adaa10ad03bae25f29eb7229d69f589f8179",
+          "__init__.py": "a62149ca90cf42d876105be719608219a305fa4f6d2db15250385f323a7bf394",
+          "_source_cache.py": "bb47f2af2ded4248aa7ff732a6a2b6a7ff46eabc5d6c01a60693ebeaeef2b69f",
+          "_native.abi3.so": "bdc883ba47f35db027547d7d8d3a5c6e5705d2316e89d8ad5933569778d5fe7b",
+          "jobs.py": "1c73874039e0692f706a7313fb6508724f844dc20bdac972d36f65bebec9e815",
+          "cli.py": "fa25d72c123921fa514b12368911dc9812ebb9c265300efcdc317e83c6c8b82c",
+          "_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+          "_resume_demo.py": "d67302c0870e9377e4465ece0b7eed4cfc5bc9cc5fc0408d6aa176706bd0bd6c",
+          "__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+          "_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd"
+        },
+        "analysis_build": {
+          "pysam": "0.24.1",
+          "htslib": "1.24",
+          "features": {
+            "HTSLIB": "builtin",
+            "ENABLE_GCS": 1,
+            "ENABLE_PLUGINS": 0,
+            "ENABLE_S3": 1,
+            "HAVE_COMMONCRYPTO": 1,
+            "HAVE_HMAC": 0,
+            "HAVE_LIBBZ2": 1,
+            "HAVE_LIBCURL": 1,
+            "HAVE_LIBDEFLATE": 0,
+            "HAVE_LIBLZMA": 1,
+            "HAVE_MMAP": 1
+          }
+        }
+      },
+      "package_qualification_sha256": "f1a068c0fda5db92aaf8ac29e8bdba520563cdfec0ed1b8407e32507f281ff27",
+      "qualification_inputs": {
+        "Cargo.lock": "3686424fbe9970054ce246de19bf017bd4762ba98bea2235e7f3e34f3816bbe3",
+        "Cargo.toml": "e6f882b793ecdbae56e9055007a473856184bfd9bc662a5487ab37485ad285f8",
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+        "README.md": "7bf850135ffefb1846f7feb2976973d308b6c69f0ac3c8fd9d569c9eda8fd2dc",
+        "THIRD-PARTY-NOTICES.txt": "bf7071aed9d5df8c21c42cbbadf825a22142ec13edd8acd964843821b9fc5613",
+        "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+        "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+        "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+        "crates/genewire-core/src/model.rs": "a34157bf9985cc4e3c3752bca3550ff0f45de35dad35d3227ad31886c7595bb9",
+        "crates/genewire-core/src/network.rs": "55ec7e128d76310fa359a60de5271e06cbb7b87e1c2038ed6a51e15956b7572f",
+        "crates/genewire-core/src/stream.rs": "74e7135c349a0860027cde4b84067420c589cfd604467d094d8892e36846de04",
+        "crates/genewire-core/src/ticket.rs": "331ca182b0d2a5721caf9a6451ff3a3f2db71d009e3edab56c2cc7a09aac8bfa",
+        "crates/genewire-core/tests/streaming.rs": "97289ee33d2719c04de252e68dcd059cf8a1ff2218f05950daabf81e92a98f66",
+        "crates/genewire-python/Cargo.toml": "ff4d51ec9cbb2ed3d7f66e53c0b43a96b559dc914dedce8783f768f41d410683",
+        "crates/genewire-python/src/lib.rs": "4c3992c1d0663f6ca8a7acb260336da1f2e4584c96a0c6792b56e9a41b51bda3",
+        "docs/project/SECURITY-REVIEW-ALPHA.md": "52e4fbb8d2aeb43ca1a4f4c2bf7a0332c9c4df2f8a83b0c9e123adadfea0f2cc",
+        "docs/spec/bam-operational-contract.md": "1288aa2f6a0f92f460c47fd27759979caac04d0964a9d00bc9811426a2d8db5e",
+        "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+        "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+        "pyproject.toml": "f38cac038257ecad677df3272abae7558ad1fbb93e27c6cd874a98b0b64f14a7",
+        "python/genewire/__init__.py": "a62149ca90cf42d876105be719608219a305fa4f6d2db15250385f323a7bf394",
+        "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+        "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+        "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+        "python/genewire/_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+        "python/genewire/_manifest_client.py": "c63fadbea2aad6ff78efe14d3789adaa10ad03bae25f29eb7229d69f589f8179",
+        "python/genewire/_resume_demo.py": "d67302c0870e9377e4465ece0b7eed4cfc5bc9cc5fc0408d6aa176706bd0bd6c",
+        "python/genewire/_source_cache.py": "bb47f2af2ded4248aa7ff732a6a2b6a7ff46eabc5d6c01a60693ebeaeef2b69f",
+        "python/genewire/analysis.py": "429e349e2260466a072046fd9179cee59f15f3abba5d45717fc43eb11b64ddee",
+        "python/genewire/batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+        "python/genewire/cli.py": "fa25d72c123921fa514b12368911dc9812ebb9c265300efcdc317e83c6c8b82c",
+        "python/genewire/jobs.py": "1c73874039e0692f706a7313fb6508724f844dc20bdac972d36f65bebec9e815",
+        "python/genewire/manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+        "python/genewire/recovery.py": "ac09e210b0b4a5460cde4c5f67878a56d00c1f8bed9faf1b9cdcce38a1472443",
+        "tests/_range_io_worker.py": "378bb1ddf276e0c656e7922e00b407c9f67c7cda9ea60c2c09a1ceab27c27eac",
+        "tests/_range_support.py": "7e2eee83eae974d0f259824c9eafb9d7a47d88a0226ba30bf8e983ef1aff77d2",
+        "tests/_range_worker.py": "1dc2e1b0d2378f6143c3a991e56426a9ed30920d2761f4470d1663feac81fe38",
+        "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+        "tests/test_analysis.py": "cdb1910aed3574036c1de76f6bbfbf458c63bf96bc2a3b66bf91515193fb06a3",
+        "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+        "tests/test_batch.py": "174f7ad32d56e5d114500315fed235f360663f07828321d218c577c76e184330",
+        "tests/test_cache_storage.py": "f412f2d268c72c96c551a06b8690f0c465ce9b5d6116366147b3021fe216c76c",
+        "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+        "tests/test_cli.py": "2a7cfe2e59f1002e3987dad058fd744084c39891d78bcd691e0044396723c642",
+        "tests/test_competitive.py": "4984c4c55d3360fc35b8c57669fe87b69f8648bff022accc227f59b9f6bc758b",
+        "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+        "tests/test_manifests.py": "69bd5a166e17c3a06a53675660d7fda8471fe175fd633538f78451eff248cc48",
+        "tests/test_publication.py": "a0946af7b60cbe00ad37943eece79b380988636381a914fcad61434927b1584d",
+        "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+        "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+        "tests/test_release_tools.py": "318fd09fcb5d4451ff764a60cdc1ae6bfe7eec5d6876480355957dba945a5c3b",
+        "tests/test_resume.py": "8feef107259721b2c71ba1f22f78c83105bb77c6fc0a4c18471a9a3318381de3",
+        "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+        "tools/_competitive_support.py": "fc8ac913aef0ea30ce3ac53dfe763b72c83d73c03e007254e0ce8f8afea669da",
+        "tools/_competitive_worker.py": "98eaf6d3a4e8e216897d658569146ab1264a12ae3c78f4090f93d9d08847b8d2",
+        "tools/_evidence.py": "e0df5b08c039a8c808352c05b256f514721c6acbdd24f43835f677f0192e7cd3",
+        "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+        "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+        "tools/check_competitive.py": "e16a52cac3a3cc5a68f9eed7ceafe5692c0646c1e3c2c7e565f158842d9335d6",
+        "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+        "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+        "tools/check_package.py": "2330606a322adcda305314fbaefa0514f5d2166172780c22b44cb1e9964eead5",
+        "tools/check_recovery.py": "31eb23946116373032b36757a860241697c2a18215bfd4ca08c07a9609e723b0",
+        "tools/check_release.py": "00a654c31bb6e7b3a8b2be9bbc6d84ecaf80da1d5aee4da7d2f13a341ce6ecf0",
+        "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+        "tools/generate_notices.py": "5fce5bfea179ccb3cd8c481db75aa3af8967f59d5a426b02a89589b5969991b9",
+        "tools/prepare_publication.py": "899271fc027040a86a610b9b2bba54e197760cabe7936950b15345a4e6c7924d",
+        "tools/verify_publication.py": "65c7db26edac2c4283aac49a3ecec2ab002dc3225a69b3a61fa2985c1faa3c8a",
+        "uv.lock": "46259f7a52e22a73d014be0340bd6455bdd41b8fbd33e0a006354ce3a924565a"
+      },
+      "artifacts": [
+        {
+          "name": "genewire-0.2.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+          "sha256": "0eb03b73f2624ced6cab01be89fcf8951a7b2d8983fd2ac36e9df084bfe17cb9",
+          "bytes": 2689553
+        },
+        {
+          "name": "genewire-0.2.0a1.tar.gz",
+          "sha256": "e71712fa66cdb41f3841ae092b96e36d593d7d725589854efe2ffbe6557d29d0",
+          "bytes": 130279
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "SHA256SUMS",
+          "sha256": "ffa5f4f69f3cd5185d2bf04fa3aa98b6548410f984a9d4d62b55eb0dd75b7fd5",
+          "bytes": 298
+        }
+      ]
+    },
+    "candidate": {
+      "installed": {
+        "version": "0.3.0a1",
+        "files": {
+          "manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+          "analysis.py": "b1b946f0076d8861b3fc36135c5d057ae722bddee04bebbe1448033e1d604f8d",
+          "recovery.py": "ac09e210b0b4a5460cde4c5f67878a56d00c1f8bed9faf1b9cdcce38a1472443",
+          "_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+          "batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+          "_manifest_client.py": "c63fadbea2aad6ff78efe14d3789adaa10ad03bae25f29eb7229d69f589f8179",
+          "__init__.py": "a62149ca90cf42d876105be719608219a305fa4f6d2db15250385f323a7bf394",
+          "_source_cache.py": "bb47f2af2ded4248aa7ff732a6a2b6a7ff46eabc5d6c01a60693ebeaeef2b69f",
+          "_native.abi3.so": "22aceddb5917dc2264a3249aeb655c5e75975fd43a3a4f02ae409f8daa0537e7",
+          "jobs.py": "1c73874039e0692f706a7313fb6508724f844dc20bdac972d36f65bebec9e815",
+          "cli.py": "5ba288dc6c832e1e3b9fddb47b129e9d78d7b0f941426141156cca904e90ff7b",
+          "_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+          "_resume_demo.py": "d67302c0870e9377e4465ece0b7eed4cfc5bc9cc5fc0408d6aa176706bd0bd6c",
+          "__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+          "_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd"
+        },
+        "analysis_build": {
+          "pysam": "0.24.1",
+          "htslib": "1.24",
+          "features": {
+            "HTSLIB": "builtin",
+            "ENABLE_GCS": 1,
+            "ENABLE_PLUGINS": 0,
+            "ENABLE_S3": 1,
+            "HAVE_COMMONCRYPTO": 1,
+            "HAVE_HMAC": 0,
+            "HAVE_LIBBZ2": 1,
+            "HAVE_LIBCURL": 1,
+            "HAVE_LIBDEFLATE": 0,
+            "HAVE_LIBLZMA": 1,
+            "HAVE_MMAP": 1
+          }
+        }
+      },
+      "package_qualification_sha256": "0e5838becdcc55267cfd3dda6c7dd0ae77d049b8c5501cadb63d7618213e931b",
+      "qualification_inputs": {
+        "Cargo.lock": "f68676d4dc4bafb88960ba6e865b08c6c2b658a37531b4a1ae8192a4b7e0e5e9",
+        "Cargo.toml": "2be9081b1c98218027c9363204b237de8e02070a1f4240744aa4b5d27134bedf",
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "NOTICE": "0407f468415e8d504fa0448fe22b70f8e340d3a89c7b0755b700f370041fd13a",
+        "README.md": "347c113eecd3843aef8d5614f22d2310064c7060a0b9712563824233cff2bb82",
+        "THIRD-PARTY-NOTICES.txt": "d7493ea39113f491d1ef045a6feb21c789d0ba92e94bb62b7830929d0ada80b9",
+        "build_backend/genewire_build_backend.py": "02e6a7838ee121027951ca33400b85acf27fec3a6ed9d3959f30ccf5f3f017a6",
+        "crates/genewire-bam/Cargo.toml": "04d5ea9fd2ad1024d4fdee8fcc76baad782d8d44a66f854c9a0de683cf499e4f",
+        "crates/genewire-bam/src/bin/genewire-bam-filter.rs": "f28d60c693781ba9bad2053477288086be180df4c344f936a5e2ff10c5a89a5f",
+        "crates/genewire-bam/src/bin/genewire-bam-stages.rs": "5108a2e1e70069515454799ee1ca647007e81e28a37a5cdbe16d54fc1dc6433f",
+        "crates/genewire-bam/src/lib.rs": "ea3eb20c8c83ce74d5115ff3dccf23944df345da6f07335d7b28e8aef3e06524",
+        "crates/genewire-bam/src/pass_through_tests.rs": "bb38895caf3ebb5dc148bb244db29aae8e5c32afcb040757f0ce4edcee2faef9",
+        "crates/genewire-core/Cargo.toml": "f5599b71db59b5838a4cc91b8b3051f7e7b112adaab4a73868d057dbbaa8f308",
+        "crates/genewire-core/src/error.rs": "97663d71a93caee3884469bce0c92566e7ff4b6cb5c12342b25b2c539d6eeb3a",
+        "crates/genewire-core/src/lib.rs": "3e3db4badd586ebad801da94d62fbbcd848107c14f9c7dc47d97d67ae5a1836c",
+        "crates/genewire-core/src/model.rs": "a34157bf9985cc4e3c3752bca3550ff0f45de35dad35d3227ad31886c7595bb9",
+        "crates/genewire-core/src/network.rs": "55ec7e128d76310fa359a60de5271e06cbb7b87e1c2038ed6a51e15956b7572f",
+        "crates/genewire-core/src/stream.rs": "74e7135c349a0860027cde4b84067420c589cfd604467d094d8892e36846de04",
+        "crates/genewire-core/src/ticket.rs": "331ca182b0d2a5721caf9a6451ff3a3f2db71d009e3edab56c2cc7a09aac8bfa",
+        "crates/genewire-core/tests/streaming.rs": "97289ee33d2719c04de252e68dcd059cf8a1ff2218f05950daabf81e92a98f66",
+        "crates/genewire-python/Cargo.toml": "2680c70320f4309d56363e04c22949af4e4c2f57a83b6fb4fd801309d6fed9a8",
+        "crates/genewire-python/src/lib.rs": "4c3992c1d0663f6ca8a7acb260336da1f2e4584c96a0c6792b56e9a41b51bda3",
+        "docs/project/SECURITY-REVIEW-ALPHA.md": "5f5a12c6441b2457ad4f5c3052de9891d819df558601c5fc3e8c40fced370891",
+        "docs/spec/bam-operational-contract.md": "1288aa2f6a0f92f460c47fd27759979caac04d0964a9d00bc9811426a2d8db5e",
+        "docs/spec/vectors/cases.json": "056dcc99fb8d06863e07a598fe6cd0da6058dea36950627faab9cef83efdc633",
+        "docs/spec/vectors/coverage-map.json": "28a2795047f6ae00a463375e2c191886e2a020c1ed869c68edb366082092ed6b",
+        "pyproject.toml": "fb101bb5399154a21c8426be3691337bd1f6ae4cb6b890c4b728f003c76d7bcc",
+        "python/genewire/__init__.py": "a62149ca90cf42d876105be719608219a305fa4f6d2db15250385f323a7bf394",
+        "python/genewire/__main__.py": "1bd6c84144cbd2cc66b3191bd79df91b78c11679606d2b1b86b552b4162f7859",
+        "python/genewire/_bam_consumer.py": "b4c69f54dd9e02aa71f030b95710d0c27cedd1a20452e5ea1eeedbba001bd6a1",
+        "python/genewire/_cancellation.py": "fbaef8e9d20d8511b63c42d418f9eea94292d9d1dc3500589408bc172b5391dd",
+        "python/genewire/_demo.py": "e9e679ad825e9a915ae200a2e73764e8681cb7007324099929e514c4894e5355",
+        "python/genewire/_manifest_client.py": "c63fadbea2aad6ff78efe14d3789adaa10ad03bae25f29eb7229d69f589f8179",
+        "python/genewire/_resume_demo.py": "d67302c0870e9377e4465ece0b7eed4cfc5bc9cc5fc0408d6aa176706bd0bd6c",
+        "python/genewire/_source_cache.py": "bb47f2af2ded4248aa7ff732a6a2b6a7ff46eabc5d6c01a60693ebeaeef2b69f",
+        "python/genewire/analysis.py": "b1b946f0076d8861b3fc36135c5d057ae722bddee04bebbe1448033e1d604f8d",
+        "python/genewire/batch.py": "948087c5c50722d00a6894aee5834a51a87a18fbbbca97743a43abf5fdbc8921",
+        "python/genewire/cli.py": "5ba288dc6c832e1e3b9fddb47b129e9d78d7b0f941426141156cca904e90ff7b",
+        "python/genewire/jobs.py": "1c73874039e0692f706a7313fb6508724f844dc20bdac972d36f65bebec9e815",
+        "python/genewire/manifests.py": "a5ee775de29d67f63d2a63ead412accd48ea1532b7e5044655b347d6316d2ffb",
+        "python/genewire/recovery.py": "ac09e210b0b4a5460cde4c5f67878a56d00c1f8bed9faf1b9cdcce38a1472443",
+        "tests/_range_io_worker.py": "378bb1ddf276e0c656e7922e00b407c9f67c7cda9ea60c2c09a1ceab27c27eac",
+        "tests/_range_support.py": "7e2eee83eae974d0f259824c9eafb9d7a47d88a0226ba30bf8e983ef1aff77d2",
+        "tests/_range_worker.py": "1dc2e1b0d2378f6143c3a991e56426a9ed30920d2761f4470d1663feac81fe38",
+        "tests/_storage_worker.py": "e2142e30c1cbd19c0e46e44c53338ccc582e0cba32927920690a3df82c5c381c",
+        "tests/test_analysis.py": "6cf79d7e4ae2fbb7b4b3411242418ec3b873e90d1ba874e37643a4195a7a99e2",
+        "tests/test_bam_semantics.py": "d1a165115bc4426b477a89d1fcaaaf8d20605319c4137b598e049e9a351ca030",
+        "tests/test_batch.py": "174f7ad32d56e5d114500315fed235f360663f07828321d218c577c76e184330",
+        "tests/test_cache_storage.py": "f412f2d268c72c96c551a06b8690f0c465ce9b5d6116366147b3021fe216c76c",
+        "tests/test_cancellation.py": "e060fa90d37105e0defc9273ecafaebeceb0bbabb89f9f300159535c6579154a",
+        "tests/test_cli.py": "e10ceffad0871e5c48e84b0587acc4b1de9e63987edea23c38211de7f0378244",
+        "tests/test_competitive.py": "4984c4c55d3360fc35b8c57669fe87b69f8648bff022accc227f59b9f6bc758b",
+        "tests/test_efficiency.py": "648caf9e23e99973eca3bd772fdfb7ec0a95fe0e2329f3c21e97f7ade408e8c3",
+        "tests/test_efficiency_gate.py": "e2537facbf09c2b0285897bc3d5462f68318b1d6c63cfb263a1d237f2719a20e",
+        "tests/test_envelope.py": "d9e20e1e49e5c05c29c4eafc3fd9029e620ca07e9881bc70305c9edc81c14a89",
+        "tests/test_frozen_baseline.py": "28633c28ed9d657a4bbf65ff423eee2bb4542b428087474ef259dab860c122b5",
+        "tests/test_jobs.py": "519ff4ba745e235d42c817ce795d1d91118052d63f1d744cade9a109b462d319",
+        "tests/test_link_shaper.py": "cd9c718fc70bc2d71fa71f8f869ce789053b747a797c17e96c675ea5160569a0",
+        "tests/test_manifests.py": "69bd5a166e17c3a06a53675660d7fda8471fe175fd633538f78451eff248cc48",
+        "tests/test_native_filter.py": "fa97562014b686ad64145bf2208c242f41f186f12cc51e8389730fb5fe835b2b",
+        "tests/test_native_filter_study.py": "29fd1312de0f3d45afb5bce2bbf4fd4d8468b8fd53c38a3a19edd6e6b9ba35d0",
+        "tests/test_publication.py": "aa0bb551ccd30a0f2ff6f8a730726ec35490f768ffc93318ac41c84a4fa35538",
+        "tests/test_python_stream.py": "cc3f3102c45053eeeee6314d24654fc2f3f4b5951582a595b6d54b93e06b1dd3",
+        "tests/test_recovery.py": "e42c5b879a643effca1f9e0d407c08b356d30796a55d852c3400d3aaa23236b8",
+        "tests/test_release_tools.py": "c7041ecaa2ff815dcaa9e58870225c6b7cf242121079cbff9ee127fa5135492c",
+        "tests/test_resume.py": "8feef107259721b2c71ba1f22f78c83105bb77c6fc0a4c18471a9a3318381de3",
+        "tests/test_storage.py": "c584dcf438c479f1e9cf14ba1ddddcfab5988d59f150bb36e874152c31ed2a8c",
+        "tests/test_trace_job.py": "0a3c9fc094811db9728bd664769dac134eade19b47a089312b042218587a25df",
+        "tests/test_transport_measurement.py": "082a6c0dcb7143a96df51bb07c73ecad22b256e6c41960ab060dbc23f73df211",
+        "tools/_competitive_support.py": "77e2b31c21b6c9fb5416791d7050aa918ba17d30f127f1d21ef98864286d92f4",
+        "tools/_competitive_worker.py": "98eaf6d3a4e8e216897d658569146ab1264a12ae3c78f4090f93d9d08847b8d2",
+        "tools/_component_worker.py": "80c0ae83a9bae8ec0400fe1f7be53b72bc6e8d0a94953f48b3d930e3f6a10d2f",
+        "tools/_evidence.py": "f55f01dc6acd7a9617fc2b04d71dfd86ae42cff267dd2da822d7b4eb378126d9",
+        "tools/_link_shaper.py": "93ff574c3c38ef0ea4afaa894af45a9f241f1134a412e4bd604f4e755fb22c7a",
+        "tools/_trace_job_worker.py": "0edcb1bbc3a1549ae0be6913eeb11d1b3d7ac20e7600ff2feb1502e5956b7cc2",
+        "tools/_transport_worker.py": "d76a11ee3e2da46c449d3277567c3b6d8057ec5f9ec3d1c2986ace4e7c6ebfd9",
+        "tools/build_samtools.py": "dd216f2f66c7028d56950d880968f02d746b5ec956a87857caef30db9ca96dc8",
+        "tools/check_advisories.py": "d6d082a34a0e35b1271abe82b1d30b5de8dfbd99ace5cb9941a89ea111c35046",
+        "tools/check_benchmark.py": "e86950e5cba9ae5146098ada29d682e943bee3e718b055da451ac833bc42e878",
+        "tools/check_competitive.py": "6b86698224447e2ef1c58bcfbe74196c33a4ea13e66f821ddf0798c6d091f273",
+        "tools/check_components.py": "02163148968e3cb210c1927b242ef6cf6beaf0105589042560715e2250a4f448",
+        "tools/check_contract.py": "e921b8303fdd96af59bf6303db18a5bb462d98bf8010f615fd6e1b946c1a3732",
+        "tools/check_efficiency.py": "cbe82ddf24a5afed55522fb438775561c0bf4d56ce31807bac3ed13485c648ec",
+        "tools/check_efficiency_gate.py": "75df8306f0b4917ac7f1ee4a1d99c5a0bf97d305d100e15f6686b5da7b3cd7d1",
+        "tools/check_envelope.py": "d0f25f863b3c4a7f32d978092a0e56f22b80bd862fde19b7035122115429d765",
+        "tools/check_interop.py": "261e081732ee5ac8733a15d6715e167bbdd3d37c1271d4ad61fb5ff3659145e5",
+        "tools/check_lifecycle_costs.py": "9105b2daaac77015db6c75ff041f53d22f9a1c32a6191ea2bdf2bac4d8248a98",
+        "tools/check_native_filter.py": "eee9db32e49b15e5c6d3fdb181149da3bb8114de4e6470cd42d5faadf0e02e17",
+        "tools/check_package.py": "2de7f1d91a9a3e42b97b58f14f78cb79fd2d937e6466e0eb687d38efdd738cf5",
+        "tools/check_recovery.py": "31eb23946116373032b36757a860241697c2a18215bfd4ca08c07a9609e723b0",
+        "tools/check_release.py": "4a638e992a61227e78cd08de0d3b005ea78824551ff28ac8161ffbc718db8055",
+        "tools/check_resources.py": "820923ee0fdbca3620210a0246184e102c127586167adc3e216f49f9ad22ab28",
+        "tools/check_samtools.py": "90334f453d956e92b3b53aab0cef67a25669aa964c9a56110042b91a2378bf25",
+        "tools/check_transport.py": "fff607cad459f3b8ede461cdc4502cdc78f64c62262c66eb370d752438aaa60b",
+        "tools/fetch_frozen_baseline.py": "826aa62ac84b3b2b6d4c09ed57d7fbadbeca59378c1a94f5d48ea89f052080ac",
+        "tools/generate_notices.py": "6da4d9c13d0fd7ab3073f8c0082a9a5ccc7b8f1ea6cd9d394d9720c343845d9d",
+        "tools/prepare_publication.py": "20e844899b95c9b9219d851c96c12c87f6375270e5bed8cbb6ca23a49a139327",
+        "tools/rusage_launch.c": "72e12f7ac19afd5af2a83a72108071e1ed71ba8d8259f666fb9e91f3aa802769",
+        "tools/trace_job.py": "c589774174289da4f11b1fdd8243abe08e331640f2a8b79a2c507e33497a868a",
+        "tools/verify_publication.py": "6648792054d6261ed5a966ecf4af704514714c70088c7a542fb12d72a359c52d",
+        "uv.lock": "6f7c5a7977a9454e6f829422606e875de40fd6089e92526ae07988bf5e8e17bc"
+      },
+      "artifacts": [
+        {
+          "name": "genewire-0.3.0a1-cp310-abi3-macosx_11_0_arm64.whl",
+          "sha256": "b71d3b39b0ca0502e1698d6e90665a4b644f9d7f2a0267f4aa4630e56adeaa2e",
+          "bytes": 3012186
+        },
+        {
+          "name": "genewire-0.3.0a1.tar.gz",
+          "sha256": "22ec1655db45b626a632aa4b571b05166f7dc7364bc0c6cdb160ba1b324aa6b9",
+          "bytes": 164457
+        },
+        {
+          "name": "analysis-requirements.txt",
+          "sha256": "eca94f091639c4ccef3195e97fc31abfa020f09e59acf9494581547abc6b5344",
+          "bytes": 609
+        },
+        {
+          "name": "SHA256SUMS",
+          "sha256": "cc918ddd831807c82d2771ee649188f9dd3dc7be8cf67668ebdb52ee46b3c580",
+          "bytes": 298
+        }
+      ]
+    }
+  },
+  "frozen_c3_support": {
+    "immutable_object_recover": true,
+    "evidence": "package report observations.resume_demo: verified ImmutableBamObject recover with reused chunks and matched record digest"
+  },
+  "standalone_build": {
+    "successful": true,
+    "source_url": "https://github.com/samtools/samtools/releases/download/1.25/samtools-1.25.tar.bz2",
+    "source_archive_sha256": "8bbd2b3cb447953149a74ab0b00e3ec4e88a789a27b8373a31fa6b5b2dee02b1",
+    "source_archive_bytes": 9521878,
+    "source_members": 2035,
+    "binary_sha256": "9c6293e6b28059950fee1262344891e18db6132210236bdf7d167eb47da3efd2",
+    "samtools": "1.25",
+    "htslib": "1.25",
+    "libdeflate": "1.27",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+    "configure_options": [
+      "--without-curses",
+      "--with-libdeflate"
+    ],
+    "cppflags_method": "pkg-config --cflags libdeflate",
+    "ldflags_method": "pkg-config --libs-only-L libdeflate",
+    "resolved_configure_arguments_sha256": "664824b0bb8c4638b0e878346fd5187fa992f6063bb9f89bb69adcd471c971c6",
+    "build": [
+      "make",
+      "-j2",
+      "samtools"
+    ],
+    "http_enabled": true,
+    "libdeflate_enabled": true,
+    "raw_version_sha256": "65971deb9ff06c6589ace7e3e77bb0e41960f8f6f94c529a51c778ac23f58aa8",
+    "builder_sha256": "dd216f2f66c7028d56950d880968f02d746b5ec956a87857caef30db9ca96dc8",
+    "scope": "external standalone benchmark reference; no product distribution or comparative result",
+    "limits": "observed system compiler/libcurl/libdeflate; source pin and exact binary hash, not bit-reproducible or general platform qualification; machine-specific flag values stay in private build logs"
+  },
+  "standalone_build_report_sha256": "f877049f80bd36abc0e2c26419c2dd628cf81fa4767e65cfddb028a48ad1348b",
+  "server_binary_sha256": "6f2d54c693c502f184627d14cd2b1b391a5789c00865530426daa8342c53550e",
+  "server_source_revision": "2a91e661e6a287e3adf30e65c26a8f47697f3548",
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.11",
+  "logical_cpus": 3,
+  "pysam": "0.24.1",
+  "psutil": "7.2.2",
+  "seed": 20261220,
+  "bootstrap_seed": 20261128,
+  "bootstrap_resamples": 2000,
+  "matrix": {
+    "sizes": [
+      100000,
+      1000000
+    ],
+    "phases": [
+      "c2",
+      "c3",
+      "stall"
+    ],
+    "links": [
+      {
+        "name": "L0",
+        "rtt_seconds": 0.0,
+        "rate_bytes_per_second": null,
+        "window_bytes": 4194304,
+        "queue_seconds": 0.05,
+        "chunk_bytes": 16384,
+        "handshake_rtt": true,
+        "packet_loss": "not emulated"
+      },
+      {
+        "name": "R20-100",
+        "rtt_seconds": 0.02,
+        "rate_bytes_per_second": 12500000,
+        "window_bytes": 4194304,
+        "queue_seconds": 0.05,
+        "chunk_bytes": 16384,
+        "handshake_rtt": true,
+        "packet_loss": "not emulated"
+      },
+      {
+        "name": "R80-25",
+        "rtt_seconds": 0.08,
+        "rate_bytes_per_second": 3125000,
+        "window_bytes": 4194304,
+        "queue_seconds": 0.05,
+        "chunk_bytes": 16384,
+        "handshake_rtt": true,
+        "packet_loss": "not emulated"
+      },
+      {
+        "name": "R200-100",
+        "rtt_seconds": 0.2,
+        "rate_bytes_per_second": 12500000,
+        "window_bytes": 4194304,
+        "queue_seconds": 0.05,
+        "chunk_bytes": 16384,
+        "handshake_rtt": true,
+        "packet_loss": "not emulated"
+      }
+    ],
+    "c2_links": [
+      "L0",
+      "R20-100",
+      "R80-25",
+      "R200-100"
+    ],
+    "c3_sizes": [
+      1000000
+    ],
+    "stall_sizes": [
+      100000
+    ],
+    "a1_dropped": {
+      "c2_links": [
+        "R20-25",
+        "R80-100",
+        "R200-25"
+      ],
+      "c3_reset_cells": [
+        "R80-25 at both sizes",
+        "R20-100 at 100,000 records"
+      ],
+      "c3_stall_cells": [
+        "R20-100 at 1,000,000 records"
+      ]
+    },
+    "b_ref_rules": {
+      "candidate_recover": "exact_agreement",
+      "candidate_fetch": "exact_agreement",
+      "samtools_indexed_remote": "smaller_warmup",
+      "samtools_htsget": "exact_agreement",
+      "full_copy": "exact_agreement",
+      "frozen_recover": "exact_agreement"
+    },
+    "c3_label_metrics": {
+      "candidate_fetch": [],
+      "samtools_indexed_remote": [
+        "t_ic_ns"
+      ],
+      "samtools_htsget": [
+        "t_ic_ns",
+        "b_ic_bytes"
+      ],
+      "full_copy": [
+        "t_ic_ns",
+        "b_ic_bytes"
+      ],
+      "frozen_recover": []
+    },
+    "c2_clients": [
+      "frozen",
+      "candidate",
+      "samtools_indexed_remote",
+      "samtools_htsget",
+      "full_copy"
+    ],
+    "c3_clients": [
+      "candidate_recover",
+      "candidate_fetch",
+      "samtools_indexed_remote",
+      "samtools_htsget",
+      "full_copy",
+      "frozen_recover"
+    ],
+    "reset_links": [
+      "R20-100"
+    ],
+    "fractions": {
+      "I25": "1/4",
+      "I50": "1/2",
+      "I75": "3/4"
+    },
+    "stall": {
+      "id": "S50",
+      "link": "R20-100",
+      "fraction": "1/2",
+      "seconds": 5.0
+    },
+    "c2_rounds": {
+      "warmups": 2,
+      "measured": 10
+    },
+    "c3_rounds": {
+      "warmups": 2,
+      "measured": 10
+    },
+    "chunk_bytes": 4194304,
+    "declared_trial_counts": {
+      "c2": 480,
+      "c2_per_change": 576,
+      "c3_resets": 216,
+      "c3_stalls": 72
+    },
+    "planned_trial_counts": {
+      "c2": 480,
+      "c3": 216,
+      "stall": 72
+    }
+  },
+  "calibration": {
+    "L0": {
+      "result": {
+        "profile": {
+          "name": "L0",
+          "rtt_seconds": 0.0,
+          "rate_bytes_per_second": null,
+          "window_bytes": 4194304,
+          "queue_seconds": 0.05,
+          "chunk_bytes": 16384,
+          "handshake_rtt": true,
+          "packet_loss": "not emulated"
+        },
+        "transfer_bytes": 4194304,
+        "expected_first_exchange_seconds": 0.0,
+        "first_exchange_seconds": 0.005450792000033289,
+        "expected_reuse_exchange_seconds": 0.0,
+        "reuse_exchange_seconds": [
+          0.00022212500005025504,
+          0.000244833000010658,
+          0.00022562499998457497,
+          0.00017300000001796434,
+          0.00026708299992606044
+        ],
+        "reuse_exchange_median_seconds": 0.00022562499998457497,
+        "expected_steady_throughput_bytes_per_second": null,
+        "download_seconds": 0.025276917000041976,
+        "upload_seconds": 0.012620749999996406,
+        "download_bytes_identical": true,
+        "upload_bytes_identical": true,
+        "accepted_connections": 1
+      },
+      "verdict": {
+        "usable": true,
+        "checks": {
+          "bytes_identical": true,
+          "first_exchange": true,
+          "reuse_exchange": true
+        },
+        "effective_download_rate_bytes_per_second": null,
+        "download_rate_rule": "not applicable: no cap"
+      }
+    },
+    "R20-100": {
+      "result": {
+        "profile": {
+          "name": "R20-100",
+          "rtt_seconds": 0.02,
+          "rate_bytes_per_second": 12500000,
+          "window_bytes": 4194304,
+          "queue_seconds": 0.05,
+          "chunk_bytes": 16384,
+          "handshake_rtt": true,
+          "packet_loss": "not emulated"
+        },
+        "transfer_bytes": 4194304,
+        "expected_first_exchange_seconds": 0.04,
+        "first_exchange_seconds": 0.11478749999992033,
+        "expected_reuse_exchange_seconds": 0.02,
+        "reuse_exchange_seconds": [
+          0.1096663329999501,
+          0.10798316700004307,
+          0.06229770799996004,
+          0.11438900000007379,
+          0.13088258300001598
+        ],
+        "reuse_exchange_median_seconds": 0.1096663329999501,
+        "expected_steady_throughput_bytes_per_second": 12500000,
+        "download_seconds": 0.389735834000021,
+        "upload_seconds": 0.3600256669999453,
+        "download_bytes_identical": true,
+        "upload_bytes_identical": true,
+        "accepted_connections": 1
+      },
+      "verdict": {
+        "usable": false,
+        "checks": {
+          "bytes_identical": true,
+          "first_exchange": false,
+          "reuse_exchange": false,
+          "download_rate": true
+        },
+        "effective_download_rate_bytes_per_second": 11344055.983493777,
+        "download_rate_rule": "declared [0.85, 1.02] of cap"
+      }
+    },
+    "R80-25": {
+      "result": {
+        "profile": {
+          "name": "R80-25",
+          "rtt_seconds": 0.08,
+          "rate_bytes_per_second": 3125000,
+          "window_bytes": 4194304,
+          "queue_seconds": 0.05,
+          "chunk_bytes": 16384,
+          "handshake_rtt": true,
+          "packet_loss": "not emulated"
+        },
+        "transfer_bytes": 4194304,
+        "expected_first_exchange_seconds": 0.16,
+        "first_exchange_seconds": 0.3156051670000579,
+        "expected_reuse_exchange_seconds": 0.08,
+        "reuse_exchange_seconds": [
+          0.23157533300002342,
+          0.1845095420000007,
+          0.2259668750000401,
+          0.16726774999995087,
+          0.21721341600004962
+        ],
+        "reuse_exchange_median_seconds": 0.21721341600004962,
+        "expected_steady_throughput_bytes_per_second": 3125000,
+        "download_seconds": 1.4615090409999993,
+        "upload_seconds": 1.4805122500000607,
+        "download_bytes_identical": true,
+        "upload_bytes_identical": true,
+        "accepted_connections": 1
+      },
+      "verdict": {
+        "usable": false,
+        "checks": {
+          "bytes_identical": true,
+          "first_exchange": false,
+          "reuse_exchange": false,
+          "download_rate": true
+        },
+        "effective_download_rate_bytes_per_second": 3036030.80075681,
+        "download_rate_rule": "declared [0.85, 1.02] of cap"
+      }
+    },
+    "R200-100": {
+      "result": {
+        "profile": {
+          "name": "R200-100",
+          "rtt_seconds": 0.2,
+          "rate_bytes_per_second": 12500000,
+          "window_bytes": 4194304,
+          "queue_seconds": 0.05,
+          "chunk_bytes": 16384,
+          "handshake_rtt": true,
+          "packet_loss": "not emulated"
+        },
+        "transfer_bytes": 4194304,
+        "expected_first_exchange_seconds": 0.4,
+        "first_exchange_seconds": 0.5514738330000455,
+        "expected_reuse_exchange_seconds": 0.2,
+        "reuse_exchange_seconds": [
+          0.4730339999999842,
+          0.42163895900000625,
+          0.31023641600006613,
+          0.34568387499996334,
+          0.46535158300002877
+        ],
+        "reuse_exchange_median_seconds": 0.42163895900000625,
+        "expected_steady_throughput_bytes_per_second": 12500000,
+        "download_seconds": 0.7149433749999616,
+        "upload_seconds": 0.6533610000000181,
+        "download_bytes_identical": true,
+        "upload_bytes_identical": true,
+        "accepted_connections": 1
+      },
+      "verdict": {
+        "usable": false,
+        "checks": {
+          "bytes_identical": true,
+          "first_exchange": false,
+          "reuse_exchange": false,
+          "download_rate": false
+        },
+        "effective_download_rate_bytes_per_second": 8145175.185524645,
+        "download_rate_rule": "declared [0.85, 1.02] of cap"
+      }
+    }
+  },
+  "sources": [
+    {
+      "records": 100000,
+      "source_bytes": 3922484,
+      "bam_sha256": "7eafd42cb059e0c51ba268b0386ec050512bf9cc109f1caf1d88e47f577d1d3b",
+      "bai_sha256": "122341905d8f48cda5eabe6d00f2e78757c7fd01b85979ac4bfcec53c31669e6",
+      "interval": [
+        250000,
+        260000
+      ],
+      "expected_records": 1009,
+      "record_sha256": "4ff478507992f5c4459758fda5ac6f1d2e9b20018b25ffe35f97c60ded5ec5e8",
+      "chunk_bytes": 4194304,
+      "chunks": 1
+    },
+    {
+      "records": 1000000,
+      "source_bytes": 39217215,
+      "bam_sha256": "46c285191437cafcdfa741f14bde5f24116c5fe752616e18091fe5d60261a518",
+      "bai_sha256": "e0d8612f01ad04018e0a935e58898dfb6b8f1188b8ffea1eef262feaf7105d38",
+      "interval": [
+        2500000,
+        7500000
+      ],
+      "expected_records": 500009,
+      "record_sha256": "887684fc2761b2e6ec5123876c9da565128985ff7c11d08d7d265129882b9a30",
+      "chunk_bytes": 4194304,
+      "chunks": 10
+    }
+  ],
+  "summaries": {
+    "c2": [
+      {
+        "source_records": 100000,
+        "link": "L0",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 346577292,
+            "median": 393658812.0,
+            "maximum": 483202750,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.227042,
+            "median": 0.25074149999999995,
+            "maximum": 0.295809,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 60669952,
+            "median": 60825600.0,
+            "maximum": 61063168,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 40149,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 40149,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "L0",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 265449500,
+            "median": 293262729.5,
+            "maximum": 376367041,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.10979699999999999,
+            "median": 0.12241450000000001,
+            "maximum": 0.130623,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 33505280,
+            "median": 33619968.0,
+            "maximum": 33718272,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 40267,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 40267,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "L0",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 44018958,
+            "median": 52441833.0,
+            "maximum": 66943125,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.013256999999999998,
+            "median": 0.014626,
+            "maximum": 0.01642,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 8224768,
+            "median": 8773632.0,
+            "maximum": 9011200,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 350,
+            "median": 350.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 350,
+            "median": 350.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 5571788,
+            "median": 6446848.0,
+            "maximum": 7397120,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 3,
+            "median": 3.0,
+            "maximum": 3,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "L0",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 91243917,
+            "median": 119015187.5,
+            "maximum": 123485666,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.042381999999999996,
+            "median": 0.044579999999999995,
+            "maximum": 0.052106,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9535488,
+            "median": 9601024.0,
+            "maximum": 9633792,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 33962,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 33962,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "L0",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 202541458,
+            "median": 212676312.0,
+            "maximum": 289739875,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.180942,
+            "median": 0.1888365,
+            "maximum": 0.23366399999999998,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34684928,
+            "median": 34807808.0,
+            "maximum": 35045376,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3960095,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3960095,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R20-100",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 1653477583,
+            "median": 1909413791.5,
+            "maximum": 2077210167,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.24687499999999998,
+            "median": 0.304138,
+            "maximum": 0.403448,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 60588032,
+            "median": 60866560.0,
+            "maximum": 61014016,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 388,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 388,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R20-100",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 1625876333,
+            "median": 1823452479.5,
+            "maximum": 2327732917,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.13839200000000002,
+            "median": 0.16270849999999998,
+            "maximum": 0.20010999999999998,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 33406976,
+            "median": 33669120.0,
+            "maximum": 33718272,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 388,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 388,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R20-100",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 679529291,
+            "median": 872650062.0,
+            "maximum": 945379375,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.014081,
+            "median": 0.019311,
+            "maximum": 0.025951,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 8994816,
+            "median": 9043968.0,
+            "maximum": 9289728,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 350,
+            "median": 950.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 350,
+            "median": 950.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 7846196,
+            "median": 7846196.0,
+            "maximum": 7846196,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 3,
+            "median": 3.0,
+            "maximum": 3,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R20-100",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 1601538458,
+            "median": 1747642021.0,
+            "maximum": 2101905083,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.048025,
+            "median": 0.0556195,
+            "maximum": 0.077398,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9535488,
+            "median": 9592832.0,
+            "maximum": 9617408,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 36285,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 36285,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R20-100",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 641070916,
+            "median": 703635125.5,
+            "maximum": 807079667,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.167863,
+            "median": 0.2134795,
+            "maximum": 0.26125899999999996,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34717696,
+            "median": 34840576.0,
+            "maximum": 34996224,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3962595,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3962595,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R80-25",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 3326764292,
+            "median": 3558282854.0,
+            "maximum": 3865895500,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.31605599999999995,
+            "median": 0.33448,
+            "maximum": 0.361078,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 60571648,
+            "median": 60792832.0,
+            "maximum": 60964864,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 388,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 388,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R80-25",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 3182852791,
+            "median": 3597464042.0,
+            "maximum": 3736418417,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.17479,
+            "median": 0.18981749999999997,
+            "maximum": 0.20330399999999998,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 33357824,
+            "median": 33554432.0,
+            "maximum": 33685504,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 388,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 388,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R80-25",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 1264118000,
+            "median": 1420661395.5,
+            "maximum": 1694024875,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.012759,
+            "median": 0.0182,
+            "maximum": 0.022831999999999998,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9011200,
+            "median": 9027584.0,
+            "maximum": 9043968,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 350,
+            "median": 350.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 350,
+            "median": 350.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 5113036,
+            "median": 5899468.0,
+            "maximum": 7462656,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 3,
+            "median": 3.0,
+            "maximum": 3,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R80-25",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 3004104167,
+            "median": 3399584708.0,
+            "maximum": 3661848667,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.054966999999999995,
+            "median": 0.0718255,
+            "maximum": 0.08607,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9568256,
+            "median": 9601024.0,
+            "maximum": 9650176,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 33962,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 33962,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R80-25",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 1659317209,
+            "median": 1761819916.5,
+            "maximum": 1809648375,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.200627,
+            "median": 0.21084399999999998,
+            "maximum": 0.223003,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34717696,
+            "median": 34873344.0,
+            "maximum": 34979840,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3962595,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3962595,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R200-100",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 5276395500,
+            "median": 5637051354.0,
+            "maximum": 5940633209,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.31289700000000004,
+            "median": 0.36349699999999996,
+            "maximum": 0.413029,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 60751872,
+            "median": 60956672.0,
+            "maximum": 61079552,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 388,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 388,
+            "median": 40149.0,
+            "maximum": 40149,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R200-100",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 5292356625,
+            "median": 5519856854.0,
+            "maximum": 5773761167,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.186897,
+            "median": 0.2052655,
+            "maximum": 0.245422,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 33275904,
+            "median": 33562624.0,
+            "maximum": 33685504,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 388,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 388,
+            "median": 40267.0,
+            "maximum": 40267,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R200-100",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 2013692500,
+            "median": 2154021604.0,
+            "maximum": 2331517083,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.01321,
+            "median": 0.020501,
+            "maximum": 0.024787999999999998,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 8994816,
+            "median": 9027584.0,
+            "maximum": 9306112,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 350,
+            "median": 350.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 350,
+            "median": 350.0,
+            "maximum": 37485,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 7846196,
+            "median": 7846196.0,
+            "maximum": 7846196,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 3,
+            "median": 3.0,
+            "maximum": 3,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R200-100",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 5142084625,
+            "median": 5385891187.5,
+            "maximum": 5919469167,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.058341,
+            "median": 0.0690695,
+            "maximum": 0.090736,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9535488,
+            "median": 9576448.0,
+            "maximum": 9650176,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 36285,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 33962,
+            "median": 33962.0,
+            "maximum": 36285,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 9,
+            "median": 9.0,
+            "maximum": 9,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 100000,
+        "link": "R200-100",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 923437291,
+            "median": 1056377312.5,
+            "maximum": 1078766625,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.18217499999999998,
+            "median": 0.2147635,
+            "maximum": 0.274485,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34701312,
+            "median": 34873344.0,
+            "maximum": 35061760,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3960095,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 3960095,
+            "median": 3960095.0,
+            "maximum": 3960095,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "L0",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 3368884167,
+            "median": 3533835083.0,
+            "maximum": 4674023917,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.316534,
+            "median": 3.4300515,
+            "maximum": 3.826038,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 61161472,
+            "median": 61300736.0,
+            "maximum": 62144512,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19530119,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19530119,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "L0",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 478162417,
+            "median": 535057125.0,
+            "maximum": 662678709,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.339157,
+            "median": 0.35988449999999994,
+            "maximum": 0.39051800000000003,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34177024,
+            "median": 34291712.0,
+            "maximum": 35028992,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19587611,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19587611,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "L0",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 824761958,
+            "median": 854045166.5,
+            "maximum": 1012822875,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.7760609999999999,
+            "median": 0.795895,
+            "maximum": 0.895856,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9977856,
+            "median": 10018816.0,
+            "maximum": 10059776,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17514495,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17514495,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 33500780,
+            "median": 35335788.0,
+            "maximum": 37498476,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 5,
+            "median": 5.0,
+            "maximum": 5,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "L0",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 1096519292,
+            "median": 1137538604.0,
+            "maximum": 1325820333,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 1.033693,
+            "median": 1.0694655,
+            "maximum": 1.203897,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9519104,
+            "median": 9535488.0,
+            "maximum": 9568256,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17669598,
+            "median": 17671515.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17669598,
+            "median": 17671515.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "L0",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": true,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 3432863292,
+            "median": 3526704583.5,
+            "maximum": 3631917208,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.3256949999999996,
+            "median": 3.3943319999999995,
+            "maximum": 3.4549149999999997,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34734080,
+            "median": 34840576.0,
+            "maximum": 34947072,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 58823370,
+            "median": 58823370.0,
+            "maximum": 58823370,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 58823370,
+            "median": 58823370.0,
+            "maximum": 58823370,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R20-100",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 4325160709,
+            "median": 4823389083.0,
+            "maximum": 5648656625,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 2.8241080000000003,
+            "median": 3.347655,
+            "maximum": 3.983408,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 61046784,
+            "median": 61317120.0,
+            "maximum": 61702144,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19530119,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19530119,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R20-100",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 3102462167,
+            "median": 3317925167.0,
+            "maximum": 3518410417,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.38153899999999996,
+            "median": 0.462176,
+            "maximum": 0.536021,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 33947648,
+            "median": 34349056.0,
+            "maximum": 34390016,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19608233,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19608233,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R20-100",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 2394219542,
+            "median": 2561310333.5,
+            "maximum": 2851725292,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.772182,
+            "median": 0.8296509999999999,
+            "maximum": 0.979004,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9994240,
+            "median": 10010624.0,
+            "maximum": 10092544,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17559009,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17559009,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 32452204,
+            "median": 34647660.0,
+            "maximum": 36384364,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 5,
+            "median": 5.0,
+            "maximum": 5,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R20-100",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 2978665333,
+            "median": 3150167333.5,
+            "maximum": 3465981125,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 1.039661,
+            "median": 1.1431840000000002,
+            "maximum": 1.3369799999999998,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9535488,
+            "median": 9551872.0,
+            "maximum": 9633792,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17669598,
+            "median": 17669598.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17669598,
+            "median": 17669598.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R20-100",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 6389318584,
+            "median": 6716657333.5,
+            "maximum": 7655617167,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.1740429999999997,
+            "median": 3.5326305,
+            "maximum": 4.05142,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34783232,
+            "median": 34865152.0,
+            "maximum": 34930688,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 58823370,
+            "median": 58823370.0,
+            "maximum": 78437512,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 58823370,
+            "median": 58823370.0,
+            "maximum": 58827541,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R80-25",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 9733948208,
+            "median": 9979112166.5,
+            "maximum": 10159992292,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.497353,
+            "median": 3.6851659999999997,
+            "maximum": 3.9647449999999997,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 60653568,
+            "median": 60948480.0,
+            "maximum": 61030400,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19610362,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19610362,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R80-25",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 9580998791,
+            "median": 9890552896.0,
+            "maximum": 10185765375,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.642714,
+            "median": 0.6855355000000001,
+            "maximum": 0.7428939999999999,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 33718272,
+            "median": 33939456.0,
+            "maximum": 34127872,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19608233,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19608233,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R80-25",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 7960585583,
+            "median": 8118658562.0,
+            "maximum": 8317216750,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.857728,
+            "median": 0.884906,
+            "maximum": 0.976256,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9977856,
+            "median": 10018816.0,
+            "maximum": 10043392,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17559009,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17559009,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 27668076,
+            "median": 28421740.0,
+            "maximum": 29568620,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 5,
+            "median": 5.0,
+            "maximum": 5,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R80-25",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 9420142708,
+            "median": 9695311145.5,
+            "maximum": 10087701166,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 1.1450779999999998,
+            "median": 1.163716,
+            "maximum": 1.2204249999999999,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9502720,
+            "median": 9551872.0,
+            "maximum": 9617408,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17669598,
+            "median": 17671515.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17669598,
+            "median": 17671515.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R80-25",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 16079611500,
+            "median": 16317466271.0,
+            "maximum": 16829638541,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.424321,
+            "median": 3.551722,
+            "maximum": 3.868244,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34766848,
+            "median": 34897920.0,
+            "maximum": 35192832,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 58823370,
+            "median": 58823370.0,
+            "maximum": 78437512,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 58823370,
+            "median": 58823370.0,
+            "maximum": 58827541,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R200-100",
+        "kind": "frozen",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 7798867083,
+            "median": 8081703604.0,
+            "maximum": 8424185917,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.36106,
+            "median": 3.4139209999999998,
+            "maximum": 3.612246,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 61161472,
+            "median": 61431808.0,
+            "maximum": 61915136,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19530119,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19530119,
+            "median": 19610362.0,
+            "maximum": 19610362,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R200-100",
+        "kind": "candidate",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 6281885125,
+            "median": 6498989937.5,
+            "maximum": 6768800875,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.501019,
+            "median": 0.5204664999999999,
+            "maximum": 0.582829,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34209792,
+            "median": 34422784.0,
+            "maximum": 35209216,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 19501177,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 19501177,
+            "median": 19608233.0,
+            "maximum": 19608233,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R200-100",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 4057410791,
+            "median": 4147105354.0,
+            "maximum": 4430256125,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 0.7899949999999999,
+            "median": 0.819177,
+            "maximum": 0.9495849999999999,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9977856,
+            "median": 10010624.0,
+            "maximum": 10076160,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17636930,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17636930,
+            "median": 17685288.0,
+            "maximum": 17685288,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 35139180,
+            "median": 36449900.0,
+            "maximum": 37760620,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 5,
+            "median": 5.0,
+            "maximum": 5,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 4,
+            "median": 4.0,
+            "maximum": 4,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R200-100",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 6048619833,
+            "median": 6370383146.0,
+            "maximum": 6565593916,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 1.066648,
+            "median": 1.1190075,
+            "maximum": 1.202318,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 9535488,
+            "median": 9584640.0,
+            "maximum": 9633792,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 17669598,
+            "median": 17671515.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 17669598,
+            "median": 17671515.0,
+            "maximum": 17673432,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 8,
+            "median": 8.0,
+            "maximum": 8,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "source_records": 1000000,
+        "link": "R200-100",
+        "kind": "full_copy",
+        "runs": 10,
+        "failures": 0,
+        "calibration_usable": false,
+        "metrics": {
+          "elapsed_ns": {
+            "minimum": 6917801959,
+            "median": 7043988792.0,
+            "maximum": 7854812542,
+            "unavailable": 0
+          },
+          "client_tree_cpu_seconds": {
+            "minimum": 3.410514,
+            "median": 3.4580725,
+            "maximum": 3.9712970000000003,
+            "unavailable": 0
+          },
+          "sampled_client_tree_peak_rss_bytes": {
+            "minimum": 34684928,
+            "median": 34897920.0,
+            "maximum": 35061760,
+            "unavailable": 0
+          },
+          "sampled_peak_logical_storage_bytes": {
+            "minimum": 58823370,
+            "median": 58825455.5,
+            "maximum": 58827541,
+            "unavailable": 0
+          },
+          "sampled_peak_unique_file_payload_bytes": {
+            "minimum": 58823370,
+            "median": 58825455.5,
+            "maximum": 58827541,
+            "unavailable": 0
+          },
+          "gateway_response_body_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "requests": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          },
+          "accepted_connections": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      }
+    ],
+    "c3": [
+      {
+        "phase": "stall",
+        "source_records": 100000,
+        "link": "R20-100",
+        "interruption_id": "S50",
+        "kind": "candidate_fetch",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 5617312167,
+            "median": 5753249833.5,
+            "maximum": 5832909083,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 910977,
+            "median": 910977.0,
+            "maximum": 910977,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 6767561917,
+            "median": 6905323729.0,
+            "maximum": 7296364500,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "stall",
+        "source_records": 100000,
+        "link": "R20-100",
+        "interruption_id": "S50",
+        "kind": "full_copy",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 5130089166,
+            "median": 5247760187.5,
+            "maximum": 5305454834,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 1961242,
+            "median": 1961242.0,
+            "maximum": 1961242,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5463576625,
+            "median": 5603501312.5,
+            "maximum": 5747380042,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "stall",
+        "source_records": 100000,
+        "link": "R20-100",
+        "interruption_id": "S50",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 5199210000,
+            "median": 5406160958.5,
+            "maximum": 5474224917,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 3867238,
+            "median": 3923098.0,
+            "maximum": 3923098,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5733962125,
+            "median": 5962756895.5,
+            "maximum": 6156878917,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 7790336,
+            "median": 7846196.0,
+            "maximum": 7846196,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "stall",
+        "source_records": 100000,
+        "link": "R20-100",
+        "interruption_id": "S50",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 5525068041,
+            "median": 5652257750.0,
+            "maximum": 5838872417,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 910977,
+            "median": 910977.0,
+            "maximum": 910977,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 6761496291,
+            "median": 6837729854.0,
+            "maximum": 7121125042,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 1822888,
+            "median": 1822888.0,
+            "maximum": 1822888,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "stall",
+        "source_records": 100000,
+        "link": "R20-100",
+        "interruption_id": "S50",
+        "kind": "candidate_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 5109662792,
+            "median": 5216437874.5,
+            "maximum": 5283782958,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 1961242,
+            "median": 1961242.0,
+            "maximum": 1961242,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5496272041,
+            "median": 5607742249.5,
+            "maximum": 5725627875,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "stall",
+        "source_records": 100000,
+        "link": "R20-100",
+        "interruption_id": "S50",
+        "kind": "frozen_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 5231791583,
+            "median": 5378867979.0,
+            "maximum": 5430671500,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 1961242,
+            "median": 1961242.0,
+            "maximum": 1961242,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5616486208,
+            "median": 5771097188.0,
+            "maximum": 5917289000,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 3922484,
+            "median": 3922484.0,
+            "maximum": 3922484,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I25",
+        "kind": "full_copy",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 6344834042,
+            "median": 6659942375.0,
+            "maximum": 7803204833,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 7468458625,
+            "median": 7729060166.5,
+            "maximum": 8814005375,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 49021518,
+            "median": 49021518.0,
+            "maximum": 49021518,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I25",
+        "kind": "candidate_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 4084228833,
+            "median": 4207901041.5,
+            "maximum": 4375786041,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 30828607,
+            "median": 30828607.0,
+            "maximum": 30828607,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5438175875,
+            "median": 5560555437.5,
+            "maximum": 5791915583,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 40632910,
+            "median": 40632910.0,
+            "maximum": 40632910,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I25",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 7033803375,
+            "median": 7526071854.0,
+            "maximum": 7805908292,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 7966972708,
+            "median": 8505687521.0,
+            "maximum": 8899826375,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 33613810,
+            "median": 34760690.0,
+            "maximum": 36956146,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I25",
+        "kind": "candidate_fetch",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 2978549958,
+            "median": 3257166729.5,
+            "maximum": 3486749916,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 4007539333,
+            "median": 4209845187.5,
+            "maximum": 4499657958,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 27781106,
+            "median": 27781106.0,
+            "maximum": 27781106,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I25",
+        "kind": "frozen_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 7099713625,
+            "median": 7399806875.5,
+            "maximum": 7988465750,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 30828607,
+            "median": 30828607.0,
+            "maximum": 30828607,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 8479887875,
+            "median": 8782355771.0,
+            "maximum": 9419493000,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 40632910,
+            "median": 40632910.0,
+            "maximum": 40632910,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I25",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": null,
+            "median": null,
+            "maximum": null,
+            "unavailable": 10
+          },
+          "b_ic_bytes": {
+            "minimum": 22031952,
+            "median": 22326864.0,
+            "maximum": 22609920,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 2347676417,
+            "median": 2498673437.5,
+            "maximum": 2708997500,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 30554603,
+            "median": 30849515.0,
+            "maximum": 31132571,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I50",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 7212740500,
+            "median": 7481040041.5,
+            "maximum": 7726526833,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 8633575625,
+            "median": 8873813229.0,
+            "maximum": 9183738584,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 37924514,
+            "median": 39136930.0,
+            "maximum": 42315426,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I50",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 1883900791,
+            "median": 1958685083.0,
+            "maximum": 2064370041,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 16187392,
+            "median": 17334272.0,
+            "maximum": 18677760,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 3308212917,
+            "median": 3437634374.5,
+            "maximum": 3538171209,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 33625910,
+            "median": 34772790.0,
+            "maximum": 36116278,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I50",
+        "kind": "full_copy",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 6257336167,
+            "median": 6921280291.5,
+            "maximum": 7268549625,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 8176079125,
+            "median": 8738516354.0,
+            "maximum": 9167635333,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 58825822,
+            "median": 58825822.0,
+            "maximum": 58825822,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I50",
+        "kind": "candidate_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 3143132792,
+            "median": 3308236562.5,
+            "maximum": 3512971917,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22439999,
+            "median": 22439999.0,
+            "maximum": 22439999,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5586441708,
+            "median": 5736515208.5,
+            "maximum": 6062331292,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 42048606,
+            "median": 42048606.0,
+            "maximum": 42048606,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I50",
+        "kind": "candidate_fetch",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 3078480709,
+            "median": 3282956625.0,
+            "maximum": 3655206625,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 4644006542,
+            "median": 4819905333.0,
+            "maximum": 5362023500,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 33336994,
+            "median": 33336994.0,
+            "maximum": 33336994,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I50",
+        "kind": "frozen_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 6366466417,
+            "median": 6919465792.0,
+            "maximum": 7653096916,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22439999,
+            "median": 22439999.0,
+            "maximum": 22439999,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 8604875875,
+            "median": 9256799417.0,
+            "maximum": 9980949500,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 42048606,
+            "median": 42048606.0,
+            "maximum": 42048606,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I75",
+        "kind": "candidate_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 1652123833,
+            "median": 1852927333.5,
+            "maximum": 1943472250,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 9857087,
+            "median": 9857087.0,
+            "maximum": 9857087,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 5317606000,
+            "median": 5605880770.5,
+            "maximum": 5811088042,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 39269998,
+            "median": 39269998.0,
+            "maximum": 39269998,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I75",
+        "kind": "samtools_indexed_remote",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 10,
+          "completion_attempt": 0
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 1179406458,
+            "median": 1398748937.5,
+            "maximum": 1529748250,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 8454144,
+            "median": 10256384.0,
+            "maximum": 11927552,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 3206756542,
+            "median": 3426370354.0,
+            "maximum": 3558407458,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 33546961,
+            "median": 35349201.0,
+            "maximum": 37020369,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 1,
+            "median": 1.0,
+            "maximum": 1,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I75",
+        "kind": "samtools_htsget",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 7098679667,
+            "median": 7431236312.5,
+            "maximum": 8018169542,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 9070678209,
+            "median": 9326062042.0,
+            "maximum": 9872348459,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 44004690,
+            "median": 45413714.0,
+            "maximum": 46822738,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I75",
+        "kind": "frozen_recover",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 4679145000,
+            "median": 5334749125.0,
+            "maximum": 5839053542,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 9857087,
+            "median": 9857087.0,
+            "maximum": 9857087,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 8359261583,
+            "median": 9165462604.0,
+            "maximum": 9425167209,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 39269998,
+            "median": 39269998.0,
+            "maximum": 39269998,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I75",
+        "kind": "full_copy",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 6563568709,
+            "median": 7162971854.5,
+            "maximum": 8134813209,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 39217215,
+            "median": 39217215.0,
+            "maximum": 39217215,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 9238271625,
+            "median": 9811058687.5,
+            "maximum": 10742559542,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 68630126,
+            "median": 68630126.0,
+            "maximum": 68630126,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      },
+      {
+        "phase": "c3",
+        "source_records": 1000000,
+        "link": "R20-100",
+        "interruption_id": "I75",
+        "kind": "candidate_fetch",
+        "runs": 10,
+        "unavailable": 0,
+        "unsupported": 0,
+        "failures": 10,
+        "paths": {
+          "completed_in_interrupted_attempt": 0,
+          "completion_attempt": 10
+        },
+        "metrics": {
+          "t_ic_ns": {
+            "minimum": 2938607875,
+            "median": 3403093750.0,
+            "maximum": 3665363959,
+            "unavailable": 0
+          },
+          "b_ic_bytes": {
+            "minimum": 22224385,
+            "median": 22224385.0,
+            "maximum": 22224385,
+            "unavailable": 0
+          },
+          "total_wall_ns": {
+            "minimum": 4934590000,
+            "median": 5358528729.5,
+            "maximum": 5686611042,
+            "unavailable": 0
+          },
+          "total_body_bytes": {
+            "minimum": 38892882,
+            "median": 38892882.0,
+            "maximum": 38892882,
+            "unavailable": 0
+          },
+          "attempts": {
+            "minimum": 2,
+            "median": 2.0,
+            "maximum": 2,
+            "unavailable": 0
+          }
+        }
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "source_records": 100000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "frozen",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 0.7670517460273553,
+          "descriptive_bootstrap_95_interval": [
+            0.6889577316718626,
+            0.8973117923395678
+          ],
+          "observation": "lower"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 0.4870738852408304,
+          "descriptive_bootstrap_95_interval": [
+            0.44922647229250035,
+            0.5121626792992232
+          ],
+          "observation": "lower"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 0.5523265711448433,
+          "descriptive_bootstrap_95_interval": [
+            0.5500940102068225,
+            0.5542071197411004
+          ],
+          "observation": "lower"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 1.0029390520311838,
+          "descriptive_bootstrap_95_interval": [
+            1.0029390520311838,
+            1.0029390520311838
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 1.0029390520311838,
+          "descriptive_bootstrap_95_interval": [
+            1.0029390520311838,
+            1.0029390520311838
+          ],
+          "observation": "no_clear_difference"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "requests": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        }
+      }
+    },
+    {
+      "source_records": 100000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "samtools_indexed_remote",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 5.594039640649887,
+          "descriptive_bootstrap_95_interval": [
+            4.379736722577296,
+            6.907055028457218
+          ],
+          "observation": "higher"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 8.089336790605483,
+          "descriptive_bootstrap_95_interval": [
+            7.486540803897685,
+            8.854358039408176
+          ],
+          "observation": "higher"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 3.8242047627324873,
+          "descriptive_bootstrap_95_interval": [
+            3.7340577305905773,
+            3.92911877394636
+          ],
+          "observation": "higher"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 115.04857142857144,
+          "descriptive_bootstrap_95_interval": [
+            58.06139389088969,
+            115.04857142857144
+          ],
+          "observation": "higher"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 115.04857142857144,
+          "descriptive_bootstrap_95_interval": [
+            58.06139389088969,
+            115.04857142857144
+          ],
+          "observation": "higher"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 0.2827637777644585,
+          "descriptive_bootstrap_95_interval": [
+            0.25951125084263055,
+            0.3021943986259143
+          ],
+          "observation": "lower"
+        },
+        "requests": {
+          "paired_median_ratio": 2.25,
+          "descriptive_bootstrap_95_interval": [
+            2.25,
+            2.25
+          ],
+          "observation": "higher"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 3.0,
+          "descriptive_bootstrap_95_interval": [
+            3.0,
+            3.0
+          ],
+          "observation": "higher"
+        }
+      }
+    },
+    {
+      "source_records": 100000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "samtools_htsget",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 2.604974456607214,
+          "descriptive_bootstrap_95_interval": [
+            2.3222951436725054,
+            3.157731733633563
+          ],
+          "observation": "higher"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 2.6553909349410363,
+          "descriptive_bootstrap_95_interval": [
+            2.4514259394311595,
+            2.8956154833975414
+          ],
+          "observation": "higher"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 3.503850551912441,
+          "descriptive_bootstrap_95_interval": [
+            3.489356986406147,
+            3.511986301369863
+          ],
+          "observation": "higher"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 1.1856486661562924,
+          "descriptive_bootstrap_95_interval": [
+            1.1856486661562924,
+            1.1856486661562924
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 1.1856486661562924,
+          "descriptive_bootstrap_95_interval": [
+            1.1856486661562924,
+            1.1856486661562924
+          ],
+          "observation": "no_clear_difference"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "requests": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        }
+      }
+    },
+    {
+      "source_records": 100000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "full_copy",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 1.3588447909638082,
+          "descriptive_bootstrap_95_interval": [
+            1.2038928170149212,
+            1.6033878672545225
+          ],
+          "observation": "higher"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 0.6422056238355793,
+          "descriptive_bootstrap_95_interval": [
+            0.5892130308913004,
+            0.6648961532897188
+          ],
+          "observation": "lower"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 0.9651361355864181,
+          "descriptive_bootstrap_95_interval": [
+            0.9631124154774997,
+            0.9672078105654285
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 0.010168190409573508,
+          "descriptive_bootstrap_95_interval": [
+            0.010168190409573508,
+            0.010168190409573508
+          ],
+          "observation": "lower"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 0.010168190409573508,
+          "descriptive_bootstrap_95_interval": [
+            0.010168190409573508,
+            0.010168190409573508
+          ],
+          "observation": "lower"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 0.46472796319883014,
+          "descriptive_bootstrap_95_interval": [
+            0.46472796319883014,
+            0.46472796319883014
+          ],
+          "observation": "lower"
+        },
+        "requests": {
+          "paired_median_ratio": 9.0,
+          "descriptive_bootstrap_95_interval": [
+            9.0,
+            9.0
+          ],
+          "observation": "higher"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 9.0,
+          "descriptive_bootstrap_95_interval": [
+            9.0,
+            9.0
+          ],
+          "observation": "higher"
+        }
+      }
+    },
+    {
+      "source_records": 1000000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "frozen",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 0.14662087062955226,
+          "descriptive_bootstrap_95_interval": [
+            0.12883584333613585,
+            0.1585330878826758
+          ],
+          "observation": "lower"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 0.10546016613240161,
+          "descriptive_bootstrap_95_interval": [
+            0.09682155511934656,
+            0.10668886564812335
+          ],
+          "observation": "lower"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 0.5593314312966688,
+          "descriptive_bootstrap_95_interval": [
+            0.5582730121002593,
+            0.5644139387539598
+          ],
+          "observation": "lower"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 0.9998914349464839,
+          "descriptive_bootstrap_95_interval": [
+            0.9998914349464839,
+            1.0019455516780411
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 0.9998914349464839,
+          "descriptive_bootstrap_95_interval": [
+            0.9998914349464839,
+            1.0019455516780411
+          ],
+          "observation": "no_clear_difference"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "requests": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        }
+      }
+    },
+    {
+      "source_records": 1000000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "samtools_indexed_remote",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 0.6008428015448722,
+          "descriptive_bootstrap_95_interval": [
+            0.5584555158958574,
+            0.6576817134747774
+          ],
+          "observation": "lower"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 0.44834252999173285,
+          "descriptive_bootstrap_95_interval": [
+            0.4242587168757135,
+            0.46571389434365473
+          ],
+          "observation": "lower"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 3.4271697203471554,
+          "descriptive_bootstrap_95_interval": [
+            3.421794004958305,
+            3.482084690553746
+          ],
+          "observation": "higher"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 1.1087313364645235,
+          "descriptive_bootstrap_95_interval": [
+            1.1087313364645235,
+            1.1102513297391114
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 1.1087313364645235,
+          "descriptive_bootstrap_95_interval": [
+            1.1087313364645235,
+            1.1102513297391114
+          ],
+          "observation": "no_clear_difference"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 0.6289829511714338,
+          "descriptive_bootstrap_95_interval": [
+            0.6152552362507067,
+            0.6457144987239921
+          ],
+          "observation": "lower"
+        },
+        "requests": {
+          "paired_median_ratio": 1.6,
+          "descriptive_bootstrap_95_interval": [
+            1.6,
+            1.6
+          ],
+          "observation": "higher"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 2.0,
+          "descriptive_bootstrap_95_interval": [
+            2.0,
+            2.0
+          ],
+          "observation": "higher"
+        }
+      }
+    },
+    {
+      "source_records": 1000000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "samtools_htsget",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 0.4540645492430034,
+          "descriptive_bootstrap_95_interval": [
+            0.4227970246505148,
+            0.478564917421107
+          ],
+          "observation": "lower"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 0.3377697367837357,
+          "descriptive_bootstrap_95_interval": [
+            0.3172085131744939,
+            0.3465851846841536
+          ],
+          "observation": "lower"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 3.5962199312714778,
+          "descriptive_bootstrap_95_interval": [
+            3.587986949832894,
+            3.667814113597246
+          ],
+          "observation": "higher"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 1.1095954835081487,
+          "descriptive_bootstrap_95_interval": [
+            1.1094751149635227,
+            1.1097158520527746
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 1.1095954835081487,
+          "descriptive_bootstrap_95_interval": [
+            1.1094751149635227,
+            1.1097158520527746
+          ],
+          "observation": "no_clear_difference"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "requests": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 1.0,
+          "descriptive_bootstrap_95_interval": [
+            1.0,
+            1.0
+          ],
+          "observation": "no_clear_difference"
+        }
+      }
+    },
+    {
+      "source_records": 1000000,
+      "link": "L0",
+      "kind": "candidate",
+      "relative_to": "full_copy",
+      "label_eligible": false,
+      "paired_descriptive_comparisons": {
+        "elapsed_ns": {
+          "paired_median_ratio": 0.15277255011202134,
+          "descriptive_bootstrap_95_interval": [
+            0.1419122405031996,
+            0.15740610339474814
+          ],
+          "observation": "lower"
+        },
+        "client_tree_cpu_seconds": {
+          "paired_median_ratio": 0.10566231421884713,
+          "descriptive_bootstrap_95_interval": [
+            0.10341438477645669,
+            0.10834318027359889
+          ],
+          "observation": "lower"
+        },
+        "sampled_client_tree_peak_rss_bytes": {
+          "paired_median_ratio": 0.9847163933142886,
+          "descriptive_bootstrap_95_interval": [
+            0.9821344616831218,
+            1.002344116268167
+          ],
+          "observation": "no_clear_difference"
+        },
+        "sampled_peak_logical_storage_bytes": {
+          "paired_median_ratio": 0.3333408643537424,
+          "descriptive_bootstrap_95_interval": [
+            0.3333408643537424,
+            0.3333408643537424
+          ],
+          "observation": "lower"
+        },
+        "sampled_peak_unique_file_payload_bytes": {
+          "paired_median_ratio": 0.3333408643537424,
+          "descriptive_bootstrap_95_interval": [
+            0.3333408643537424,
+            0.3333408643537424
+          ],
+          "observation": "lower"
+        },
+        "gateway_response_body_bytes": {
+          "paired_median_ratio": 0.5666997261279262,
+          "descriptive_bootstrap_95_interval": [
+            0.5666997261279262,
+            0.5666997261279262
+          ],
+          "observation": "lower"
+        },
+        "requests": {
+          "paired_median_ratio": 8.0,
+          "descriptive_bootstrap_95_interval": [
+            8.0,
+            8.0
+          ],
+          "observation": "higher"
+        },
+        "accepted_connections": {
+          "paired_median_ratio": 8.0,
+          "descriptive_bootstrap_95_interval": [
+            8.0,
+            8.0
+          ],
+          "observation": "higher"
+        }
+      }
+    }
+  ],
+  "claims": [],
+  "durations": {
+    "install_seconds": 0.935138292,
+    "calibration_seconds": 10.9091125,
+    "size_setup_seconds": {
+      "100000": 36.621103084,
+      "1000000": 13.880875834
+    },
+    "wall_seconds": 4027.747403625
+  },
+  "method": "fresh-process clients through the shaped link and the metered fast gateway to pinned htsget-rs or a static immutable origin; randomized order; truth outside timing",
+  "accounting": "inherited version-2 accounting; shaper and gateway threads run in the orchestrator and are excluded from client figures; T_ic from the client-visible instant (the shaped link forwarding the RST/FIN, or delivering the last byte before a stall) to completion exit, with the gateway fire instant and byte count kept as diagnostics; B_ic gateway response-body bytes of the completion attempt including tickets",
+  "limits": "controlled loopback link: RTT/bandwidth profiles, loss not emulated, no TCP slow start/congestion control/TLS; not a WAN model; synthetic BAM, warm caches, shared host; descriptive bootstrap only"
+}
