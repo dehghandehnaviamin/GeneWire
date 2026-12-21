@@ -259,7 +259,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [ ] M13: protocol v2 component study in Linux/macOS CI.
 - [x] M13: evaluate launching the native executable directly; moved to M17
   packaging (second wheel/sdist artifact), floor measured and not claimed.
-- [ ] M14: post-M13 candidate baseline against samtools 1.25 under the
+- [x] M14: post-M13 candidate baseline against samtools 1.25 under the
   efficiency matrix ([amendment](../benchmarks/bam-efficiency-candidate.md)), both runners.
 - [x] Record D031 claim targets and the M14 phase plan ([amendment](PERFORMANCE-CYCLE.md#d031-amendment--claim-targets-and-m14-execution)).
 - [x] M14 A2: native filter stage counters and local profile ([informal](../benchmarks/bam-filter-stages.md)).
@@ -267,9 +267,10 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done).
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
-- [ ] M14 A4: amendment A1, T_ic origin, separate envelope workflow; then the baseline envelope run on both runners.
+- [x] M14 A4: amendment A1, T_ic origin, separate envelope workflow; baseline envelope run (ubuntu valid; macOS shaped links failed calibration).
+- [ ] M14 A4: shaper precision on hosted macOS runners.
 - [x] M14 B1: RFC 0007 BGZF block pass-through with truth and new controls (local; [informal](../benchmarks/bam-pass-through-informal.md)).
-- [ ] M14 B1: [protocol v3](../benchmarks/bam-native-filter-v3.md) component study (declared and wired) in Linux/macOS CI.
+- [x] M14 B1: [protocol v3](../benchmarks/bam-native-filter-v3.md) component study in Linux/macOS CI (benefit in all cells; output ~11% larger).
 - [ ] M14 B2: deferred until M15 data shows a large re-encoded share.
 - [x] M14 B4: dropped; A2 measured parsing at ~2%.
 - [x] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact (local gates pass; Linux/macOS CI pending).

@@ -1058,3 +1058,36 @@ Decisions record rationale and limits, not implementation claims.
   starts at the client-visible interruption the shaper forwards, not the
   gateway fire. The matrix runs in a separate manually dispatched workflow;
   the 100,000-record pilot stays in every push's checks.
+- **First M14 CI results (source d5a9605; checks run
+  [50673212892](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/50673212892),
+  envelope run [50673221414](https://github.com/dehghandehnaviamin/GeneWire/actions/runs/50673221414)):**
+  - **C1, component (protocol v3):** All eight cells on both runners carry a
+    benefit label against same-thread samtools 1.25. One-thread medians on
+    ubuntu: one-percent 0.187 s vs 0.600 s, full 0.214 s vs 1.897 s; peak RSS
+    2.5–2.9 MiB vs 10.3 MiB. Output is ~11% larger (retained loss). Copied
+    blocks equal the eligible counts.
+  - **C1, end to end (candidate efficiency matrix, loopback):** Against samtools
+    indexed remote, million-record fast cells are 0.31 (ubuntu) and 0.59
+    (macOS) in elapsed time, a benefit label; paced cells are 1.16 and 1.09 (no
+    label). CPU is 0.38–0.43. Sampled client-tree RSS is 2.3–3.4× higher (cost
+    label), and every 100,000-record cell carries an elapsed cost label
+    (start-up: 123 ms vs 20 ms on ubuntu fast). So C1 holds for time at a
+    million records and does not hold for memory or small queries.
+  - **Envelope (A1), ubuntu:** All four links calibrated within 1 ms. C2 does
+    not hold: at a million records the candidate is level with samtools
+    htsget (0.996–0.999) and slower than samtools indexed remote (1.05 at
+    R20-100, 1.14 at R80-25, 1.41 at R200-100); at 100,000 records it is slower
+    than both. CPU stays lower at a million records. C3 holds against a
+    full-copy rerun at I25/I50/I75 (T_ic 0.54/0.43/0.26, B_ic 0.79/0.57/0.25),
+    against a samtools htsget rerun only at I75 (T_ic 0.30, B_ic 0.44), and not
+    against a samtools indexed rerun (T_ic 1.63–1.77; I25 cells invalid,
+    `prefix_not_drained`).
+  - **Envelope, macOS:** All three shaped links failed calibration on the
+    hosted runner (20 ms RTT measured ~110 ms), so every shaped macOS cell is
+    invalid by rule and only L0 comparisons exist. C2 itself was valid on both
+    runners only where calibrated.
+  - **Next:** The remote gap matches per-request connection cost: the
+    candidate opens a new connection for each of 8–9 htsget requests, paying
+    the handshake RTT each time. C-1 (one idle connection per origin) goes
+    first, then C-2; client start-up and RSS remain open for B6. The macOS
+    shaper precision is investigated separately.
