@@ -1,0 +1,402 @@
+{
+ "source_commit": "8d44524",
+ "workflow": "M14 envelope matrix (.github/workflows/envelope.yml), workflow_dispatch",
+ "workflow_run_id": 50796966408,
+ "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/50796966408",
+ "workflow_conclusion": "failure",
+ "conclusion_reason": "in both jobs the \"Amendment A1 envelope matrix\" step exited 1 because the report has successful=false (ubuntu: 10 failed observations; macOS: 11); every failed observation is a samtools indexed remote C3 or stall cell that completed inside the interrupted attempt; the reports were written with cells_reported=true and uploaded",
+ "scope": "D031 M14 C-2 per-change envelope run under bam-envelope.md amendments A1 and A2 (C-2 bounded parallel ranges, 8d44524, against the accepted C-1 at 58178e7 measured in the same jobs); Linux/macOS hosted runners; controlled loopback link, RTT/bandwidth profiles, loss not emulated; not a WAN model",
+ "results_document": "docs/benchmarks/bam-envelope-c2-results.md",
+ "artifact_zip": {
+  "envelope-ubuntu-latest": {
+   "sha256": "5ea2113b09021758458bdff831999dbd96a737af9f268fc4feb12698a53f516f",
+   "bytes": 202246
+  },
+  "envelope-macos-latest": {
+   "sha256": "161e80beb7c5482fd57ff43c75726d10623d1f9266df58cf8975a56d8b85800b",
+   "bytes": 217289
+  }
+ },
+ "derived_files_note": "each <runner>-envelope-derived.json is the raw envelope.json from the artifact with only the top-level \"observations\" array removed; all other top-level keys are unchanged and in the original order. The raw reports are not committed; they are bound here by SHA-256 and were taken from the run artifacts listed under artifact_zip",
+ "jobs": [
+  {
+   "runner": "ubuntu",
+   "job_id": 156761191585,
+   "conclusion": "failure",
+   "failed_step": "Amendment A1 envelope matrix",
+   "envelope_report": {
+    "raw_sha256": "6f624a91972cabb8b5c18fa5b834b0abc68e7b1424c0f1e6b6952d53995d108b",
+    "raw_bytes": 4475914,
+    "raw_observations": 864,
+    "observations_omitted": true,
+    "derived_file": "ubuntu-envelope-derived.json",
+    "derived_sha256": "8917cc7c52de8f17631b512945567dc570279be2cc14a1e155594c44a604c99c",
+    "derived_bytes": 239083
+   },
+   "artifact_report_sha256": {
+    "envelope.json": "6f624a91972cabb8b5c18fa5b834b0abc68e7b1424c0f1e6b6952d53995d108b",
+    "frozen-baseline.json": "5b67c4c841ad38ef387e863f6f8ae2286726712515e0372df20373fd749d7aac",
+    "package.json": "7346949d4157dc2087787e2d3a687ac1965162a81731039f02ca21b0212e59a1",
+    "previous-package.json": "e22aedea07995dca71f3052dca9da32694b53b3642c2988df42692a01212ade0",
+    "reference-build.json": "68ee1777ea4fdefddd15d14b304d27a8d5cbc0b558fce8f37bdbb6aa127de36d"
+   },
+   "key_results": {
+    "successful": false,
+    "qualifying_matrix": true,
+    "cells_reported": true,
+    "failed_observations": 10,
+    "unavailable_observations": 0,
+    "wall_seconds": 3363.6,
+    "calibration_usable": {
+     "L0": true,
+     "R20-100": true,
+     "R80-25": true,
+     "R200-100": true
+    },
+    "upstream_ack": {
+     "L0": "immediate",
+     "R20-100": "immediate",
+     "R80-25": "immediate",
+     "R200-100": "immediate"
+    },
+    "previous_candidate_commit": "58178e7cd40190708083a177b742e7ceb611e99c",
+    "claims": [
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     }
+    ]
+   }
+  },
+  {
+   "runner": "macos",
+   "job_id": 156761191817,
+   "conclusion": "failure",
+   "failed_step": "Amendment A1 envelope matrix",
+   "envelope_report": {
+    "raw_sha256": "75c021d69f64b92b3b08ff8c8034a9b3cfacd8684d0ab5e4e011336f64aece84",
+    "raw_bytes": 4483444,
+    "raw_observations": 864,
+    "observations_omitted": true,
+    "derived_file": "macos-envelope-derived.json",
+    "derived_sha256": "efaf94b3ee790cb8b4fb7fa4e6819c89d5af55d72440cb0a1de88712562e0a87",
+    "derived_bytes": 239035
+   },
+   "artifact_report_sha256": {
+    "envelope.json": "75c021d69f64b92b3b08ff8c8034a9b3cfacd8684d0ab5e4e011336f64aece84",
+    "frozen-baseline.json": "ee48861d1861c451b8b4a864907204609d80bc4bffd54036584fcfe96496cf7c",
+    "package.json": "7c51d0101c39922ad60f6db88f3a690e018862eb39c8af5ea2b1f9e2b742cf56",
+    "previous-package.json": "3df99073abb4ad3958275acb85ec99b62c4c5db79c1b945a479d1117db0efcc5",
+    "reference-build.json": "3e97407d3502887d791d9e323985ff6e6a5f078a788ec1cc0b32fa8eb9cb0f18"
+   },
+   "key_results": {
+    "successful": false,
+    "qualifying_matrix": true,
+    "cells_reported": true,
+    "failed_observations": 11,
+    "unavailable_observations": 0,
+    "wall_seconds": 3470.8,
+    "calibration_usable": {
+     "L0": true,
+     "R20-100": true,
+     "R80-25": true,
+     "R200-100": true
+    },
+    "upstream_ack": {
+     "L0": "kernel default",
+     "R20-100": "kernel default",
+     "R80-25": "kernel default",
+     "R200-100": "kernel default"
+    },
+    "previous_candidate_commit": "58178e7cd40190708083a177b742e7ceb611e99c",
+    "claims": [
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     }
+    ]
+   }
+  }
+ ],
+ "note_candidate_wheel": "the envelope jobs build and qualify their own candidate and previous-candidate wheels"
+}

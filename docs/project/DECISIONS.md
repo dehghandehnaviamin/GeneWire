@@ -1214,3 +1214,35 @@ Decisions record rationale and limits, not implementation claims.
     - the `Client::close` InvalidState race is pre-existing and documented.
   - **Acceptance:** the per-change envelope against the accepted C-1
     (58178e7) decides.
+- **C-2 accepted (run 50796966408 under A2; 8d44524 vs C-1 at 58178e7):**
+  - **Benefit on both runners:** R20-100, R80-25 and R200-100 at 100,000
+    records (0.56–0.70), and R200-100 at 1,000,000 records (0.73–0.74). On
+    macOS, L0 at 100,000 records is also a benefit (0.78).
+  - **No cost cell.** RSS and CPU are unchanged.
+  - **C2 still does not hold.** Against samtools indexed remote, C-2 is
+    0.81–0.98 on R20-100 and R200-100 and 1.03–1.28 on R80-25. Against
+    samtools htsget, every shaped cell is at most 0.92.
+  - **C3** verdicts are unchanged.
+  - [Result](../benchmarks/bam-envelope-c2-results.md).
+- **Next phase C items, recorded before implementation from the C-2
+  evidence:**
+  - **The gap:** on R80-25 at 100,000 records, C-2 makes 9 requests on 4
+    connections, against samtools indexed remote's 4 requests on 3. The
+    remaining time beyond the ~0.58 s transfer is a chain of round trips:
+    control connect and ticket, a separate data handshake, then eight
+    ranges at most three in flight.
+  - **C-4, range coalescing:** merge ticket data blocks that address
+    adjacent or overlapping byte ranges of the same URL and origin, with
+    identical admitted headers, into fewer range requests. Every block's
+    bytes and validators stay checked as before. The expected effect is
+    fewer round trips and connections.
+  - **C-5, data pre-connect:** while the ticket request is in flight, open a
+    data-class socket to the service origin. No request is sent. The data
+    entry and the credential separation stay unchanged, and the connect is
+    bounded like a background connect and wasted if the data is elsewhere.
+    The expected effect is to remove the data handshake from the critical
+    path.
+  - **C-3, fetch/decode overlap and the ~30 ms relay residual:** follows
+    C-4 and C-5. It targets loopback and short-RTT cells.
+  - **Measurement:** each item is measured per change against the last
+    accepted candidate, under the unchanged 20% rule. Losses are retained.
