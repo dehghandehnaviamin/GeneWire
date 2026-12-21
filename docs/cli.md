@@ -20,9 +20,10 @@ uv pip install --python .venv/bin/python --require-hashes -r analysis-requiremen
 .venv/bin/genewire demo --directory ./synthetic-example
 ```
 
-The wheel alone supports the byte reader and job management. BAM fetch/recovery
-needs the pinned optional analysis dependency. Install it from the provided hash-
-locked requirements, not an unrelated package with a similar registry name.
+The wheel alone supports the byte reader, job management and `fetch`, which runs
+only the packaged native decoder. `recover` and the demos need the pinned
+optional analysis dependency. Install it from the provided hash-locked
+requirements, not an unrelated package with a similar registry name.
 The `cp310-abi3` wheel tag reflects the binding ABI floor; package metadata and
 this candidate's qualification restrict the interpreter to Python 3.14.
 
@@ -56,7 +57,7 @@ assuming a nonzero exit means no destination exists.
 | 0 | Requested operation completed |
 | 1 | Operation, storage, admission or cleanup failed; inspect the report |
 | 2 | Invalid arguments/configuration or missing configured credential |
-| 3 | Analysis dependency missing; management remains available |
+| 3 | Analysis dependency missing for `recover` or a demo; `fetch` and management remain available |
 | 130 / 143 | SIGINT / SIGTERM caused cooperative cancellation |
 
 A signal requests cancellation; it does not retract an already admitted result.

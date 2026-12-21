@@ -173,13 +173,47 @@ class CliTests(unittest.TestCase):
                 path=config(root,origin,b"ABCD")
                 output=io.StringIO()
                 with patch.object(cli.util,"find_spec",return_value=None),redirect_stdout(output):
+                    code=cli.main(["recover","--config",str(path)])
+                result=json.loads(output.getvalue())
+                self.assertEqual(code,3);self.assertEqual(result["error"],"MissingAnalysisDependency")
+                self.assertIn("hint",result);self.assertFalse((root/"job").exists())
+                # RFC 0009 P1: fetch has no pysam gate; it reaches its next gate.
+                (root/"output.bam").write_bytes(b"keep")
+                output=io.StringIO()
+                with patch.object(cli.util,"find_spec",return_value=None),redirect_stdout(output):
                     code=cli.main(["fetch","--config",str(path)])
-                self.assertEqual(code,3);self.assertEqual(json.loads(output.getvalue())["error"],"MissingAnalysisDependency")
+                self.assertEqual(code,1);self.assertEqual(json.loads(output.getvalue())["error"],"DestinationExists")
+                self.assertEqual((root/"output.bam").read_bytes(),b"keep");(root/"output.bam").unlink()
                 output=io.StringIO()
                 with patch.object(cli.util,"find_spec",return_value=None),redirect_stdout(output):
                     code=cli.main(["inspect","--config",str(path)])
                 self.assertEqual(code,1);self.assertEqual(json.loads(output.getvalue())["report"]["error"],"CheckpointMissing")
                 self.assertEqual(seen,[])
+
+    def test_fetch_succeeds_without_pysam_while_recover_stays_gated(self):
+        # sys.modules["pysam"] = None makes both `import pysam` and
+        # importlib.util.find_spec("pysam") fail as if the extra were absent.
+        code='''
+import sys
+sys.modules["pysam"]=None
+from genewire.cli import main
+status=main([sys.argv[1],"--config",sys.argv[2]])
+assert sys.modules["pysam"] is None
+raise SystemExit(status)
+'''
+        with TemporaryDirectory() as directory:
+            root=Path(directory);fixture=root/"source.bam";write_bam(fixture);data=fixture.read_bytes()
+            with service(data) as (origin,seen,_):
+                path=config(root,origin,data)
+                process,result=invoke("recover",path,code=code)
+                self.assertEqual((process.returncode,result["error"],process.stderr),(3,"MissingAnalysisDependency",b""))
+                self.assertEqual(seen,[]);self.assertFalse((root/"job").exists())
+                process,result=invoke("fetch",path,code=code)
+                self.assertEqual((process.returncode,process.stderr),(0,b""))
+                self.assertTrue(result["ok"]);self.assertEqual(result["report"]["state"],"AnalysisComplete")
+                self.assertTrue(result["report"]["output_committed"]);self.assertTrue((root/"output.bam").stat().st_size>0)
+                self.assertFalse((root/"job").exists())
+                self.observe(point="FetchWithoutAnalysisExtra", exit_code=0, recover_exit_code=3)
 
     def test_decoder_failure_and_missing_token_do_not_publish_or_leak(self):
         with TemporaryDirectory() as directory:
