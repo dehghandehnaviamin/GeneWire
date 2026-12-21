@@ -69,5 +69,6 @@ synthetic-example/
 synthetic-batch-example/
 synthetic-resume-example/
 
-# Native decoder built into the package by the in-tree build backend
+# Native executables built into the package by the in-tree build backend
 /python/genewire/genewire-bam-filter
+/python/genewire/genewire-fetch

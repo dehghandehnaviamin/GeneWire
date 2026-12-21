@@ -1,0 +1,29 @@
+[package]
+name = "genewire-fetch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Experimental native entry point for one GeneWire fetch job (RFC 0009)"
+publish = false
+build = "build.rs"
+
+[lib]
+name = "genewire_fetch"
+path = "src/lib.rs"
+doctest = false
+
+[[bin]]
+name = "genewire-fetch"
+path = "src/main.rs"
+
+[features]
+# RFC 0009 test seams (killpg denial, output and signal faults). Only a
+# separate test build enables it; the packaged product binary never does, and
+# tools/check_package.py rejects a wheel whose executable carries the marker.
+fault-injection = []
+
+[dependencies]
+genewire-core = { path = "../genewire-core" }
+libc.workspace = true

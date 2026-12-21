@@ -36,5 +36,9 @@ include = [
     { path = "build_backend/genewire_build_backend.py", format = "sdist" },
     # Compiled by the in-tree backend before maturin writes a wheel.
     { path = "python/genewire/genewire-bam-filter", format = "wheel" },
+    { path = "python/genewire/genewire-fetch", format = "wheel" },
 ]
-exclude = [{ path = "python/genewire/genewire-bam-filter", format = "sdist" }]
+exclude = [
+    { path = "python/genewire/genewire-bam-filter", format = "sdist" },
+    { path = "python/genewire/genewire-fetch", format = "sdist" },
+]

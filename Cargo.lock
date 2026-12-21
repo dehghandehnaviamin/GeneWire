@@ -306,11 +306,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "genewire-fetch"
+version = "0.3.0-alpha.1"
+dependencies = [
+ "genewire-core",
+ "libc",
+]
+
+[[package]]
 name = "genewire-python"
 version = "0.3.0-alpha.1"
 dependencies = [
  "genewire-bam",
  "genewire-core",
+ "genewire-fetch",
  "pyo3",
 ]
 

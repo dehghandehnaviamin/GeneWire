@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/genewire-bam", "crates/genewire-core", "crates/genewire-python"]
+members = ["crates/genewire-bam", "crates/genewire-core", "crates/genewire-fetch", "crates/genewire-python"]
 resolver = "2"
 
 [workspace.package]

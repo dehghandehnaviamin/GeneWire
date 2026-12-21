@@ -18,5 +18,8 @@ doctest = false
 # `genewire-bam-filter` executable into the wheel; this path dependency keeps
 # the crate in maturin's source distribution and the locked graph.
 genewire-bam = { path = "../genewire-bam" }
+# Likewise not linked: the backend compiles the `genewire-fetch` executable
+# (RFC 0009) into the wheel, and this keeps its crate in the sdist.
+genewire-fetch = { path = "../genewire-fetch" }
 genewire-core = { path = "../genewire-core" }
 pyo3 = { version = "=0.30.1", features = ["extension-module", "abi3-py310"] }
