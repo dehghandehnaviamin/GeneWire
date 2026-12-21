@@ -1246,3 +1246,16 @@ Decisions record rationale and limits, not implementation claims.
     C-4 and C-5. It targets loopback and short-RTT cells.
   - **Measurement:** each item is measured per change against the last
     accepted candidate, under the unchanged 20% rule. Losses are retained.
+- **C-4 not built (negative result retained):** the pinned htsget-rs server
+  merges overlapping or touching byte ranges before it builds a ticket
+  (`BytesPosition::merge_all`). Every envelope ticket therefore has the same
+  URL, origin and headers but no adjacent or overlapping block pair, and a
+  zero-gap coalescing rule would remove no request.
+  - **Gap rules, by arithmetic only:** at 100,000 records nothing merges
+    below a 74,376-byte gap; merging across gaps would add 8–20% discarded
+    bytes. At R80-25 that is about 49–186 ms of extra transfer, for round
+    trips that C-2 already overlaps.
+  - **Scope:** this is one server and one fixture family. A server that
+    splits ranges into adjacent pieces could reopen C-4.
+  - [Evidence](../benchmarks/htsget-ticket-ranges.md), informal and not a
+    claim.
