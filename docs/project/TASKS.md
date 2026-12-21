@@ -277,6 +277,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
 - [x] M14 C-1: one idle socket per cached origin with the Linux delayed-ACK flush; accepted under A2 ([result](../benchmarks/bam-envelope-c1-results.md)).
+- [ ] M14 C-2: bounded parallel ranges (RFC 0008; implemented, reviewed and locally checked; per-change envelope against C-1 pending).
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.

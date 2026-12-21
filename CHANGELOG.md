@@ -20,6 +20,10 @@
   On Linux, the delayed ACK of each response head on a reused socket is
   flushed (`TCP_QUICKACK`), so a server's Nagle hold does not cost ~40 ms per
   request. Accepted under envelope amendment A2.
+- Fetch up to three htsget data ranges of one query in parallel (RFC 0008),
+  delivered strictly in order; prefetched bytes are copied into owned
+  storage under a 512 KiB credit inside the existing 2 MiB per-query window.
+  Measured acceptance is pending.
 - Update serde_json to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659.
 - Adopt D030: the M13–M17 performance and presentation cycle replaces D029's
   M13/M14 plan.

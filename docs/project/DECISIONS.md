@@ -1190,3 +1190,27 @@ Decisions record rationale and limits, not implementation claims.
     at 1,000,000 records); C3 verdicts are the same.
   - **Next:** C-1 at 58178e7 becomes the previous candidate for C-2.
   - [Result](../benchmarks/bam-envelope-c1-results.md).
+- **C-2 implemented as a candidate, not yet accepted ([RFC 0008](../rfcs/0008-bounded-parallel-ranges.md)):**
+  - **Concurrency:** one query keeps up to `parallel_ranges` htsget data
+    requests in flight (default 3, valid 1–4; 1 behaves as C-1) and delivers
+    bytes strictly in ticket order.
+  - **Prefetch memory:**
+    - Prefetched bytes are copied into owned allocations of at most 64 KiB.
+    - The credit (at most 512 KiB) is charged per allocation, inside the
+      unchanged 2 MiB per-query payload window.
+    - An independent review found the first version retained hyper's read
+      buffers, about 697 MB for 100 KB prefetched from a hostile server.
+      After the fix the same probe measures about 2 MB.
+  - **Unchanged:** every response is validated as before, control and data
+    stay separate, and retries run in ticket order within the same attempt
+    budget.
+  - **Lifecycle:** close waits for every prefetch task through a tracker and
+    reports a panic.
+  - **Sockets:** the data-entry idle bound rises to p sockets per entry, and
+    the Linux ACK cache is sized from the RFC 0008 bound (32 entries).
+  - **Open points:**
+    - the Linux ACK paths after the merge are confirmed only by CI;
+    - no RSS test is in the gate;
+    - the `Client::close` InvalidState race is pre-existing and documented.
+  - **Acceptance:** the per-change envelope against the accepted C-1
+    (58178e7) decides.
