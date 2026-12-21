@@ -1,0 +1,42 @@
+{
+ "source_commit": "58178e7",
+ "workflow": "Delayed-ACK diagnostic (.github/workflows/ack-diagnostic.yml), workflow_dispatch with pinned_server=true",
+ "workflow_run_id": 50782742242,
+ "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/50782742242",
+ "workflow_conclusion": "success",
+ "scope": "diagnostic only, not a claim: per-request time for small split-write responses on a reused keep-alive socket, with and without the client delayed-ACK flush, a fresh socket per request, and a server TCP_NODELAY mechanism check; direct client-to-server on loopback with no shaper; optional pinned htsget-axum data server direct",
+ "artifact_zip": {
+  "ack-diagnostic-ubuntu-latest": {
+   "sha256": "bec18b9a6bc24a73e93919debe5907c8f25d3b2bd78407fcd7b3ec86ba3d3fea",
+   "bytes": 627
+  },
+  "ack-diagnostic-macos-latest": {
+   "sha256": "09dbd354b18eee0c0827fc1495fa4e5b8b283a46cf010359f79e2889b2cc039a",
+   "bytes": 549
+  }
+ },
+ "jobs": [
+  {
+   "runner": "ubuntu",
+   "job_id": 156713007692,
+   "conclusion": "success",
+   "report_file": "ubuntu-ack-diagnostic.json",
+   "report_sha256": "b5156a3317b6bab41747575465bd5e6c1f4d050ecc815bca8b78d7e2753ceb30",
+   "report_bytes": 2161,
+   "native_client_paired_diagnostic_log_line": "reused socket, 100-byte split-write responses: median without flush 41.001936ms, with flush 246.242\u00b5s",
+   "kernel_settings_logged": {
+    "tcp_pingpong_thresh": "1",
+    "tcp_delack_min": "unavailable"
+   }
+  },
+  {
+   "runner": "macos",
+   "job_id": 156713008000,
+   "conclusion": "success",
+   "report_file": "macos-ack-diagnostic.json",
+   "report_sha256": "9599ecc993648f6dc59fe199187f8416a52ad44ff31a5aaf279e57aa5ba723c1",
+   "report_bytes": 1651
+  }
+ ],
+ "note": "the native client line is quoted from the ubuntu job log (test network::tests::diagnostic_reused_socket_delayed_ack_stall); job logs are not retained in the repository"
+}

@@ -276,7 +276,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 B3: direct native decoder launch as a qualified wheel/sdist artifact (local gates pass; Linux/macOS CI pending).
 - [ ] M14 C: connection reuse, bounded parallel ranges, fetch/decode overlap,
   each separately measured and accepted or rejected.
-- [ ] M14 C-1: one idle socket per cached origin; not accepted as measured ([result](../benchmarks/bam-envelope-c1-results.md): shaped benefit, ubuntu L0 cost). Cause diagnosed; Linux client ACK flush and amendment A2 in place; A2 per-change run and Linux ack diagnostic pending.
+- [x] M14 C-1: one idle socket per cached origin with the Linux delayed-ACK flush; accepted under A2 ([result](../benchmarks/bam-envelope-c1-results.md)).
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.

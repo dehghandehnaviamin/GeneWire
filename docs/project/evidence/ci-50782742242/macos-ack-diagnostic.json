@@ -1,0 +1,109 @@
+{
+ "diagnostic_only": true,
+ "platform": "darwin",
+ "kernel": "25.6.0",
+ "rounds": 20,
+ "tcp_quickack_available": false,
+ "sizes": [
+  28,
+  102,
+  61917,
+  250000
+ ],
+ "direct_split_writer": {
+  "reused_no_flush": {
+   "28": {
+    "median_ms": 0.17,
+    "max_ms": 0.41
+   },
+   "102": {
+    "median_ms": 0.17,
+    "max_ms": 0.27
+   },
+   "61917": {
+    "median_ms": 0.17,
+    "max_ms": 0.33
+   },
+   "250000": {
+    "median_ms": 0.26,
+    "max_ms": 0.6
+   }
+  },
+  "reused_with_flush": null,
+  "fresh_per_request": {
+   "28": {
+    "median_ms": 0.15,
+    "max_ms": 0.29
+   },
+   "102": {
+    "median_ms": 0.15,
+    "max_ms": 0.24
+   },
+   "61917": {
+    "median_ms": 0.17,
+    "max_ms": 0.24
+   },
+   "250000": {
+    "median_ms": 0.28,
+    "max_ms": 0.4
+   }
+  },
+  "server_nodelay_mechanism_check": {
+   "28": {
+    "median_ms": 0.1,
+    "max_ms": 0.12
+   },
+   "102": {
+    "median_ms": 0.1,
+    "max_ms": 0.13
+   },
+   "61917": {
+    "median_ms": 0.1,
+    "max_ms": 0.14
+   },
+   "250000": {
+    "median_ms": 0.19,
+    "max_ms": 0.29
+   }
+  }
+ },
+ "htsget_axum_data": {
+  "reused_no_flush": {
+   "28": {
+    "median_ms": 0.34,
+    "max_ms": 0.55
+   },
+   "102": {
+    "median_ms": 0.31,
+    "max_ms": 0.57
+   },
+   "61917": {
+    "median_ms": 0.34,
+    "max_ms": 0.41
+   },
+   "250000": {
+    "median_ms": 0.47,
+    "max_ms": 0.65
+   }
+  },
+  "reused_with_flush": null,
+  "fresh_per_request": {
+   "28": {
+    "median_ms": 0.36,
+    "max_ms": 0.46
+   },
+   "102": {
+    "median_ms": 0.37,
+    "max_ms": 0.42
+   },
+   "61917": {
+    "median_ms": 0.37,
+    "max_ms": 0.44
+   },
+   "250000": {
+    "median_ms": 0.55,
+    "max_ms": 0.71
+   }
+  }
+ }
+}

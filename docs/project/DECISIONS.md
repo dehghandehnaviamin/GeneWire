@@ -1176,3 +1176,17 @@ Decisions record rationale and limits, not implementation claims.
     - Absolute Linux times from earlier envelope runs are not comparable
       with A2 runs.
   - **Unverified:** the native flush has not yet run on Linux.
+- **C-1 accepted (run 50782748165 under A2; 58178e7 vs d5a9605):**
+  - **Benefit on both runners:** R80-25 and R200-100 at 100,000 records
+    (0.63–0.76) and R200-100 at 1,000,000 records (0.76–0.77). On ubuntu,
+    R20-100 at 100,000 records is also a benefit (0.75).
+  - **No cost cell.** The ubuntu L0 cells are now 0.84 and 0.93. Peak RSS is
+    unchanged.
+  - **Cause and fix confirmed directly on ubuntu** by diagnostic run
+    50782742242, against the test server and the pinned htsget-axum: about
+    41 ms per small response without the flush, 0.1–0.7 ms with it. The
+    native client measured 41.0 ms against 0.25 ms.
+  - **Unchanged:** C2 still does not hold (0.98–1.17 against indexed remote
+    at 1,000,000 records); C3 verdicts are the same.
+  - **Next:** C-1 at 58178e7 becomes the previous candidate for C-2.
+  - [Result](../benchmarks/bam-envelope-c1-results.md).

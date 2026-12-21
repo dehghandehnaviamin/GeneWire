@@ -1,0 +1,143 @@
+{
+ "diagnostic_only": true,
+ "platform": "linux",
+ "kernel": "7.0.0-1024-azure",
+ "rounds": 20,
+ "tcp_quickack_available": true,
+ "sizes": [
+  28,
+  102,
+  61917,
+  250000
+ ],
+ "direct_split_writer": {
+  "reused_no_flush": {
+   "28": {
+    "median_ms": 40.4,
+    "max_ms": 40.83
+   },
+   "102": {
+    "median_ms": 41.0,
+    "max_ms": 41.02
+   },
+   "61917": {
+    "median_ms": 41.05,
+    "max_ms": 42.05
+   },
+   "250000": {
+    "median_ms": 0.55,
+    "max_ms": 41.17
+   }
+  },
+  "reused_with_flush": {
+   "28": {
+    "median_ms": 0.14,
+    "max_ms": 0.17
+   },
+   "102": {
+    "median_ms": 0.13,
+    "max_ms": 0.15
+   },
+   "61917": {
+    "median_ms": 0.16,
+    "max_ms": 0.19
+   },
+   "250000": {
+    "median_ms": 0.26,
+    "max_ms": 0.41
+   }
+  },
+  "fresh_per_request": {
+   "28": {
+    "median_ms": 0.32,
+    "max_ms": 0.44
+   },
+   "102": {
+    "median_ms": 0.28,
+    "max_ms": 0.37
+   },
+   "61917": {
+    "median_ms": 0.33,
+    "max_ms": 0.43
+   },
+   "250000": {
+    "median_ms": 0.6,
+    "max_ms": 0.75
+   }
+  },
+  "server_nodelay_mechanism_check": {
+   "28": {
+    "median_ms": 0.15,
+    "max_ms": 0.17
+   },
+   "102": {
+    "median_ms": 0.13,
+    "max_ms": 0.16
+   },
+   "61917": {
+    "median_ms": 0.14,
+    "max_ms": 0.21
+   },
+   "250000": {
+    "median_ms": 0.36,
+    "max_ms": 0.4
+   }
+  }
+ },
+ "htsget_axum_data": {
+  "reused_no_flush": {
+   "28": {
+    "median_ms": 40.87,
+    "max_ms": 41.85
+   },
+   "102": {
+    "median_ms": 41.0,
+    "max_ms": 42.01
+   },
+   "61917": {
+    "median_ms": 41.03,
+    "max_ms": 41.08
+   },
+   "250000": {
+    "median_ms": 1.42,
+    "max_ms": 42.16
+   }
+  },
+  "reused_with_flush": {
+   "28": {
+    "median_ms": 0.63,
+    "max_ms": 0.76
+   },
+   "102": {
+    "median_ms": 0.58,
+    "max_ms": 0.66
+   },
+   "61917": {
+    "median_ms": 0.66,
+    "max_ms": 0.73
+   },
+   "250000": {
+    "median_ms": 0.95,
+    "max_ms": 1.09
+   }
+  },
+  "fresh_per_request": {
+   "28": {
+    "median_ms": 0.73,
+    "max_ms": 0.76
+   },
+   "102": {
+    "median_ms": 0.61,
+    "max_ms": 0.76
+   },
+   "61917": {
+    "median_ms": 0.75,
+    "max_ms": 0.78
+   },
+   "250000": {
+    "median_ms": 1.03,
+    "max_ms": 1.16
+   }
+  }
+ }
+}

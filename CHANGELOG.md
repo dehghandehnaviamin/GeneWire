@@ -17,7 +17,9 @@
 - Keep one idle HTTP/1.1 socket per cached origin (RFC 0004 phase 2, at most
   four entries per Client); control and data never share a socket, and data
   requests with ticket headers beyond `Range`/`If-Match` stay unpooled.
-  Measured acceptance is pending.
+  On Linux, the delayed ACK of each response head on a reused socket is
+  flushed (`TCP_QUICKACK`), so a server's Nagle hold does not cost ~40 ms per
+  request. Accepted under envelope amendment A2.
 - Update serde_json to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659.
 - Adopt D030: the M13–M17 performance and presentation cycle replaces D029's
   M13/M14 plan.
