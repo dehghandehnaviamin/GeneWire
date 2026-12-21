@@ -38,10 +38,9 @@ switch.
 
 Why 3: a ticket has 8–9 URLs, so three in flight already cut the chain of
 round trips about threefold in the ideal case. The busy-socket bound per client
-grows linearly with the setting (below). Three is also the most requests for
-which the two prefetching requests can both hold a fragment reservation inside
-the 1 MiB credit at once (2 × 512 KiB). A fourth request would wait for credit
-whenever two others are polling.
+grows linearly with the setting (below). Each extra request also adds one
+library read buffer that the logical window does not count (see the memory
+bound), so the default stays well below the maximum of 4.
 
 ## Design
 
@@ -53,18 +52,29 @@ whenever two others are polling.
   data requests per query therefore never exceed `parallel_ranges`.
 - **Enablement.** Prefetch is enabled when a ticket is accepted and
   `parallel_ranges > 1`, the ticket has at least two HTTP blocks, and the
-  credit below is at least 512 KiB. `open_range` (one immutable block) never
-  prefetches, so RFC 0002/0003 range reads keep the sequential path.
+  credit below is at least 128 KiB (two allocation reservations).
+  `open_range` (one immutable block) never prefetches, so RFC 0002/0003 range
+  reads keep the sequential path.
 - **Prefetch task.** It sends the request through the same `Transport::get`,
   validates the response head with the same function as the current block,
-  and then buffers body fragments under the query credit. It never retries
-  (see failure semantics). It stops buffering when the reader promotes it.
+  and then copies body bytes into owned allocations under the query credit.
+  It never retries (see failure semantics). It stops copying when the reader
+  promotes it.
 - **Promotion.** When the block becomes current, the reader signals the task,
-  awaits it, and applies the query-state checks: remaining result budget and
-  the per-block validator. It delivers the buffered fragments first and then
-  reads the rest of the response itself, with the existing per-fragment checks
-  and idle clock. A body that arrived completely during prefetch is checked
-  against its declared length before the block advances.
+  awaits it (bounded by the idle timeout, see below), and applies the
+  query-state checks: remaining result budget and the per-block validator. It
+  delivers the buffered chunks first and then reads the rest of the response
+  itself, with the existing per-fragment checks and idle clock. A body that
+  arrived completely during prefetch is checked against its declared length
+  before the block advances.
+- **Response-head clock.** A prefetch request runs no idle clock while it
+  waits for its response head; only the query deadline and cancellation apply.
+  The idle timeout for a head that has not arrived starts at promotion and
+  covers the rest of the request, redirects included. The current block's own
+  request keeps the existing per-hop head timeout. A server that queues
+  concurrent requests therefore does not fail a query only because an earlier
+  block is still streaming. One idle timeout for all remaining redirect hops is
+  stricter than the per-hop timeout of the sequential path.
 - **Ordering.** Only the reader hands bytes to the consumer, and only from the
   current block. A later block's bytes wait in its buffer until every earlier
   block has been delivered completely.
@@ -74,30 +84,58 @@ whenever two others are polling.
 The logical payload window stays **2 MiB per query**. Prefetch takes a credit
 from it:
 
-- credit = min(1 MiB, 2 MiB − 256 KiB (one public read copy) − remaining
-  inline bytes − 512 KiB (current-block reserve)), taken once at ticket
-  acceptance. If it is below 512 KiB, prefetch stays off for that query.
-- Credit counts buffered prefetched bytes plus open poll reservations. A
-  prefetch task reserves 512 KiB before each poll for a fragment and returns
-  the unused part once the fragment arrives. With no credit left it stops
-  polling (back-pressure). The response is then not read, and the server is
-  held back by TCP flow control. The idle clock does not run during this
-  wait; the query deadline does.
-- A prefetched fragment larger than its 512 KiB reservation fails the query
-  closed with `ResourceLimit`. hyper 1.x's HTTP/1.1 read buffer, and hence its
-  largest body fragment, is at most 417,792 bytes, so this is not expected with
-  the locked dependencies. It is a dependency assumption, not a GeneWire bound.
-- While prefetch is on, the current block's largest accepted fragment is
-  2 MiB − 256 KiB − remaining inline bytes − credit (at least 512 KiB by
-  construction). With prefetch off it is unchanged.
+- credit = min(512 KiB, 2 MiB − 256 KiB (one public read copy) − remaining
+  inline bytes − 1 MiB (current-block reserve)), taken once at ticket
+  acceptance. If it is below 128 KiB, prefetch stays off for that query.
+- **Owned copies.** A library body fragment is a view into the library's read
+  buffer and keeps that whole allocation alive. A prefetch task therefore never
+  stores library fragments. It copies their bytes into owned allocations of at
+  most 64 KiB, sized to the declared remainder when it is smaller, and drops
+  the library fragment once it is copied.
+- **Credit charge.** Credit counts the capacity of every owned allocation, not
+  only its filled bytes, plus open allocation reservations. A task reserves
+  64 KiB before each new allocation and returns the unused part. With no credit
+  left it stops copying (back-pressure). It does not poll the response again
+  while it still holds an uncopied fragment, so the server is held back by TCP
+  flow control. The idle clock does not run during this wait; the query
+  deadline does.
+- **Uncopied rest.** At promotion the task stops at once. A partly copied
+  library fragment is handed to the reader after the owned chunks, uncharged
+  to the credit, and passes the current-block fragment check like any other
+  library fragment.
+- **Current block.** While prefetch is on, the current block's largest
+  accepted fragment is 2 MiB − 256 KiB − remaining inline bytes − credit, at
+  least 1 MiB by construction. With prefetch off it is unchanged. There is no
+  separate limit on prefetched fragment size.
 
-So the reader's pending fragment, inline blocks, the read copy and all
-prefetch buffers stay within 2 MiB. `MemoryReport` counts prefetched bytes in
-`current_payload_bytes`/`peak_payload_bytes` and reports
-`peak_prefetch_bytes` separately. As before, this is a logical payload count,
-not process memory. Each in-flight response also has hyper and TLS buffers
-outside the window: up to `parallel_ranges` read buffers per query instead of
-one.
+So the reader's pending fragment, inline blocks, the read copy and all owned
+prefetch allocations stay within 2 MiB. `MemoryReport` counts the credit
+charge in `current_payload_bytes`/`peak_payload_bytes` and reports it as
+`peak_prefetch_bytes`. That field exists in the Rust API only; the Python
+binding does not expose it.
+
+This is still a logical count, not process memory. Outside the window, each
+in-flight response has the library's own read buffer and, for HTTPS, TLS
+buffers: up to `parallel_ranges` per query instead of one. A prefetch task
+holds at most one library fragment at a time, and that fragment lives in the
+response's current read buffer, so prefetch retains no further library
+buffers. The library's buffer size is a dependency property, not a GeneWire
+bound. The earlier statement that hyper fragments never exceed 417,792 bytes
+was wrong: a fragment of 507,904 bytes was observed on loopback with the locked
+dependencies, because a read fills the spare capacity of the buffer.
+
+Evidence for real retention (not only the logical counters):
+
+- A unit test builds one-byte fragments that each pin an 8 KiB owner, as hyper
+  fragments do. After 100,000 of them every owner has been released, and the
+  bytes sit in two owned allocations (64 KiB and the remainder).
+- An informal probe outside the repository (release build, block 0 stalled,
+  block 1 written one byte at a time, process RSS sampled) measured growth of
+  about 143 MB for 20,000 prefetched bytes and about 697 MB for 100,000 before
+  this change. With owned copies it measured about 1.4 MB and 1.5 MB, against
+  1.3 MB for `parallel_ranges` = 1. With the credit full (524,288 bytes of a
+  2 MB block buffered from one-byte writes) it measured about 2.0 MB. This is
+  a local observation, not a test.
 
 ## Validation (unchanged)
 
@@ -121,16 +159,22 @@ client, even when it is prefetched.
 | Event on a prefetched (not yet current) block | Outcome |
 | --- | --- |
 | `TransportFailed` while sending, 429/500/502/503/504, or a transport error in a body without declared length | Retry-eligible. The buffer is discarded and the task ends. Nothing is retried until the block becomes current. |
-| Any other error: validation, `AccessDenied`, `NetworkPolicy`, `ResourceLimit`, idle timeout, a declared-length body failure | Terminal. The task fails the whole query at once. |
+| Any other error: validation, `AccessDenied`, `NetworkPolicy` (including a refused connection, as on the sequential path), `ResourceLimit`, a body idle timeout, a declared-length body failure | Terminal. The task fails the whole query at once. |
 
 - **Retry accounting.** The failed prefetch is the block's first counted
   attempt. When the block becomes current, the reader runs the normal retry
   wait (Retry-After if present, otherwise 1 s), increments `retries`, and
   continues with attempts 2 and 3 on the sequential path. Retry waits
-  therefore happen in ticket order. For a given server behavior the retry
-  count, waits and per-block request count equal sequential fetching. The
-  three-attempt budget per block is unchanged, and an attempt is never
-  repeated after its block was exposed.
+  therefore happen in ticket order. The three-attempt budget per block is
+  unchanged, and an attempt is never repeated after its block was exposed.
+- **Differences from sequential fetching.** For failures of the request or
+  response head, and for declared-length bodies, the retry count, waits and
+  per-block request count equal sequential fetching. They differ in two
+  cases. A transport error in a body without declared length is retried after
+  prefetch, because nothing of it was delivered; sequentially its first bytes
+  would usually have been exposed and the query would fail. And prefetch sends
+  requests for later blocks that a sequential query failing at an earlier
+  block would never have sent.
 - **Terminal failure (fail fast).** The query fails as soon as any in-flight
   request fails terminally. This cancels every sibling and the current block.
   No byte of the failed block or any later block is delivered, and no further
@@ -145,13 +189,23 @@ client, even when it is prefetched.
   exposed; a declared-length failure is `ResponseInvalid`.
 - **Cancellation, deadline and close.** Every task watches the query's
   cancellation token, which `cancel`, the query deadline, close and any failure
-  trigger. A slot aborts its task when dropped. `Stream::close` aborts every
-  task and waits for each to end within the cleanup budget. An ending task
-  drops its request or response, which closes an unfinished socket, and drops
-  its buffer, which returns its credit. A task that does not end in time
-  reports `CleanupTimeout`, and a task that panicked reports
+  trigger. A slot aborts its task when dropped. Every task is also registered
+  in a per-query task tracker. `Stream::close` aborts the tasks still held by
+  slots, then waits, within the cleanup budget, for those handles and for
+  every tracked task to end. This includes a task whose slot was dropped
+  because a promotion was interrupted by cancellation, the deadline or a
+  sibling's failure. An ending task drops its request or response, which closes
+  an unfinished socket, and drops its buffer, which returns its credit. If the
+  wait times out, close reports `CleanupTimeout` and keeps the unconfirmed
+  handles, so a retried close waits for them again rather than reporting
+  completion. A panic in a task still held by a slot reports
   `InternalFailure`. The query slot is held until cleanup completes. Dropping
   the client shuts down its runtime and with it any remaining task.
+- **Client close race (pre-existing).** `Client::close` stops admission before
+  it fails the queries. A request attempted in between is refused with
+  `InvalidState`, which can then be recorded as the query error instead of
+  `Cancelled`. The sequential reader has the same race. With several requests
+  in flight per query it is more likely. It is not fixed here.
 
 ## Socket bound (restates RFC 0004 phase 2)
 
@@ -184,10 +238,14 @@ Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests
 - The server observes exactly `parallel_ranges` data requests in flight for
   1–4.
 - Credit enforcement: while the current block stalls, two 1.5 MB later blocks
-  buffer more than 512 KiB and at most 1 MiB in total, the payload stays within
-  2 MiB, a block outside the window is not requested, and the bytes are correct
-  after release. A credit unit test covers back-pressure and the return of
-  every byte.
+  fill exactly the 512 KiB credit, the payload stays within 2 MiB, a block
+  outside the window is not requested, and the bytes are correct after
+  release.
+- Real retention: one-byte segments are coalesced into allocations sized to
+  the declared lengths (20,000 + 30,000 bytes charged in total). A unit test
+  shows that 100,000 one-byte fragments, each pinning an 8 KiB owner, leave no
+  owner alive. A credit unit test covers back-pressure, the charge of whole
+  allocations and the return of every byte.
 - A later block fails validation (wrong `Content-Range`), or its body is
   truncated, while the current block is still streaming. The read is
   interrupted, only the delivered prefix counts, the failing block is not
@@ -196,15 +254,22 @@ Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests
   delivered.
 - A failure of the earliest block (403) cancels both prefetched siblings, and
   their sockets close.
-- Cancellation with three requests in flight closes all three sockets. After
-  close, every runtime task (prefetch, watchdog, hyper connection) has ended.
+- Cancellation with three requests in flight closes all three sockets. Close
+  ends both prefetch tasks before it returns (the tracker is empty), and then
+  every runtime task, hyper connections included, ends.
+- Close waits for a task whose promotion was interrupted, and a retried close
+  after `CleanupTimeout` still waits for an unconfirmed task.
+- A prefetched response head that arrives after more than the idle timeout,
+  but before promotion, is accepted. A head that never arrives fails with
+  `DeadlineExceeded` one idle timeout after promotion, after the whole earlier
+  block was delivered.
 - Retries: a prefetched 503 and a dropped connection each count one retry,
   with the same total and per-block requests as sequential fetching. A
   prefetched block that always fails keeps the three-attempt budget, and only
   the earlier block is delivered.
-- Control and data never share a socket, the control credential never reaches
-  a data request, and the data connections number at most three and are reused
-  by the next query.
+- Control and data never share a socket, and the control credential never
+  reaches a data request. The data connections are reused by the next query:
+  fewer distinct connections than data requests.
 - Four concurrent parallel queries stay within the restated bound, and the
   idle sockets settle at or below 4·p.
 - `parallel_ranges` 0 and 5 are rejected.
@@ -228,9 +293,14 @@ passes unchanged.
 - The current block's request and its prefetch requests race for idle
   sockets. A prefetch can take the only idle socket while the current block
   opens a new connection. This affects timing only and is not measured.
-- Whether hyper's fragment size stays below 512 KiB is checked by reading the
-  locked hyper source, not by a test that forces large fragments.
-- A ticket whose inline data leaves less than 512 KiB of credit falls back to
+- Process memory is measured only by the informal probe above, not by a
+  test in the gate. The library read buffer per in-flight response is not
+  bounded by GeneWire.
+- A server that limits concurrent connections per client and refuses the
+  extra ones fails the query with `NetworkPolicy`, where a sequential query
+  would succeed. A server that delays the extra responses beyond the query
+  deadline also fails it. Neither is tested against real servers.
+- A ticket whose inline data leaves less than 128 KiB of credit falls back to
   sequential fetching. No test covers that case.
 
 ## Acceptance
