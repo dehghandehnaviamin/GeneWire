@@ -14,8 +14,10 @@ loopback condition for paired comparisons, not a WAN model.
 from collections import deque
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import random
+import select
 import socket
 import statistics
 import struct
@@ -27,6 +29,48 @@ _EOF = object()
 _RESET = object()
 _SO_NWRITE = 0x1024  # Darwin: bytes still held in the send buffer.
 _SIOCOUTQ = 0x5411   # Linux (x86_64 and arm64): unacknowledged send-queue bytes.
+
+# Darwin coalesces ordinary timed waits (Event.wait, time.sleep, select, mach_wait_until).
+# Under a utility or background QoS clamp, or the Darwin background policy, it defers a
+# 10 ms wait by tens of ms (up to about 100 ms), the pattern hosted macOS runners showed.
+# A kqueue timer with NOTE_CRITICAL is exempt from coalescing, so Darwin waits use it,
+# in slices that bound how long a closed pair can go unnoticed. Elsewhere Event.wait is
+# precise enough.
+_PRECISE_TIMER = sys.platform == 'darwin'
+_NOTE_NSECONDS, _NOTE_CRITICAL = 0x4, 0x20
+_SLICE_SECONDS = .02
+_timers = threading.local()
+
+
+def precise_sleep(seconds):
+    """Sleep `seconds` without Darwin timer coalescing (elsewhere: time.sleep)."""
+    if seconds <= 0:
+        return
+    if not _PRECISE_TIMER:
+        time.sleep(seconds); return
+    kq = getattr(_timers, 'kqueue', None)
+    if kq is None:
+        kq = _timers.kqueue = select.kqueue()
+    timer = select.kevent(0, select.KQ_FILTER_TIMER, select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                          _NOTE_NSECONDS | _NOTE_CRITICAL, max(1, int(seconds*1e9)))
+    kq.control([timer], 1, None)
+
+
+def wait_until(deadline, event):
+    """Block until time.monotonic() reaches the absolute `deadline` or `event` is set.
+
+    Returns whether the event is set. It never returns before the deadline, and a
+    late wake-up does not shift later deadlines, so oversleep cannot accumulate.
+    """
+    while not event.is_set():
+        remaining = deadline-time.monotonic()
+        if remaining <= 0:
+            return False
+        if _PRECISE_TIMER:
+            precise_sleep(min(remaining, _SLICE_SECONDS))
+        else:
+            event.wait(remaining)
+    return True
 
 
 @dataclass(frozen=True)
@@ -121,7 +165,7 @@ def abortive_close(sock, drain_timeout=10.0):
                 drained = True; break
             if time.monotonic() > deadline:
                 break
-            time.sleep(.0005)
+            precise_sleep(.0005)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
         try: sock.shutdown(socket.SHUT_RD)  # wake a blocked reader without sending FIN
         except OSError: pass
@@ -173,7 +217,7 @@ class _Pipe:
                     self.cond.wait(.05); continue
             if wait <= 0:
                 return True
-            self.pair.closed.wait(wait)
+            wait_until(now+wait, self.pair.closed)
         return False
 
     def _enqueue(self, item, size):
@@ -207,8 +251,7 @@ class _Pipe:
                 if self.pair.closed.is_set():
                     return
                 arrival, item = self.queue[0]
-            delay = arrival-time.monotonic()
-            if delay > 0 and self.pair.closed.wait(delay):
+            if wait_until(arrival, self.pair.closed):
                 return
             if item is _RESET:
                 self.pair.abort(self.dest); return
@@ -399,7 +442,9 @@ def shaped(upstream_port, profile, **options):
 # Calibration: a tiny binary probe service, used by tests and by harnesses to
 # record the conditions each runner actually applied before any measured trial.
 
+@lru_cache(maxsize=4)
 def _probe_payload(size):
+    # Cached: generating 4 MiB takes 10-60 ms, which must not fall inside a timed transfer.
     return random.Random(size).randbytes(size)
 
 
@@ -483,8 +528,25 @@ def expected_throughput(profile):
     return min(candidates) if candidates else None
 
 
+def timer_overshoot(seconds=.01, samples=5):
+    """Diagnostic: how late the shaper's timed wait and a plain Event.wait wake on this host."""
+    event = threading.Event(); shaper = []; plain = []
+    for _ in range(samples):
+        began = time.monotonic(); wait_until(began+seconds, event); shaper.append(time.monotonic()-began-seconds)
+        began = time.monotonic(); event.wait(seconds); plain.append(time.monotonic()-began-seconds)
+    background = None
+    if sys.platform == 'darwin':  # getpriority(PRIO_DARWIN_PROCESS): 1 under the Darwin background policy
+        import ctypes
+        background = ctypes.CDLL(None).getpriority(4, 0) == 1
+    return dict(requested_seconds=seconds,
+                shaper_mechanism='kqueue NOTE_CRITICAL timer' if _PRECISE_TIMER else 'threading.Event.wait',
+                shaper_wait_overshoot_seconds=shaper, plain_event_wait_overshoot_seconds=plain,
+                darwin_background_process=background)
+
+
 def calibrate(profile, transfer_bytes=4*1024**2, pings=5):
     """Measure the conditions this host actually applies through a fresh proxy."""
+    host_timer = timer_overshoot(); payload = _probe_payload(transfer_bytes)
     with probe_service() as port, shaped(port, profile) as proxy:
         client = ProbeClient(proxy.port)
         try:
@@ -492,7 +554,7 @@ def calibrate(profile, transfer_bytes=4*1024**2, pings=5):
             first_exchange = time.perf_counter()-client.connected
             reuse = [client.ping() for _ in range(pings)]
             down_seconds, down_ok = client.download(transfer_bytes)
-            up_seconds, up_ok = client.upload(_probe_payload(transfer_bytes))
+            up_seconds, up_ok = client.upload(payload)
         finally:
             client.close()
         stats = proxy.snapshot()
@@ -505,4 +567,4 @@ def calibrate(profile, transfer_bytes=4*1024**2, pings=5):
                 expected_steady_throughput_bytes_per_second=expected,
                 download_seconds=down_seconds, upload_seconds=up_seconds,
                 download_bytes_identical=down_ok, upload_bytes_identical=up_ok,
-                accepted_connections=stats['accepted_connections'])
+                accepted_connections=stats['accepted_connections'], host_timer=host_timer)

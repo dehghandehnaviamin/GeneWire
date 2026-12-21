@@ -6,16 +6,21 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import random
+import os
 import re
+import shutil
 import socket
+import statistics
+import subprocess
 import sys
 import threading
 import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
+import _link_shaper
 from _link_shaper import (Interruption, LinkProfile, ProbeClient, calibrate, probe_service,
-                          shaped)
+                          shaped, wait_until)
 from _competitive_support import Meter, gateway
 
 # Lower bounds are enforced by the shaper and are tight; upper bounds allow
@@ -82,7 +87,98 @@ def raw_get(origin, path, ranges=None, timeout=30):
     return int(lines[0].split()[1]), headers, body, event, [(t, n-offset) for t, n in marks]
 
 
+def scheduling_latency(samples=5):
+    """Lateness of an uncoalesced 2 ms Darwin kqueue timer, kept independent of the shaper.
+
+    It measures CPU starvation of this process, not timer coalescing.
+    """
+    if sys.platform != 'darwin': return []
+    import select
+    kq = select.kqueue(); late = []
+    try:
+        for _ in range(samples):
+            began = time.monotonic()
+            kq.control([select.kevent(0, select.KQ_FILTER_TIMER, select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                                      0x4 | 0x20, 2_000_000)], 1, None)  # NOTE_NSECONDS | NOTE_CRITICAL
+            late.append(time.monotonic()-began-.002)
+    finally: kq.close()
+    return late
+
+
+def timing_probe():
+    """Timed waits and a many-small-chunk transfer; run in-process or under a Darwin QoS clamp.
+
+    Each 4 KiB chunk waits about 4 ms for the 1 MB/s cap behind a 5 ms bottleneck
+    queue. A timer that wakes later than the queue lets the link idle on every
+    wake-up, so the transfer time grows with the number of waits, not the bytes.
+    """
+    event = threading.Event(); waits = []
+    for _ in range(10):
+        began = time.monotonic(); wait_until(began+.01, event); waits.append(time.monotonic()-began-.01)
+    rtt, rate, size = .01, 1e6, 400_000
+    profile = LinkProfile('small-chunks', rtt_seconds=rtt, rate_bytes_per_second=rate, chunk_bytes=4096,
+                          queue_seconds=.005)
+    _link_shaper._probe_payload(size); scheduling = scheduling_latency()
+    with probe_service() as port, shaped(port, profile) as proxy:
+        client = ProbeClient(proxy.port)
+        try:
+            client.ping(); exchanges = [client.ping() for _ in range(5)]
+            elapsed, identical = client.download(size)
+        finally: client.close()
+    return dict(wait_overshoot=waits, exchanges=exchanges, download_seconds=elapsed, identical=identical,
+                rtt=rtt, rate=rate, size=size, scheduling_latency=scheduling+scheduling_latency())
+
+
 class LinkShaperTests(unittest.TestCase):
+    def check_timing(self, probe):
+        rtt, rate, size = probe['rtt'], probe['rate'], probe['size']
+        self.assertGreaterEqual(min(probe['wait_overshoot']), 0)  # absolute deadline: never early
+        self.assertLess(statistics.median(probe['wait_overshoot']), .005)
+        for value in probe['exchanges']: self.assertGreaterEqual(value, rtt-EARLY)
+        self.assertLess(statistics.median(probe['exchanges']), rtt+.03)
+        self.assertTrue(probe['identical'])
+        ideal = rtt+size/rate
+        self.assertGreaterEqual(probe['download_seconds'], ideal-EARLY)
+        self.assertLess(probe['download_seconds'], ideal*1.1+.06)
+
+    def test_many_small_chunks_do_not_accumulate_timer_delay(self):
+        self.check_timing(timing_probe())
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('taskpolicy'), 'Darwin QoS clamp only')
+    def test_timed_waits_stay_precise_under_a_darwin_utility_qos_clamp(self):
+        # Hosted macOS runners coalesced timers: 10 ms waits ran 20-110 ms late.
+        # A utility QoS clamp reproduces that locally (a 10 ms Event.wait about
+        # 40 ms late). Coalescing is systematic and fails every attempt. A clamped
+        # process starved of CPU by a busy host fails transiently and shows late
+        # uncoalesced timers too; such attempts are inconclusive, not verdicts.
+        code = ('import json, sys; sys.path.insert(0, sys.argv[1]); import test_link_shaper as t; '
+                'print(json.dumps(t.timing_probe()))')
+        failures = []; conclusive = 0
+        for _ in range(3):
+            try:
+                result = subprocess.run(['taskpolicy', '-c', 'utility', sys.executable, '-c', code,
+                                         str(Path(__file__).parent)], capture_output=True, text=True, timeout=60,
+                                        env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
+            except subprocess.TimeoutExpired:
+                failures.append('starved: timed out'); continue
+            self.assertEqual(result.returncode, 0, result.stderr)
+            probe = json.loads(result.stdout.strip().splitlines()[-1])
+            starved = max(probe['scheduling_latency']) > .005
+            try:
+                self.check_timing(probe); return
+            except AssertionError as error:
+                failures.append(f"{'starved: ' if starved else ''}{error}"); conclusive += not starved
+        if conclusive == 3:
+            self.fail(f'every attempt failed on an unstarved host: {failures}')
+        self.skipTest(f'inconclusive, the clamped probe was starved of CPU: {failures}')
+
+    def test_wait_until_returns_promptly_when_the_pair_closes(self):
+        event = threading.Event(); threading.Timer(.05, event.set).start()
+        began = time.monotonic()
+        self.assertTrue(wait_until(began+5, event))
+        self.assertLess(time.monotonic()-began, .05+_link_shaper._SLICE_SECONDS+LATE/4)
+        self.assertFalse(wait_until(time.monotonic()-1, threading.Event()))
+
     def test_profile_rejects_out_of_range_conditions(self):
         for options in (dict(rtt_seconds=-1), dict(rtt_seconds=3), dict(rate_bytes_per_second=10),
                         dict(chunk_bytes=8*1024**2), dict(window_bytes=1024, chunk_bytes=4096)):
@@ -98,6 +194,9 @@ class LinkShaperTests(unittest.TestCase):
         self.assertTrue(result['download_bytes_identical'])
         self.assertTrue(result['upload_bytes_identical'])
         self.assertEqual(result['accepted_connections'], 1)
+        timer = result['host_timer']
+        self.assertEqual(len(timer['shaper_wait_overshoot_seconds']), 5)
+        self.assertGreaterEqual(min(timer['shaper_wait_overshoot_seconds']), 0)
 
     def test_added_rtt_charges_handshake_once_and_each_exchange(self):
         # rtt > LATE keeps a fresh (2 RTT) and a reused (1 RTT) exchange disjoint.
