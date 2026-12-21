@@ -84,17 +84,18 @@ pub struct Job {
 /// `recovery._valid_text`.
 pub fn valid_text(value: Option<&Json>) -> Option<&str> {
     match value {
-        Some(Json::Str(text))
-            if !text.is_empty()
-                && text.len() <= 4096
-                && !text
-                    .chars()
-                    .any(|c| (c as u32) < 32 || (127..=159).contains(&(c as u32))) =>
-        {
-            Some(text)
-        }
+        Some(Json::Str(text)) if valid_str(text) => Some(text),
         _ => None,
     }
+}
+
+/// The text rule of `recovery._valid_text` for a string already in hand.
+fn valid_str(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 4096
+        && !text
+            .chars()
+            .any(|c| (c as u32) < 32 || (127..=159).contains(&(c as u32)))
 }
 
 /// `cli._read`: one bounded descriptor-checked read. An error from the open
@@ -295,6 +296,16 @@ pub fn validate(data: &Json, parent: &PurePath) -> Result<Job, ConfigError> {
     }
     if let Some(workspace) = field("workspace") {
         local(Some(workspace), "workspace")?;
+    } else {
+        // `local(str(target.with_name(target.name + ".job")), "workspace")`:
+        // the default is checked like a given value. A path that is not
+        // valid UTF-8 cannot be encoded by Python (surrogate escapes).
+        let mut name = target.name().to_vec();
+        name.extend_from_slice(b".job");
+        let default = target.parent().join(&PurePath::new(&name)).to_bytes();
+        if !std::str::from_utf8(&default).is_ok_and(valid_str) {
+            return Err(ConfigError("workspace"));
+        }
     }
     let manifest = if field("source_manifest").is_some() {
         valid_text(field("source_version")).ok_or(ConfigError("source_version"))?;
@@ -398,6 +409,26 @@ mod tests {
             check(|m| set(m, "destination", Json::Str("/".into()))).unwrap_err(),
             SCHEMA
         );
+    }
+
+    #[test]
+    fn default_workspace_is_checked_like_a_given_one() {
+        let members = || Json::Object(base());
+        let at = |parent: &[u8]| validate(&members(), &PurePath::new(parent));
+        assert!(at(b"/root").is_ok());
+        // Python cannot encode a surrogate-escaped (non-UTF-8) path.
+        assert_eq!(at(b"/root/\xff").unwrap_err().0, "workspace");
+        assert_eq!(at(b"/root/a\x7fb").unwrap_err().0, "workspace");
+        // The default adds ".job", which can pass the 4096-byte bound.
+        let long = [b"/".as_slice(), &[b'd'; 4084]].concat();
+        assert_eq!(at(&long).unwrap_err().0, "workspace");
+        // A given workspace replaces the default entirely.
+        let given = |parent: &[u8]| {
+            let mut m = base();
+            set(&mut m, "workspace", Json::Str("/elsewhere/job".into()));
+            validate(&Json::Object(m), &PurePath::new(parent))
+        };
+        assert!(given(b"/root/\xff").is_ok());
     }
 
     #[test]

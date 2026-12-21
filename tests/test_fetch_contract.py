@@ -175,6 +175,10 @@ def prepare(case, root, origin):
     names = {"origin": origin, "root": str(root)}
     kind = case.get("config_file", "regular")
     config = root / ("absent/job.json" if kind == "missing_parent" else "job.json")
+    if "config_dir" in case:
+        # A private directory for the configuration (and so its parent).
+        config = root / case["config_dir"] / "job.json"
+        config.parent.mkdir(mode=0o700)
     names["config"] = str(config)
     for item in case.get("setup", []):
         target = root / item["path"]

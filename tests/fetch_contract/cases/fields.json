@@ -2203,6 +2203,46 @@
    }
   },
   {
+   "id": "fields.default-workspace-too-long",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destination": {
+      "$gen": "repeat",
+      "text": "d/",
+      "count": 2040
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "workspace",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.default-workspace-control-character-in-directory",
+   "f": [
+    "F02"
+   ],
+   "config_dir": "private\u007fdirectory",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "workspace",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
    "id": "fields.source-version-without-manifest",
    "f": [
     "F02"
