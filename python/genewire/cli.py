@@ -148,6 +148,20 @@ def parse_config_json(data):
     return value
 
 
+def core_address(text):
+    """True exactly when the core's `str::parse::<IpAddr>` accepts `text`
+    (RFC 0009 P3). `ipaddress` agrees with Rust 1.93 except that it also takes
+    IPv6 scope IDs (`fe80::1%en0`); non-ASCII is refused outright so no
+    Unicode digit handling can widen the grammar."""
+    if type(text) is not str or not text.isascii() or "%" in text:
+        return False
+    try:
+        ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return True
+
+
 def load_job(path, operation):
     """Read one bounded owner-controlled file; never echo its values on failure."""
     try:
@@ -206,8 +220,8 @@ def load_job(path, operation):
             if (type(addresses) is not list or not 1 <= len(addresses) <= 16
                     or any(type(a) is not str for a in addresses) or type(allowed) is not bool):
                 raise ConfigError("destinations")
-            for address in addresses:
-                ipaddress.ip_address(address)
+            if not all(core_address(address) for address in addresses):
+                raise ConfigError()
             parsed[origin] = Destination(addresses, allowed)
         def local(value, field):
             if not store._valid_text(value):

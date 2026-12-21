@@ -214,6 +214,35 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(result,{"operation":"fetch","ok":False,"error":"InvalidConfig","field":"schema"})
                 self.assertEqual(seen,[]);self.assertFalse((root/"job").exists())
 
+    def test_config_addresses_follow_the_core_ip_grammar_exactly(self):
+        # RFC 0009 P3: the pinned corpus is checked against core_address and,
+        # live, against the native client's own parse (InvalidQuery on reject).
+        from genewire import Client, Destination, GeneWireError
+        corpus=json.loads((Path(__file__).parent/"fetch_contract"/"addresses.json").read_text())
+        self.assertIn("fe80::1%en0",corpus["reject"]);self.assertIn("::1",corpus["accept"])
+        for expected,values in ((True,corpus["accept"]),(False,corpus["reject"])):
+            for address in values:
+                with self.subTest(address=address):
+                    self.assertIs(cli.core_address(address),expected)
+                    try:
+                        Client("https://service.invalid/reads/",{"https://service.invalid":Destination([address])}).close()
+                        native=True
+                    except GeneWireError as failure:
+                        self.assertEqual(str(failure),"InvalidQuery");native=False
+                    self.assertIs(native,expected)
+        for value in (1,None,b"127.0.0.1",["127.0.0.1"]):
+            self.assertFalse(cli.core_address(value))
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            with service() as (origin,seen,_):
+                for address in ("fe80::1%en0","::1%lo0","127.0.0.01","[::1]"," 127.0.0.1"):
+                    with self.subTest(config=address):
+                        path=config(root,origin,b"ABCD",destinations={origin:{"addresses":["127.0.0.1",address]}})
+                        process,result=invoke("fetch",path)
+                        self.assertEqual((process.returncode,process.stderr),(2,b""))
+                        self.assertEqual(result,{"operation":"fetch","ok":False,"error":"InvalidConfig","field":"schema"})
+                self.assertEqual(seen,[])
+
     def test_missing_digest_is_allowed_only_for_fetch_and_existing_destination_is_preserved(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

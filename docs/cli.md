@@ -97,7 +97,10 @@ This is an illustrative configuration, **not a live service or runnable job**:
 ```
 
 Replace service, pins, object/reference and interval with your authorized
-operator configuration. Add every allowed data origin explicitly. There is no
+operator configuration. Add every allowed data origin explicitly. Each address
+is an IP literal in the native core's grammar: dotted-quad IPv4 without leading
+zeros, or IPv6 without brackets, prefix or zone/scope ID (`fe80::1%en0` is
+refused); anything else is `InvalidConfig` with field `schema`. There is no
 ambient DNS fallback or cross-origin credential forwarding. Credentials are read
 from the named environment variable, never a CLI argument or config token field;
 the decoder receives a minimal environment. Privileged/same-user processes and
