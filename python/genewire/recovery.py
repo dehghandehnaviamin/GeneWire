@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import hashlib
 import json
 import math
 import os
@@ -12,6 +11,15 @@ import stat
 
 from . import Cancellation, Client, GeneWireError, MemoryReport, Report, Stream
 from .analysis import filter_bam
+
+
+def __getattr__(name: str):
+    # hashlib is imported where hashing happens: the fetch path imports this
+    # module only for configuration validation and never hashes here.
+    if name == "hashlib":
+        import hashlib
+        return hashlib
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @dataclass(frozen=True)
@@ -167,6 +175,8 @@ def _job_paths(destination, workspace):
 
 def _job_fingerprint(client, object_id, reference, start, end, target,
                      expected_sha256, max_source_bytes, max_output_bytes):
+    import hashlib
+
     return hashlib.sha256(json.dumps([
         "GeneWireBamJob1", client._service, object_id, reference, start, end,
         str(target), expected_sha256, max_source_bytes, max_output_bytes,
@@ -283,6 +293,8 @@ def _output_matches(target, result):
 
 def _hash_file(path: Path, limit: int, *, links=(1,), sync=False,
                cancellation: Cancellation | None = None) -> tuple[int, str]:
+    import hashlib
+
     token = cancellation if cancellation is not None else Cancellation()
     token._check()
     total = 0
@@ -366,6 +378,8 @@ def recover_bam(
     only hash-verified complete input is reused. No remote digest is inferred.
     Sync confirmation covers successful fsync calls, not proven power-loss safety.
     """
+    import hashlib
+
     token = _request_token(client, object_id, reference, start, end, expected_sha256,
                            max_source_bytes, max_output_bytes, cancellation)
     if any(type(n) not in (int, float) or not 0 < n <= 86400 or not math.isfinite(n)

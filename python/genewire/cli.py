@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import signal
 import stat
+import sys
 import threading
 from typing import TYPE_CHECKING
 
@@ -20,7 +21,6 @@ if TYPE_CHECKING:
 
 from . import Cancellation, Client, Destination, GeneWireError
 from .analysis import filter_bam
-from .jobs import clean_bam_job, inspect_bam_job
 from . import recovery as store
 
 OPERATIONS = ("fetch", "recover", "inspect", "clean")
@@ -31,6 +31,15 @@ ERRORS = frozenset((
     "CleanupTimeout", "CheckpointInvalid", "CheckpointMissing", "CheckpointMismatch",
     "RecoveryBusy", "StorageFailure", "IntegrityFailed", "DestinationExists",
 ))
+
+
+def __getattr__(name):
+    # inspect/clean workspace machinery is loaded on first use, not on the
+    # fetch path; both names stay importable from this module.
+    if name in ("clean_bam_job", "inspect_bam_job"):
+        from . import jobs
+        return getattr(jobs, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 class ConfigError(Exception):
@@ -49,7 +58,39 @@ class _Version(argparse.Action):
         parser.exit()
 
 
+def _terminal_columns():
+    """``shutil.get_terminal_size().columns``, without importing shutil.
+
+    argparse builds help formatters while the parser is constructed, and the
+    stock formatter imports shutil (with its compression modules) only for this
+    value. The lookup order and fallback are the same as shutil's.
+    """
+    try:
+        columns = int(os.environ["COLUMNS"])
+    except (KeyError, ValueError):
+        columns = 0
+    if columns <= 0:
+        try:
+            size = os.get_terminal_size(sys.__stdout__.fileno())
+        except (AttributeError, ValueError, OSError):
+            size = os.terminal_size((80, 24))
+        columns = size.columns or 80
+    return columns
+
+
+class _HelpFormatter(argparse.HelpFormatter):
+    def __init__(self, prog, indent_increment=2, max_help_position=24, width=None, color=True):
+        if width is None:
+            width = _terminal_columns() - 2
+        super().__init__(prog, indent_increment, max_help_position, width, color)
+
+
 class Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        if len(args) < 6:  # formatter_class is the sixth positional parameter
+            kwargs.setdefault("formatter_class", _HelpFormatter)
+        super().__init__(*args, **kwargs)
+
     def error(self, message):
         # argparse normally echoes untrusted argument values to stderr.
         raise ConfigError("arguments")
@@ -294,7 +335,9 @@ def execute(operation, job, token):
                            cancellation=token)
             if operation == "recover":
                 options.update(timeout_s=job.timeout_s, cleanup_timeout_s=job.cleanup_timeout_s)
-            function = {"recover": store.recover_bam, "inspect": inspect_bam_job, "clean": clean_bam_job}[operation]
+            module = sys.modules[__name__]
+            function = (store.recover_bam if operation == "recover"
+                        else getattr(module, {"inspect": "inspect_bam_job", "clean": "clean_bam_job"}[operation]))
             report = function(client, job.object_id, job.reference, job.start, job.end,
                               job.destination, job.workspace, **options)
     finally:

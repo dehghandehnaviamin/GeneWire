@@ -438,5 +438,73 @@ class PackagedDecoderTests(unittest.TestCase):
             self.assertEqual(len(self.children), 1)
 
 
+@unittest.skipUnless(os.name == "posix", "The analysis supervisor currently requires POSIX")
+class StagingFileTests(unittest.TestCase):
+    """analysis._mkstemp keeps tempfile.mkstemp's file contract without importing tempfile."""
+
+    def test_stage_file_matches_tempfile_mkstemp_contract(self):
+        import fcntl
+        import stat
+        import tempfile
+        with TemporaryDirectory() as directory:
+            created = [analysis._mkstemp(".genewire-", ".partial", Path(directory)),
+                       tempfile.mkstemp(prefix=".genewire-", suffix=".partial", dir=Path(directory))]
+            try:
+                observed = []
+                for fd, name in created:
+                    self.assertIsInstance(name, str)
+                    self.assertEqual(os.path.dirname(name), os.path.abspath(directory))
+                    # The recovery workspace scan accepts exactly this name shape.
+                    self.assertRegex(os.path.basename(name), r"\A\.genewire-[a-z0-9_]{8}\.partial\Z")
+                    info = os.fstat(fd)
+                    self.assertEqual(os.stat(name).st_ino, info.st_ino)
+                    observed.append((stat.S_IMODE(info.st_mode), info.st_size,
+                                     fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE, os.get_inheritable(fd)))
+                self.assertEqual(observed[0], observed[1])
+                self.assertEqual(observed[0], (0o600, 0, os.O_RDWR, False))
+            finally:
+                for fd, name in created:
+                    os.close(fd)
+                    os.unlink(name)
+
+    def test_stage_name_uses_the_tempfile_alphabet_without_modulo_bias(self):
+        alphabet = set("abcdefghijklmnopqrstuvwxyz0123456789_")
+        names = [analysis._stage_name() for _ in range(2000)]
+        self.assertTrue(all(len(name) == 8 for name in names))
+        self.assertEqual(set("".join(names)), alphabet)
+        # Bytes at or above 222 (6 * 37) are rejected rather than folded.
+        with patch.object(analysis.os, "urandom", side_effect=[b"\xff" * 7 + b"\x00", bytes([221, 1, 2, 3, 4, 5, 6, 7])]):
+            self.assertEqual(analysis._stage_name(), "a" + "_" + "bcdefg")
+
+    def test_stage_file_retries_collisions_and_never_follows_or_replaces(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".genewire-aaaaaaaa.partial").write_bytes(b"keep")
+            through_link = root / "created-through-link"
+            os.symlink(through_link, root / ".genewire-bbbbbbbb.partial")
+            names = iter(["aaaaaaaa", "bbbbbbbb", "cccccccc"])
+            with patch.object(analysis, "_stage_name", side_effect=lambda: next(names)):
+                fd, name = analysis._mkstemp(".genewire-", ".partial", root)
+            os.close(fd)
+            self.assertEqual(name, os.path.join(os.path.abspath(root), ".genewire-cccccccc.partial"))
+            self.assertEqual((root / ".genewire-aaaaaaaa.partial").read_bytes(), b"keep")
+            self.assertTrue((root / ".genewire-bbbbbbbb.partial").is_symlink())
+            self.assertFalse(through_link.exists())
+            attempts = []
+            def colliding():
+                attempts.append(1)
+                return "aaaaaaaa"
+            with patch.object(analysis, "_stage_name", side_effect=colliding), \
+                    patch.object(analysis.os, "TMP_MAX", 3, create=True):
+                with self.assertRaises(FileExistsError):
+                    analysis._mkstemp(".genewire-", ".partial", root)
+            self.assertEqual(len(attempts), 3)
+            self.assertEqual(sorted(p.name for p in root.iterdir()),
+                             [".genewire-aaaaaaaa.partial", ".genewire-bbbbbbbb.partial",
+                              ".genewire-cccccccc.partial"])
+            with self.assertRaises(FileNotFoundError):
+                analysis._mkstemp(".genewire-", ".partial", root / "missing")
+
+
 if __name__ == "__main__":
     unittest.main()
