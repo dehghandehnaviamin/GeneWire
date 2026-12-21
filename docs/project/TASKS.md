@@ -264,7 +264,9 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] Record D031 claim targets and the M14 phase plan ([amendment](PERFORMANCE-CYCLE.md#d031-amendment--claim-targets-and-m14-execution)).
 - [x] M14 A2: native filter stage counters and local profile ([informal](../benchmarks/bam-filter-stages.md)).
 - [x] M14 A3: product job stage trace ([informal](../benchmarks/bam-job-stages.md)).
-- [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done).
+- [x] M14 A3 retrace on current main: start-up/import/exit 79.6 of 100.9 ms at 100k; relay residual ≤ ~9 ms ([informal](../benchmarks/bam-job-stages.md#current-main-trace-2026-12-21)).
+- [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done; import trimming on the `fetch` path next).
+- [ ] M14 B7: native `fetch` entry point without a CPython interpreter; RFC 0009 first, then implementation with job-contract checks.
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
 - [x] M14 A4: amendment A1, T_ic origin, separate envelope workflow; baseline envelope run (ubuntu valid; macOS shaped links failed calibration).
@@ -280,7 +282,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 C-2: bounded parallel ranges (RFC 0008); accepted against C-1 ([result](../benchmarks/bam-envelope-c2-results.md)).
 - [x] M14 C-4: not built; the pinned server's tickets have no adjacent ranges ([evidence](../benchmarks/htsget-ticket-ranges.md)).
 - [x] M14 C-5: rejected; no benefit cell and a reviewed regression ([result](../benchmarks/bam-envelope-c5-results.md)).
-- [ ] M14 C-3: fetch/decode overlap and the ~30 ms relay residual.
+- [ ] M14 C-3: fetch/decode overlap and the relay residual (≤ ~9 ms at 100k on current main; lowered).
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
 - [ ] M16: CRAM reference contract and decode.

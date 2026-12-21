@@ -1283,3 +1283,26 @@ Decisions record rationale and limits, not implementation claims.
     answer, queries fail.
   - **Decision:** C-5 is not merged into main. C-2 remains the accepted
     candidate. [Result](../benchmarks/bam-envelope-c5-results.md).
+- **M14 order after the current-main trace (informal,
+  [trace](../benchmarks/bam-job-stages.md#current-main-trace-2026-12-21)):**
+  - **Evidence:** on one laptop at 100,000 records the job took 100.9 ms.
+    Interpreter start, import, parser build and exit took 79.6 ms; the bare
+    interpreter is 23.6 ms of that. Streaming took 17.5 ms against 7.9 ms
+    fetch and about 8.5 ms decode, so the relay residual is at most about
+    9 ms, down from about 30 ms in A3. At 1,000,000 records the job is
+    decoder-bound.
+  - **B6 continues first:** remove import cost from the `fetch` path without
+    behavior change (deferred `tempfile`/`shutil`, `hashlib` and other
+    modules not needed before their first use). Its ceiling is the ~49 ms of
+    import above the bare interpreter.
+  - **B7 added (candidate, design first):** a native `fetch` entry point
+    that runs the job without a CPython interpreter, removing the
+    interpreter floor as well. It must keep the job contract (configuration,
+    receipts, no-overwrite publication, supervision, cancellation, sanitized
+    reports and exit codes) and the Python API. It needs an RFC and its own
+    behavior and failure checks before any implementation; B6 does not wait
+    for it.
+  - **C-3 is lowered:** at most ~9 ms remains at 100,000 records and its
+    critical-path share was not isolated. It stays open for later.
+  - Each change is still accepted or rejected by its own per-change
+    envelope run.
