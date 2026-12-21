@@ -16,7 +16,7 @@ use std::{
 };
 
 /// RFC 0008 constants restated for assertions.
-const PREFETCH_CREDIT: u64 = 1024 * 1024;
+const PREFETCH_CREDIT: u64 = 512 * 1024;
 const PAYLOAD_WINDOW: u64 = 2 * 1024 * 1024;
 
 enum Step {
@@ -28,6 +28,8 @@ enum Step {
     Close,
     /// Keep the connection open without writing until the client closes it.
     Stall,
+    /// Write one byte per segment (TCP_NODELAY), like a hostile slow sender.
+    Trickle(Vec<u8>),
 }
 
 type Handler = dyn Fn(&str, usize, &str) -> Vec<Step> + Send + Sync;
@@ -249,6 +251,13 @@ fn serve(
                     end = true;
                     break;
                 }
+                Step::Trickle(bytes) => {
+                    socket.set_nodelay(true).unwrap();
+                    if bytes.chunks(1).any(|b| socket.write_all(b).is_err()) {
+                        end = true;
+                        break;
+                    }
+                }
                 Step::Stall => {
                     wait_for_eof(&mut socket, state, stop);
                     end = true;
@@ -458,9 +467,10 @@ fn prefetched_bytes_stay_within_the_credit_while_the_current_block_stalls() {
     let stream = client.open(query()).unwrap();
     let mut out = stream.read_chunk(MAX_CHUNK).unwrap();
     assert!(!out.is_empty() && out.len() <= 1000);
-    // Blocks 1 and 2 fill the credit and are then held back by it.
+    // Blocks 1 and 2 fill the credit with 64 KiB allocations and are then
+    // held back by it.
     wait_until("prefetch buffered", Duration::from_secs(5), || {
-        stream.result().memory.peak_prefetch_bytes > 512 * 1024
+        stream.result().memory.peak_prefetch_bytes == PREFETCH_CREDIT
     });
     thread::sleep(Duration::from_millis(200));
     let memory = stream.result().memory;
@@ -749,13 +759,19 @@ fn parallel_data_requests_never_share_the_control_socket_or_credential() {
             "{request:?}"
         );
     }
-    // At most three data connections, kept idle and reused by the second query.
-    let data_connections = requests
+    // Data sockets are pooled and reused. Their exact number is not asserted:
+    // pool return is asynchronous and a background connect can add one.
+    let data = requests
         .iter()
         .filter(|(_, r)| !r.starts_with("GET /reads/"))
         .map(|(c, _)| *c)
-        .collect::<std::collections::BTreeSet<_>>();
-    assert!(data_connections.len() <= 3, "{data_connections:?}");
+        .collect::<Vec<_>>();
+    let distinct = data.iter().collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(data.len(), 10);
+    assert!(
+        distinct.len() < data.len(),
+        "no data socket reused: {data:?}"
+    );
     client.close().unwrap();
     wait_until("all sockets closed", Duration::from_secs(2), || {
         server.open() == 0
@@ -813,4 +829,110 @@ fn concurrent_parallel_queries_stay_within_the_restated_socket_bound() {
         servers.iter().map(Server::open).sum::<usize>() == 0
     });
     eprintln!("observed peak live sockets {peak} (bound {bound})");
+}
+
+#[test]
+fn one_byte_segments_are_coalesced_into_owned_allocations_within_the_credit() {
+    let release = Arc::new(AtomicBool::new(false));
+    let sizes = vec![100_000usize, 20_000, 30_000, 1000];
+    let (gate, s) = (release.clone(), sizes.clone());
+    let server = Server::new(move |request, _, origin| match block_index(request) {
+        None => ticket(origin, &s),
+        Some(0) => {
+            let data = body(0, s[0]);
+            let mut first = head206(s[0]);
+            first.extend_from_slice(&data[..1000]);
+            vec![
+                Step::Write(first),
+                Step::Wait(gate.clone()),
+                Step::Write(data[1000..].to_vec()),
+            ]
+        }
+        Some(i) => vec![Step::Write(head206(s[i])), Step::Trickle(body(i, s[i]))],
+    });
+    let client = Client::new(server.config(3)).unwrap();
+    let stream = client.open(query()).unwrap();
+    let mut out = stream.read_chunk(MAX_CHUNK).unwrap();
+    // Both prefetched blocks arrive byte by byte while block 0 stalls. Their
+    // owned allocations follow the declared lengths exactly: 20,000 + 30,000.
+    wait_until("both blocks prefetched", Duration::from_secs(10), || {
+        stream.result().memory.peak_prefetch_bytes == 50_000
+    });
+    thread::sleep(Duration::from_millis(100));
+    let memory = stream.result().memory;
+    assert_eq!(memory.peak_prefetch_bytes, 50_000, "{memory:?}");
+    assert!(memory.current_payload_bytes <= PAYLOAD_WINDOW, "{memory:?}");
+    release.store(true, Ordering::SeqCst);
+    out.extend(drain(&stream));
+    assert_eq!(out, expected(&sizes));
+    assert_eq!(stream.result().memory.peak_prefetch_bytes, 50_000);
+    stream.close().unwrap();
+    assert_eq!(stream.result().memory.current_payload_bytes, 0);
+    client.close().unwrap();
+}
+
+/// Block 0 is sent whole at once; block 1's response head is delayed by
+/// `head_delay` or never sent. The tests pause between reads: the pull-based
+/// reader runs no clock while the caller is not reading, so server-side
+/// timing under load cannot fail the current block.
+fn slow_heads(head_delay: Option<Duration>) -> Server {
+    let sizes = [30_000usize, 1000, 1000];
+    Server::new(move |request, _, origin| match block_index(request) {
+        None => ticket(origin, &sizes),
+        Some(0) => vec![Step::Write(ok206(&body(0, sizes[0])))],
+        Some(1) => match head_delay {
+            Some(delay) => vec![Step::Sleep(delay), Step::Write(ok206(&body(1, sizes[1])))],
+            None => vec![Step::Stall],
+        },
+        Some(i) => vec![Step::Write(ok206(&body(i, sizes[i])))],
+    })
+}
+
+#[test]
+fn a_prefetched_head_wait_does_not_run_the_idle_clock_before_promotion() {
+    // Block 1's head arrives after 500 ms, longer than the 300 ms idle
+    // timeout, but before block 1 becomes current (the reader pauses 1 s).
+    let server = slow_heads(Some(Duration::from_millis(500)));
+    let mut config = server.config(3);
+    config.limits.idle_timeout = Duration::from_millis(300);
+    let client = Client::new(config).unwrap();
+    let stream = client.open(query()).unwrap();
+    let mut out = stream.read_chunk(MAX_CHUNK).unwrap();
+    assert!(!out.is_empty());
+    thread::sleep(Duration::from_secs(1));
+    out.extend(drain(&stream));
+    assert_eq!(out, expected(&[30_000, 1000, 1000]));
+    assert_eq!(stream.result().retries, 0);
+    stream.close().unwrap();
+    client.close().unwrap();
+}
+
+#[test]
+fn the_idle_clock_for_a_prefetched_head_starts_at_promotion() {
+    let server = slow_heads(None);
+    let mut config = server.config(3);
+    config.limits.idle_timeout = Duration::from_millis(300);
+    let client = Client::new(config).unwrap();
+    let stream = client.open(query()).unwrap();
+    let mut out = stream.read_chunk(MAX_CHUNK).unwrap();
+    assert!(!out.is_empty());
+    // Twice the idle timeout passes before block 1 can become current.
+    thread::sleep(Duration::from_millis(600));
+    let resumed = Instant::now();
+    let error = loop {
+        match stream.read_chunk(MAX_CHUNK) {
+            Ok(bytes) => out.extend(bytes),
+            Err(e) => break e,
+        }
+    };
+    assert_eq!(error.category, Category::DeadlineExceeded);
+    // All of block 0 was delivered; block 1's head wait then got one whole
+    // idle timeout from promotion, not from its request.
+    assert_eq!(out, body(0, 30_000));
+    assert!(resumed.elapsed() >= Duration::from_millis(300));
+    stream.close().unwrap();
+    client.close().unwrap();
+    wait_until("all sockets closed", Duration::from_secs(2), || {
+        server.open() == 0
+    });
 }

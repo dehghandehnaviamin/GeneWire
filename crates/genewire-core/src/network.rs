@@ -267,12 +267,16 @@ pub(crate) fn admit(
 impl Transport {
     /// Every hop is admitted again, cache hits included, and every response's
     /// connected peer, including a reused socket's, must be an admitted address.
+    /// `head_timeout` bounds each hop's wait for a response head; None (an
+    /// RFC 0008 prefetch) leaves it to the caller, the query deadline and
+    /// cancellation. Connect timeouts apply either way.
     pub(crate) async fn get(
         &self,
         config: &Configuration,
         mut url: Url,
         mut headers: HeaderMap,
         control: bool,
+        head_timeout: Option<std::time::Duration>,
     ) -> Result<Response> {
         let original_origin = url.origin();
         for hop in 0..=3 {
@@ -292,12 +296,13 @@ impl Transport {
                         .map_err(|_| Error::new(Category::InvalidQuery))?,
                 );
             }
-            let response = tokio::time::timeout(
-                config.limits.idle_timeout,
-                client.get(url.clone()).headers(headers.clone()).send(),
-            )
-            .await
-            .map_err(|_| Error::new(Category::DeadlineExceeded))?
+            let send = client.get(url.clone()).headers(headers.clone()).send();
+            let response = match head_timeout {
+                Some(limit) => tokio::time::timeout(limit, send)
+                    .await
+                    .map_err(|_| Error::new(Category::DeadlineExceeded))?,
+                None => send.await,
+            }
             .map_err(|e| {
                 // Connection setup includes TLS validation. Fail closed rather than
                 // retry a certificate failure as an ordinary dropped body.
@@ -592,7 +597,7 @@ mod tests {
         let get = |transport: &Transport| {
             runtime.block_on(async {
                 let response = transport
-                    .get(&config, url.clone(), HeaderMap::new(), false)
+                    .get(&config, url.clone(), HeaderMap::new(), false, None)
                     .await?;
                 response.bytes().await.map_err(classify).map(|_| ())
             })
