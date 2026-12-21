@@ -4,6 +4,8 @@ State: Adopted for M12 evaluation, 2026-11-29. M11 wider-target qualification
 has passed; no transport implementation changed at this adoption snapshot.
 [The efficiency cycle](../project/EFFICIENCY-CYCLE.md) governs acceptance.
 Phase A closed as a no-go; D030 M14 evaluates phase 2 independently of it.
+Phase 2 is specified below for M14 C-1 (2026-12-21) before its implementation;
+it is accepted or rejected only by the D031 per-change envelope gate.
 Numbering note: this RFC shares 0004 with the batch RFC; both keep their paths
 so existing links and archived evidence stay valid.
 
@@ -95,5 +97,143 @@ Retain every cell/failure and apply the predeclared 20% descriptive effect rule
 before a scoped benefit label. Re-run the applicable full six-client and
 immutable lifecycle studies to expose regressions. A win only for small chunks
 must remain explicitly scoped; no general language/format/WAN claim follows.
+
+## Phase 2 specification (M14 C-1)
+
+Phase 2 keeps at most one idle HTTP/1.1 connection per cached origin entry. It
+does not depend on the phase-A result: the M14 envelope shows the candidate
+opening a new connection for each of its 8–9 htsget requests and paying the
+handshake round trip each time. Everything not stated here is unchanged.
+
+### Cache entries and key
+
+The native Client owner holds the cache. It has at most four entries, evicts
+the least recently used one, and builds an entry lazily on the first admitted
+request; static admission (`validate_range`, `open_range` admission) builds
+nothing. Construction holds a short mutex without any network await. The key is:
+
+- scheme, host and effective port (the origin);
+- the socket-address set that `admit` returned for this hop (the validated peer
+  policy: operator IP pins, or the admitted IP literal);
+- the credential class: `Control` (the configured service origin, with the
+  operator control token added per request) or `Data` (a ticket or immutable
+  range URL without an `Authorization` header).
+
+TLS settings (TLS 1.2 minimum, HTTP/1.1 only, platform roots plus the owner's
+optional additional CA) and the loopback test mode are immutable owner
+configuration. They are therefore part of every key implicitly. No cache or
+socket is shared between Client owners, so different configurations, admission
+contexts or CA sets never share a connection.
+
+Two contexts are never cached:
+
+- A data request carrying a ticket-supplied `Authorization` header (allowed only
+  by `allow_ticket_authorization`) uses a fresh client with zero idle sockets,
+  as before. A socket is never shared between distinct ticket credentials.
+- Control and data requests to the same origin use separate entries, so the
+  control credential context never shares a socket with ticket-directed data
+  requests (threat T02). An htsget query whose ticket and data share one origin
+  therefore opens two connections, not one. This costs one handshake round trip
+  per query; it is accepted for credential separation.
+
+### Pool bounds and lifetime
+
+- Each cached client reaches one origin only: redirects are followed manually
+  and only within the original origin. With `pool_max_idle_per_host(1)` an entry
+  holds at most one idle socket, so a Client holds at most four.
+- Each active query has at most one request in flight, so at most
+  `max_queries` (four) sockets are busy. A Client therefore has at most eight
+  live sockets. A busy socket whose entry was evicted or cleared is closed, not
+  pooled, when its response ends, because its pool no longer exists.
+- `Limits::pool_idle_timeout` bounds idle time: default 4 s, valid in
+  (0, 60 s]. It is shorter than common 5 s server keep-alive timeouts. Checkout
+  never returns an expired socket; the pool's reaper closes one within about
+  two timeout intervals of its last use, without further requests.
+- HTTP/2 stays disabled (`http1_only`). TLS session resumption is a separate
+  phase-C item and is not changed here.
+
+Unchanged: reqwest retries stay disabled (`retry::never`) and GeneWire's
+explicit three-attempt budgets apply; redirects stay manual, same-origin, at
+most three hops; content decoding, proxies, referer and key logging stay off;
+size and payload budgets, admission rules, timeouts, peer verification, and
+range, `If-Match`, ETag and Content-Range validation are unchanged.
+
+### Peer verification on reused sockets
+
+- `admit` still runs before every request, redirect and retry, cache hits
+  included. Because the key contains the admitted address set and credential
+  class, a cache hit requires the identical admission result.
+- A socket enters an entry's pool only after that entry's connector
+  established it: pinned to the admitted addresses, TLS-validated against the
+  owner's roots, and checked by the peer check on its first response.
+- Every response, including one on a reused socket, carries the socket's
+  connected peer address, and `get` rejects it unless that address is in the
+  current admitted set.
+- A socket never moves between entries, and an entry never moves between
+  owners. A reused socket therefore cannot serve a different admission
+  decision: a different origin, address set, credential class or owner.
+
+### Failure semantics
+
+All requests are GETs without a body; a data block repeats the same `Range`
+and `If-Match`.
+
+- **Idle socket closed by the server.** hyper marks it closed and checkout opens
+  a new connection. No GeneWire retry is consumed.
+- **Closed before the request was written.** hyper-util re-dispatches the
+  unsent request once on a new connection; this applies only to a reused socket
+  whose request bytes were never written. It is not a GeneWire retry and is not
+  counted; the request and idle deadlines still bound it.
+- **Closed after the request was written, before a complete response.** This
+  is `TransportFailed`. The existing attempt budget applies: a counted retry,
+  at most three attempts, and never after bytes were exposed. This is the
+  existing replay rule for an unexposed GET.
+- **Incomplete bodies.** A response dropped before its end, on cancellation,
+  deadline, budget or validation failure, never returns its socket to the pool;
+  hyper reinserts a socket only after a complete keep-alive message. A
+  `Connection: close` or HTTP/1.0 response is never pooled.
+- **Cancellation or deadline** while waiting for headers or body drops the
+  request or response, which closes its socket.
+
+### Close and accounting
+
+`Client::close` stops cache admission first, so a later request fails with
+`InvalidState`. It then cancels and cleans up queries under the existing budget
+and finally drops every cached handle, also when query cleanup fails. Dropping
+an entry's last handle drops its pool, and its idle socket closes on the owner
+runtime without further requests. Dropping the Client shuts the runtime down
+and closes all of its sockets. The return value of close is not socket-lifetime
+evidence.
+
+`Client::transport_stats()` reports cached entries (at most four), hits,
+misses, evictions and uncached credentialed requests. It does not count
+sockets. Tests observe sockets outside the client: accepted TCP connections and
+requests at the server, live server-side connections, and the client's EOF
+after close, idle timeout or eviction.
+
+### Required phase-2 tests
+
+- Sequential same-origin data requests use one connection instead of N; an
+  htsget query uses one control and one data connection; a `Connection: close`
+  server still gets one connection per request.
+- No sharing across origins (including two origins naming the same socket),
+  across owners, between control and data, or for credentialed data requests;
+  the cache stays within four entries and an evicted entry's idle socket closes.
+- The idle timeout closes the socket, and the next request reconnects.
+- A server-closed idle socket and a socket closed after the request was written
+  yield correct bytes, without a duplicated prefix or an uncounted GeneWire
+  retry.
+- Cancellation and deadlines while waiting for headers or body close the
+  socket; the next query uses a new connection and returns correct bytes.
+- Close releases idle sockets (EOF observed), and later admission fails.
+- Cross-origin redirects stay refused; admission and peer checks still apply
+  with a warm cache; range, `If-Match` and Content-Range strictness is unchanged
+  on a reused socket; the recovery fault harness passes.
+
+### Acceptance
+
+Phase 2 is judged by the D031 per-change C2 envelope run, which adds the
+previous accepted candidate as a sixth client, under the 20% rule. Retain every
+cell; a loss is recorded and the change reverted.
 
 This RFC does not specify a new wire protocol, CRAM, beta or production behavior.
