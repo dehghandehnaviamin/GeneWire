@@ -1,5 +1,6 @@
 """The M14 network-condition tools apply what they claim: RTT, rate cap, window,
 exact interruption offsets and unmodified bytes. Loopback only; no packet loss."""
+from collections import deque
 from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,7 +21,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
 import _link_shaper
 from _link_shaper import (Interruption, LinkProfile, ProbeClient, calibrate, probe_service,
-                          shaped, wait_until)
+                          precise_sleep, shaped, wait_until)
 from _competitive_support import Meter, gateway
 
 # Lower bounds are enforced by the shaper and are tight; upper bounds allow
@@ -173,10 +174,18 @@ class LinkShaperTests(unittest.TestCase):
         self.skipTest(f'inconclusive, the clamped probe was starved of CPU: {failures}')
 
     def test_wait_until_returns_promptly_when_the_pair_closes(self):
-        event = threading.Event(); threading.Timer(.05, event.set).start()
-        began = time.monotonic()
-        self.assertTrue(wait_until(began+5, event))
-        self.assertLess(time.monotonic()-began, .05+_link_shaper._SLICE_SECONDS+LATE/4)
+        # Measure from the instant the pair actually closes: a threading.Timer fires
+        # on a plain timed wait, which Darwin may coalesce by tens of milliseconds.
+        event = threading.Event(); closed = []
+
+        def close():
+            precise_sleep(.05); closed.append(time.monotonic()); event.set()
+
+        threading.Thread(target=close, daemon=True).start()
+        self.assertTrue(wait_until(time.monotonic()+5, event))
+        returned = time.monotonic()
+        self.assertEqual(len(closed), 1)
+        self.assertLess(returned-closed[0], _link_shaper._SLICE_SECONDS+LATE/4)
         self.assertFalse(wait_until(time.monotonic()-1, threading.Event()))
 
     def test_profile_rejects_out_of_range_conditions(self):
@@ -387,6 +396,114 @@ class GatewayInterruptionTests(unittest.TestCase):
         self.assertEqual((status, body), (206, PAYLOAD[:100]))
         # New connection: handshake RTT plus one request/response RTT.
         self.assertGreaterEqual(elapsed, .2-EARLY); self.assertLess(elapsed, .2+LATE)
+
+
+
+class _ScriptedSocket:
+    """Upstream-socket stand-in: returns scripted receives and records options."""
+    def __init__(self, receives, fail=False):
+        self.receives = deque(receives); self.options = []; self.fail = fail
+    def recv(self, _): return self.receives.popleft()
+    def setsockopt(self, *option):
+        self.options.append(option)
+        if self.fail: raise OSError('closed')
+
+
+class UpstreamAckRuleTests(unittest.TestCase):
+    """Where TCP_QUICKACK exists the shaper ACKs every upstream receive at once, on
+    every connection alike; elsewhere it leaves ACK timing to the kernel."""
+    def quickack(self, value):
+        saved = _link_shaper._TCP_QUICKACK; _link_shaper._TCP_QUICKACK = value
+        self.addCleanup(setattr, _link_shaper, '_TCP_QUICKACK', saved)
+
+    def forward(self, receives, upstream=False, fail=False):
+        """Run one pipe's reader over scripted receives; return (options, forwarded items)."""
+        pair = type('Pair', (), {})()
+        pair.closed = threading.Event(); pair.profile = LinkProfile('L0'); pair.accepted = time.monotonic()
+        source = _ScriptedSocket(receives, fail)
+        pipe = _link_shaper._Pipe(pair, source, None, _link_shaper._Link(None), upstream)
+        pipe.read()
+        return source.options, [item for _, item in pipe.queue]
+
+    def test_every_upstream_receive_is_acknowledged_at_once_fresh_or_reused(self):
+        self.quickack(12)
+        ack = (socket.IPPROTO_TCP, 12, 1)
+        # A fresh connection's first response, then the same reader after earlier
+        # exchanges (a reused connection): one ACK per receive, nothing kept between.
+        fresh = self.forward([b'head', b'body', b''])
+        reused = self.forward([b'head1', b'body1', b'head2', b'body2', b'head3', b'body3', b''])
+        self.assertEqual(fresh, ([ack]*2, [b'head', b'body', _link_shaper._EOF]))
+        self.assertEqual(reused[0], [ack]*6)
+        self.assertEqual(reused[1][-3:], [b'head3', b'body3', _link_shaper._EOF])
+        # A failed option loses only the early ACK, never bytes.
+        self.assertEqual(self.forward([b'head', b'body', b''], fail=True),
+                         ([ack]*2, [b'head', b'body', _link_shaper._EOF]))
+        # The client-facing socket keeps the kernel default.
+        self.assertEqual(self.forward([b'GET / HTTP/1.1\r\n\r\n', b''], upstream=True)[0], [])
+
+    def test_without_tcp_quickack_the_rule_is_a_no_op(self):
+        self.quickack(None)
+        self.assertEqual(self.forward([b'head', b'body', b'']),
+                         ([], [b'head', b'body', _link_shaper._EOF]))
+        self.assertEqual(LinkProfile('L0').describe()['upstream_ack'], 'kernel default')
+
+    def test_the_profile_and_snapshot_report_the_rule(self):
+        expected = 'immediate' if hasattr(socket, 'TCP_QUICKACK') else 'kernel default'
+        self.assertEqual(LinkProfile('ok').describe()['upstream_ack'], expected)
+        with upstream() as port, shaped(port, LinkProfile('L0')) as proxy:
+            stats = proxy.snapshot()
+        self.assertEqual((stats['upstream_ack'], stats['profile']['upstream_ack']), (expected, expected))
+
+    def test_fresh_and_reused_connections_get_the_same_rule_through_a_proxy(self):
+        # Record calls instead of setting the option, so this runs on every platform.
+        self.quickack(12)
+        calls = []; lock = threading.Lock()
+        def record(sock):
+            with lock: calls.append(sock.getpeername()[1])
+        saved = _link_shaper._ack_now; _link_shaper._ack_now = record
+        self.addCleanup(setattr, _link_shaper, '_ack_now', saved)
+        with upstream() as port, shaped(port, LinkProfile('L0')) as proxy:
+            counts = []
+            for connection in range(2):
+                sock = socket.create_connection(('127.0.0.1', proxy.port))
+                try:
+                    for i in range(3):
+                        sock.sendall(f'GET /object HTTP/1.1\r\nHost: h\r\nRange: bytes={i}-{i+99}\r\n\r\n'.encode())
+                        data = b''
+                        while b'\r\n\r\n' not in data or len(data.partition(b'\r\n\r\n')[2]) < 100:
+                            data += sock.recv(65536)
+                        self.assertEqual(data.partition(b'\r\n\r\n')[2], PAYLOAD[i:i+100])
+                        with lock: counts.append(len(calls))
+                finally:
+                    sock.close()
+            stats = proxy.snapshot()
+        self.assertEqual(stats['accepted_connections'], 2)
+        # Only the upstream socket, and at least one ACK for every response: the
+        # first on each fresh connection and each later one on the reused socket.
+        self.assertEqual(set(calls), {port})
+        self.assertTrue(all(b > a for a, b in zip([0]+counts, counts)), counts)
+
+    @unittest.skipUnless(hasattr(socket, 'TCP_QUICKACK'), 'TCP_QUICKACK is Linux-only')
+    def test_reused_connections_are_not_held_by_the_shapers_delayed_ack(self):
+        # The upstream writes each head and body separately with Nagle on. Under
+        # the kernel default the shaper's delayed ACK held every small body about
+        # 40 ms on a reused connection, whatever the client did.
+        with upstream() as port, shaped(port, LinkProfile('L0')) as proxy:
+            sock = socket.create_connection(('127.0.0.1', proxy.port)); elapsed = []
+            try:
+                for i in range(8):
+                    began = time.perf_counter()
+                    sock.sendall(f'GET /object HTTP/1.1\r\nHost: h\r\nRange: bytes={i}-{i+99}\r\n\r\n'.encode())
+                    data = b''
+                    while b'\r\n\r\n' not in data or len(data.partition(b'\r\n\r\n')[2]) < 100:
+                        data += sock.recv(65536)
+                    elapsed.append(time.perf_counter()-began)
+                    self.assertEqual(data.partition(b'\r\n\r\n')[2], PAYLOAD[i:i+100])
+            finally:
+                sock.close()
+            stats = proxy.snapshot()
+        self.assertEqual(stats['accepted_connections'], 1)
+        self.assertLess(statistics.median(elapsed[1:]), .02)
 
 
 if __name__ == '__main__':

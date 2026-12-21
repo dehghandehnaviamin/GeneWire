@@ -18,3 +18,10 @@ serde_json.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 url.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+hyper-util.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+socket2.workspace = true

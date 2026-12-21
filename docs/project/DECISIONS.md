@@ -1132,3 +1132,47 @@ Decisions record rationale and limits, not implementation claims.
   - Local gates pass, including 20 transport-reuse integration tests, so the
     change is a candidate. The per-change envelope run against `d5a9605` and
     the 20% rule decide acceptance.
+- **C-1 per-change envelope (run 50757716105, efef10c vs d5a9605):** C-1 is
+  not accepted as measured.
+  - **Benefit on both runners:** R80-25 and R200-100 at 100,000 records
+    (0.63–0.75) and R200-100 at 1,000,000 records (0.76–0.77).
+  - **Cost on ubuntu only:** loopback L0 is 1.97 at 100,000 records and 1.35
+    at 1,000,000 records, about +130–170 ms with high variance. The working
+    hypothesis is a delayed-ACK and Nagle stall on reused sockets; it is
+    being diagnosed, and the fix will be client-side.
+  - **Unchanged:** C2 still does not hold, at 1.08–1.16 against indexed
+    remote at 1,000,000 records. C3 verdicts are the same as the baseline.
+  - **Shaper fix:** this run is the first with valid macOS shaped links, so
+    the Darwin shaper fix is verified on hosted macOS.
+  - [Result](../benchmarks/bam-envelope-c1-results.md).
+- **C-1 loopback cost diagnosed; client fix and amendment A2:** The ubuntu L0
+  cost is Nagle on the server plus Linux delayed ACK on a reused connection.
+  The server sends the response head and a small body separately, and holds
+  the body until the head is ACKed. A reused Linux socket delays that ACK by
+  about 40 ms, while a fresh socket ACKs at once. In a local Linux container
+  this measured about 42 ms per small response, against 0.2–0.5 ms on a fresh
+  socket. These are informal observations; no report is retained.
+  - **Which socket stalled in CI:** the delayed ACK came from the shaper's
+    upstream socket, which is reused one-to-one with each client connection,
+    so it stalled every reused client connection. The pinned htsget-axum
+    server also writes a response head as a separate segment, so the cost is
+    real for the product.
+  - **Product fix ([RFC 0004](../rfcs/0004-bounded-native-transport-reuse.md)):**
+    on Linux, the client sets `TCP_QUICKACK` after each response head that
+    arrives on a reused pooled socket.
+    - The socket is found through a background scan of `/proc/self/fd`,
+      cached with LRU eviction, and re-checked by address before each use.
+    - It never reads, writes or closes the descriptor. These are the first
+      `unsafe` blocks in the project, recorded under T10.
+  - **Harness rule, a declared correction ([A2](../benchmarks/bam-envelope.md)):**
+    on Linux, the shaper's upstream socket now ACKs every receive at once,
+    for every client.
+    - An earlier relay that paced these ACKs by the client's own ACKs was
+      rejected after review: at RTT/2 ≥ 40 ms the shaper's own timer ACKs
+      first, so the relay could not model client timing there.
+    - Under A2 the harness charges no Nagle wait to any client, samtools
+      included. The real-world cost and the fix are measured separately and
+      directly against the server by the manual ack-diagnostic workflow.
+    - Absolute Linux times from earlier envelope runs are not comparable
+      with A2 runs.
+  - **Unverified:** the native flush has not yet run on Linux.

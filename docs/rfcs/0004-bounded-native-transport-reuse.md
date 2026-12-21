@@ -5,7 +5,10 @@ has passed; no transport implementation changed at this adoption snapshot.
 [The efficiency cycle](../project/EFFICIENCY-CYCLE.md) governs acceptance.
 Phase A closed as a no-go; D030 M14 evaluates phase 2 independently of it.
 Phase 2 is specified below for M14 C-1 (2026-12-21) before its implementation;
-it is accepted or rejected only by the D031 per-change envelope gate.
+it is accepted or rejected only by the D031 per-change envelope gate. Amended
+2026-12-21 after the first C-1 envelope run: a delayed-ACK stall on reused
+sockets, a Linux client fix and a harness upstream-ACK rule, declared as
+benchmark protocol amendment A2 (see "Delayed-ACK stall on reused sockets").
 [RFC 0008](0008-bounded-parallel-ranges.md) (M14 C-2) restates the phase 2
 socket bound for several data requests in flight per query.
 Numbering note: this RFC shares 0004 with the batch RFC; both keep their paths
@@ -248,8 +251,8 @@ and closes all of its sockets. The return value of close is not socket-lifetime
 evidence.
 
 `Client::transport_stats()` reports cached entries (at most four), hits,
-misses, evictions and uncached data requests (a header outside the allowlist). It does not count
-sockets. Tests observe sockets outside the client: accepted TCP connections and
+misses, evictions, uncached data requests (a header outside the allowlist) and
+ACK flushes (Linux; see below). It does not count sockets. Tests observe sockets outside the client: accepted TCP connections and
 requests at the server, live server-side connections, and the client's EOF
 after close, idle timeout or eviction.
 
@@ -277,6 +280,136 @@ after close, idle timeout or eviction.
   (through a test-only override of the admitted set); range, `If-Match` and
   Content-Range strictness is unchanged on a reused socket; the recovery fault
   harness passes.
+
+### Delayed-ACK stall on reused sockets
+
+**Finding.** The first C-1 envelope run (ubuntu-latest, C-1 against the
+previous candidate d5a9605, ten paired rounds) was slower on the unshaped L0
+link: 339 against 169 ms at 100,000 records (ratio 1.97) and 460 against 331 ms
+at 1,000,000 (1.35), with 2 instead of 9 connections. The extra time came in
+multiples of about 40 ms and varied between rounds. The shaped links gained
+(R80-25 and R200-100), R20-100 gained less than seven saved handshakes predict,
+and the same run on macOS-latest showed no loss (L0 ratios 0.81 and 0.90); see
+[the C-1 result](../benchmarks/bam-envelope-c1-results.md).
+
+**Mechanism.** A server that writes the response head and the body in separate
+sends without `TCP_NODELAY` holds a body shorter than one MSS (about 64 KiB on
+loopback, about 1.4 KB on a typical path) under Nagle's algorithm until the head
+is acknowledged. A Linux socket that sends a request soon after receiving data
+enters delayed-ACK ("pingpong") mode, so on a reused socket that ACK waits for
+the delayed-ACK timer, about 40 ms. A fresh socket starts in quick-ACK mode and
+does not wait, which is why the previous candidate never paid it. Informal
+observations on a local Linux 7.0 container, with no retained report, agree:
+with `tools/diagnose_ack_stall.py` each small response on a reused socket took
+about 42 ms, and with a fresh socket, a client that sets `TCP_QUICKACK` after
+the head, or a server with `TCP_NODELAY` (mechanism check only) it took well
+under 1 ms. A local macOS host showed no such wait in any variant. Neither is
+CI evidence.
+
+**Which hop.** In the envelope every link, L0 included, runs through
+`tools/_link_shaper.py`. The client's socket ends at the shaper; the shaper's
+upstream socket, reused one to one with the client's connection, receives from
+the metering gateway in `tools/_competitive_support.py`. The gateway
+(`BaseHTTPRequestHandler`, Nagle on) sends the head with `end_headers()` and
+the body in 64 KiB writes; its own upstream to htsget-axum is a fresh
+connection per request. The delayed ACK in the CI run was therefore the
+shaper's, not the client's: in the same informal container observation, a
+client that set `TCP_QUICKACK` through the unmodified shaper still waited about
+43 ms per small response. The cost is still a product cost. The pinned
+htsget-axum data server (`axum::serve`, no `TCP_NODELAY`; `ServeDir` reads the
+file asynchronously) sent the head in a segment of its own in every local
+probe, for 28-byte to 250,000-byte ranges, so a Linux client reusing a socket
+to it directly meets the same wait. Real servers are not required to set
+`TCP_NODELAY`; the client does not depend on it.
+
+**Product fix (Linux).** After the head of a response on a reused pooled socket
+arrives and the peer check passes, the transport sets `TCP_QUICKACK` on that
+socket. That sends the scheduled ACK at once, and the server releases the held
+body. The option is not sticky (the next request re-enters pingpong mode), so it
+is set per response. reqwest 0.13 exposes neither the socket nor a connector
+stream hook: `connector_layer` must return reqwest's opaque `Conn`. The socket
+is therefore found by the connection's local and peer addresses (hyper-util
+`HttpInfo`) among this process's descriptors (`/proc/self/fd`).
+
+- **Which responses.** A connection's first response is recorded and never
+  looked up: that socket is fresh and in quick-ACK mode. A data request with a
+  header outside the pooling allowlist uses a fresh unpooled client and is
+  skipped entirely. Only later responses on a pooled connection are flushed.
+- **Scan cost, off the request path.** The descriptor scan costs one
+  `getsockname` per open descriptor (about 0.7 µs each), so it grows with the
+  host process's descriptor count; a host process with many open files or
+  sockets pays proportionally more. It therefore runs once per reused
+  connection, on the Tokio blocking pool, triggered by that connection's second
+  response, which it flushes when it finds the socket. The request never waits
+  for it, and no lock is held while it runs. A response that arrives during
+  the scan is not flushed. A socket the scan does not find is not scanned
+  again.
+- **Cached descriptor.** Later responses validate the cached descriptor with
+  `getsockname` and `getpeername` and then set the option: three system calls
+  inline, with the cache lock released first. A descriptor that no longer
+  names the connection starts one new background scan. The owner-local cache
+  holds at most 16 connections and evicts the least recently used; a hit
+  refreshes an entry.
+- **Safety.** These are the project's first `unsafe` blocks (the two address
+  calls and `setsockopt`), recorded under T10 of the
+  [security model](../spec/security-model.md). The descriptor is used only as
+  an integer: if its connection closes and the number is reused, validation or
+  the option fails, or at worst another TCP socket sends an ACK early. Nothing
+  is read, written or closed, and a response without connection information
+  or an undiscoverable socket is served unchanged. Validation, peer checks,
+  the credential separation and every bound above are unchanged.
+
+macOS has no `TCP_QUICKACK` and showed no wait, so other platforms do nothing.
+`TransportStats::ack_flushes` counts flushed responses. Replacing reqwest's
+connector with an owned hyper-util connector would allow a stream wrapper
+instead, with no descriptor scan; that is a larger transport change and is not
+part of this fix.
+
+**Harness correction (upstream-ACK rule, protocol amendment A2).** Because the
+shaper terminates TCP, the server's Nagle hold ended when the shaper's kernel
+ACKed: at once on a fresh connection, after about 40 ms on a reused one,
+whatever the client did. Where `TCP_QUICKACK` exists (Linux), the shaper now
+sets it on its upstream socket after every receive, so it ACKs the server
+immediately on every connection, fresh or reused, for every client alike. The
+rule keeps no state and does not depend on the client, so it cannot favour
+one. Reports record it as `upstream_ack` (`immediate` on Linux, `kernel
+default` on macOS) in the link profile and the link snapshot. The declared
+calibration bounds are unchanged; all four links passed them locally on macOS
+and in the Linux container. Limit: on a real path a split response would pay
+about one RTT for the head's ACK, plus the client's own delayed ACK on a
+reused socket. The harness charges neither, so envelope cells cannot show
+either cost or the product fix's effect on it. The manual
+`.github/workflows/ack-diagnostic.yml` measures them separately, directly
+against the split writer and the pinned htsget-axum data server, with no
+shaper. The gateway's write pattern and the servers' Nagle setting are not
+changed: adding `TCP_NODELAY` to a test server would hide a real cost. An
+earlier draft relayed the client's ACK through the shaper instead; it was
+replaced before any run because it polled, slowed fresh connections and did
+not hold on the longer links.
+
+**Evidence status.** The Linux mechanism, the client option and the upstream
+rule were reproduced with Python sockets on a local Linux 7.0 container only;
+there, the regular Linux shaper timing test failed without the rule (42 ms
+median) and passed with it. The native client's flush was compiled and
+exercised on macOS only, with a stand-in option; its Linux behaviour is
+confirmed only by Linux CI: the regular checks (the ACK tests in
+`network.rs`, including a reused-socket timing bound of 20 ms, and the
+`ack_flushes` assertions in `tests/transport_reuse.rs`) and the manual
+`.github/workflows/ack-diagnostic.yml`, which runs the paired native diagnostic
+(`diagnostic_reused_socket_delayed_ack_stall`) and the direct client variants,
+including the pinned server. Neither change is accepted until a new
+per-change envelope run under amendment A2 is evaluated.
+
+Additional tests: the descriptor lookup finds exactly one connection's socket
+and rejects closed or unrelated descriptors; a connection's first response is
+never looked up, the second starts exactly one background scan, later ones use
+the validated cached descriptor, and a stale one is rescanned; scans and
+flushes never hold the cache lock; the cache is bounded and evicts the least
+recently used entry; unpooled requests are never flushed; a response without
+connection information is served unchanged (Linux for the transport-level
+cases); the shaper ACKs every upstream receive on fresh and reused
+connections alike, leaves the client-facing socket alone, loses no bytes when
+the option fails, and is a no-op without `TCP_QUICKACK`.
 
 ### Acceptance
 

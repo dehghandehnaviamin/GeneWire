@@ -10,6 +10,21 @@ credit returns one RTT after departure.
 It does not emulate packet loss, reordering, jitter, duplication, slow start,
 congestion control, retransmission or kernel buffer behavior. It is a controlled
 loopback condition for paired comparisons, not a WAN model.
+
+Upstream ACK rule (harness correction, RFC 0004 phase 2; benchmark protocol
+amendment A2). The shaper terminates TCP, so a server's Nagle algorithm waits for
+the shaper's ACKs, not the client's. A server that writes a response head and
+body in separate sends without TCP_NODELAY holds a body shorter than one MSS until
+the head is acknowledged. Left to the kernel, the shaper's upstream socket ACKs
+at once on a fresh connection and about 40 ms late on a reused one (Linux
+delayed-ACK mode), whatever the client does. Where TCP_QUICKACK exists (Linux),
+the shaper therefore sets it on its upstream socket after every receive, so it
+ACKs the server immediately on every connection, fresh or reused, for every
+client alike; no state is kept. Elsewhere ACK timing stays the kernel default
+(macOS did not delay these ACKs). Limit: a real path would charge a split
+response about one RTT for the head's ACK plus any client delayed ACK; this
+harness charges neither, so it cannot show the client-side delayed-ACK cost.
+tools/diagnose_ack_stall.py measures that directly, without the shaper.
 """
 from collections import deque
 from contextlib import contextmanager
@@ -29,6 +44,7 @@ _EOF = object()
 _RESET = object()
 _SO_NWRITE = 0x1024  # Darwin: bytes still held in the send buffer.
 _SIOCOUTQ = 0x5411   # Linux (x86_64 and arm64): unacknowledged send-queue bytes.
+_TCP_QUICKACK = getattr(socket, 'TCP_QUICKACK', None)
 
 # Darwin coalesces ordinary timed waits (Event.wait, time.sleep, select, mach_wait_until).
 # Under a utility or background QoS clamp, or the Darwin background policy, it defers a
@@ -98,7 +114,19 @@ class LinkProfile:
         return dict(name=self.name, rtt_seconds=self.rtt_seconds,
                     rate_bytes_per_second=self.rate_bytes_per_second, window_bytes=self.window_bytes,
                     queue_seconds=self.queue_seconds, chunk_bytes=self.chunk_bytes,
-                    handshake_rtt=self.handshake_rtt, packet_loss='not emulated')
+                    handshake_rtt=self.handshake_rtt, packet_loss='not emulated',
+                    upstream_ack=upstream_ack())
+
+
+def upstream_ack():
+    """The upstream ACK rule this host applies (see the module docstring)."""
+    return 'immediate' if _TCP_QUICKACK is not None else 'kernel default'
+
+
+def _ack_now(sock):
+    """Send any pending ACK on the upstream socket now; a failure only loses the early ACK."""
+    try: sock.setsockopt(socket.IPPROTO_TCP, _TCP_QUICKACK, 1)
+    except OSError: pass
 
 
 @dataclass(frozen=True)
@@ -201,6 +229,8 @@ class _Pipe:
         self.credits = deque(); self.inflight = 0; self.delivered = 0
         # Server-to-client delivery log: (cumulative bytes handed to the client, perf_counter_ns).
         self.log = None if upstream else []; self.fin_ns = None
+        # Upstream ACK rule: the downstream pipe reads from the server-facing socket.
+        self.ack_source = _TCP_QUICKACK is not None and not upstream
 
     def _admit(self):
         profile = self.pair.profile
@@ -241,6 +271,7 @@ class _Pipe:
                 return
             if data is _RESET or not data:
                 self._enqueue(_RESET if data is _RESET else _EOF, 0); return
+            if self.ack_source: _ack_now(self.source)
             self._enqueue(data, len(data))
 
     def write(self):
@@ -420,7 +451,8 @@ class ShapingProxy:
             return dict(profile=self.profile.describe(), accepted_connections=self.accepted,
                         refused_connections=self.refused, delivered_client_to_server_bytes=self.delivered_up,
                         delivered_server_to_client_bytes=self.delivered_down, propagated_resets=self.resets,
-                        reset_drain_failures=self.drain_failures, interruption_forwarding=self.forwarded)
+                        reset_drain_failures=self.drain_failures, upstream_ack=upstream_ack(),
+                        interruption_forwarding=self.forwarded)
 
     def stop(self):
         self.stopping.set()

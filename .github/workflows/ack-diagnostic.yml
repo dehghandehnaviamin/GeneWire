@@ -1,0 +1,76 @@
+name: Delayed-ACK diagnostic
+
+# RFC 0004 phase 2: a reused keep-alive socket against a server that writes the
+# response head and body separately without TCP_NODELAY, measured directly with
+# no link shaper (its upstream socket ACKs at once, benchmark protocol amendment
+# A2). Manual dispatch only; diagnostic output, not a benchmark or an acceptance
+# gate. Runners are reported separately.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pinned_server:
+        description: Also build and probe the pinned htsget-axum data server directly
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: '1.93.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0, node24
+        with:
+          python-version: '3.14'
+      - name: Select the evaluated Rust toolchain
+        run: rustup toolchain install 1.93.0 --profile minimal
+      - name: Kernel delayed-ACK settings
+        run: |
+          uname -a
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            for knob in tcp_pingpong_thresh tcp_delack_min tcp_autocorking; do
+              printf '%s: ' "$knob"; cat "/proc/sys/net/ipv4/$knob" 2>/dev/null || echo unavailable
+            done
+          else
+            sysctl net.inet.tcp.delayed_ack net.inet.tcp.ack_strategy 2>/dev/null || true
+          fi
+      - name: Native client, paired with and without the ACK flush (Linux)
+        run: cargo +1.93.0 test -p genewire-core --lib --locked ack -- --include-ignored --nocapture
+      - name: Build pinned independent local server
+        if: inputs.pinned_server
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/umccr/htsget-rs.git "$RUNNER_TEMP/htsget-rs"
+          git -C "$RUNNER_TEMP/htsget-rs" sparse-checkout set htsget-actix htsget-axum htsget-config htsget-http htsget-lambda htsget-search htsget-storage htsget-test
+          git -C "$RUNNER_TEMP/htsget-rs" checkout --detach 2a91e661e6a287e3adf30e65c26a8f47697f3548
+          CARGO_TARGET_DIR="$RUNNER_TEMP/htsget-build" cargo +1.93.0 build --manifest-path "$RUNNER_TEMP/htsget-rs/Cargo.toml" --locked -p htsget-axum --no-default-features
+      - name: Direct client variants against the split writer and the pinned server
+        env:
+          PINNED_SERVER: ${{ inputs.pinned_server }}
+        run: |
+          server=()
+          if [[ "$PINNED_SERVER" == "true" ]]; then
+            server=(--server "$RUNNER_TEMP/htsget-build/debug/htsget-axum")
+          fi
+          python tools/diagnose_ack_stall.py --rounds 20 "${server[@]}" --report "$RUNNER_TEMP/ack-diagnostic.json"
+      - name: Retain the diagnostic report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, node24
+        with:
+          name: ack-diagnostic-${{ matrix.os }}
+          path: ${{ runner.temp }}/ack-diagnostic.json
+          if-no-files-found: ignore
+          archive: true
+          retention-days: 30
