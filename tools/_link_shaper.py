@@ -10,6 +10,22 @@ credit returns one RTT after departure.
 It does not emulate packet loss, reordering, jitter, duplication, slow start,
 congestion control, retransmission or kernel buffer behavior. It is a controlled
 loopback condition for paired comparisons, not a WAN model.
+
+ACK relay (harness correction, RFC 0004 phase 2). The shaper terminates TCP, so
+a server's Nagle algorithm waits for the shaper's ACKs, not the client's. A
+server that writes a response head and body in separate sends holds a body
+shorter than one MSS until the head is acknowledged. Left to the kernel, the
+shaper's upstream socket ACKs at once on a fresh connection (quick-ACK mode) and
+about 40 ms late on a reused one (delayed-ACK mode), whatever the client does.
+Where TCP_QUICKACK exists (Linux), the upstream socket is put in delayed-ACK
+mode after every forwarded client write, and once the server-to-client queue
+has drained and the client has acknowledged every forwarded byte, the shaper
+flushes its pending ACK to the server. The server therefore waits on the
+client's own ACK timing, fresh or reused, for every client alike. Limits: the
+client's ACK reaches the server without the return half RTT; the kernel still
+ACKs on its own timer (about 40 ms), so a client that delays longer is not
+charged the rest; and the kernel ACKs bulk data (more than one MSS) itself.
+Elsewhere ACK timing stays the kernel default; macOS did not delay these ACKs.
 """
 from collections import deque
 from contextlib import contextmanager
@@ -29,6 +45,10 @@ _EOF = object()
 _RESET = object()
 _SO_NWRITE = 0x1024  # Darwin: bytes still held in the send buffer.
 _SIOCOUTQ = 0x5411   # Linux (x86_64 and arm64): unacknowledged send-queue bytes.
+_TCP_QUICKACK = getattr(socket, 'TCP_QUICKACK', None)
+_ACK_RELAY = _TCP_QUICKACK is not None
+_ACK_RELAY_SECONDS = 1.0  # longest wait for the client's ACK; Linux delays an ACK by at most 200 ms
+_ACK_RELAY_POLL_SECONDS = .0002
 
 # Darwin coalesces ordinary timed waits (Event.wait, time.sleep, select, mach_wait_until).
 # Under a utility or background QoS clamp, or the Darwin background policy, it defers a
@@ -98,7 +118,8 @@ class LinkProfile:
         return dict(name=self.name, rtt_seconds=self.rtt_seconds,
                     rate_bytes_per_second=self.rate_bytes_per_second, window_bytes=self.window_bytes,
                     queue_seconds=self.queue_seconds, chunk_bytes=self.chunk_bytes,
-                    handshake_rtt=self.handshake_rtt, packet_loss='not emulated')
+                    handshake_rtt=self.handshake_rtt, packet_loss='not emulated',
+                    ack_relay='client-paced (TCP_QUICKACK)' if _ACK_RELAY else 'kernel default')
 
 
 @dataclass(frozen=True)
@@ -201,6 +222,10 @@ class _Pipe:
         self.credits = deque(); self.inflight = 0; self.delivered = 0
         # Server-to-client delivery log: (cumulative bytes handed to the client, perf_counter_ns).
         self.log = None if upstream else []; self.fin_ns = None
+        # ACK relay: the upstream pipe holds the server-facing socket in delayed-ACK
+        # mode; the downstream pipe flushes its ACK once the client has acknowledged.
+        self.hold_acks = _ACK_RELAY and upstream
+        self.relay_acks = _ACK_RELAY and not upstream; self.relayed_acks = 0
 
     def _admit(self):
         profile = self.pair.profile
@@ -260,6 +285,9 @@ class _Pipe:
                     self.dest.shutdown(socket.SHUT_WR); self.fin_ns = time.perf_counter_ns()
                 else:
                     self.dest.sendall(item)
+                    if self.hold_acks:  # a failure here only loses the ACK hold
+                        try: self.dest.setsockopt(socket.IPPROTO_TCP, _TCP_QUICKACK, 0)
+                        except OSError: pass
             except OSError:
                 self.pair.abort(None); return
             with self.cond:
@@ -268,8 +296,30 @@ class _Pipe:
                     self.queued -= len(item); self.delivered += len(item)
                     if self.log is not None: self.log.append((self.delivered, time.perf_counter_ns()))
                 self.cond.notify_all()
+                drained = not self.queue
             if item is _EOF:
                 self.pair.half_closed(); return
+            if drained and self.relay_acks:
+                self._relay_ack()
+
+    def _relay_ack(self):
+        """Flush the shaper's pending ACK to the server once the client acknowledged all forwarded bytes.
+
+        Returns early when more server bytes are queued (they arrived, so nothing is held)
+        or the pair closes. Setting TCP_QUICKACK sends a scheduled ACK now and leaves the
+        kernel's delayed-ACK mode until the shaper next sends on that socket.
+        """
+        deadline = time.monotonic()+_ACK_RELAY_SECONDS
+        while not self.pair.closed.is_set() and time.monotonic() < deadline:
+            with self.cond:
+                if self.queue: return
+            try:
+                if unsent_bytes(self.dest) == 0:
+                    self.source.setsockopt(socket.IPPROTO_TCP, _TCP_QUICKACK, 1)
+                    self.relayed_acks += 1; return
+            except OSError:
+                return
+            time.sleep(_ACK_RELAY_POLL_SECONDS)
 
 
 class _Pair:
@@ -339,7 +389,7 @@ class ShapingProxy:
     def _zero(self):
         self.accepted = self.refused = self.resets = self.drain_failures = 0
         self.delivered_up = self.delivered_down = 0
-        self.forwarded = None
+        self.relayed_acks = 0; self.forwarded = None
 
     def configure(self, profile):
         """Replace the profile; links are rebuilt and apply to new connections only."""
@@ -388,6 +438,7 @@ class ShapingProxy:
         with self.cond:
             self.pairs.discard(pair)
             self.delivered_up += pair.up.delivered; self.delivered_down += pair.down.delivered
+            self.relayed_acks += pair.down.relayed_acks
             if reset: self.resets += 1
             if drained is False: self.drain_failures += 1
             if pair.watch is not None: self.forwarded = pair.forwarding()
@@ -420,7 +471,8 @@ class ShapingProxy:
             return dict(profile=self.profile.describe(), accepted_connections=self.accepted,
                         refused_connections=self.refused, delivered_client_to_server_bytes=self.delivered_up,
                         delivered_server_to_client_bytes=self.delivered_down, propagated_resets=self.resets,
-                        reset_drain_failures=self.drain_failures, interruption_forwarding=self.forwarded)
+                        reset_drain_failures=self.drain_failures, relayed_acks=self.relayed_acks,
+                        interruption_forwarding=self.forwarded)
 
     def stop(self):
         self.stopping.set()

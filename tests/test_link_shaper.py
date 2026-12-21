@@ -1,5 +1,6 @@
 """The M14 network-condition tools apply what they claim: RTT, rate cap, window,
 exact interruption offsets and unmodified bytes. Loopback only; no packet loss."""
+from collections import deque
 from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -387,6 +388,106 @@ class GatewayInterruptionTests(unittest.TestCase):
         self.assertEqual((status, body), (206, PAYLOAD[:100]))
         # New connection: handshake RTT plus one request/response RTT.
         self.assertGreaterEqual(elapsed, .2-EARLY); self.assertLess(elapsed, .2+LATE)
+
+
+
+class _RecordingSocket:
+    def __init__(self, fail=False): self.options = []; self.sent = []; self.fail = fail
+    def setsockopt(self, *option):
+        self.options.append(option)
+        if self.fail: raise OSError('closed')
+    def sendall(self, data): self.sent.append(data)
+
+
+class AckRelayTests(unittest.TestCase):
+    """The shaper flushes its ACK to the server only after the client acknowledged every forwarded byte."""
+    def pipe(self, unsent, queued=False):
+        pair = type('Pair', (), {})(); pair.closed = threading.Event()
+        pipe = _link_shaper._Pipe.__new__(_link_shaper._Pipe)
+        pipe.pair = pair; pipe.cond = threading.Condition(); pipe.queue = deque([(0, b'x')] if queued else [])
+        pipe.dest = object(); pipe.source = _RecordingSocket(); pipe.relayed_acks = 0
+        calls = []
+        def observed(sock):
+            self.assertIs(sock, pipe.dest); calls.append(sock)
+            value = unsent(len(calls))
+            if isinstance(value, Exception): raise value
+            return value
+        patches = dict(unsent_bytes=observed, _TCP_QUICKACK=12)
+        saved = {name: getattr(_link_shaper, name) for name in patches}
+        for name, value in patches.items(): setattr(_link_shaper, name, value)
+        self.addCleanup(lambda: [setattr(_link_shaper, n, v) for n, v in saved.items()])
+        return pipe, calls
+
+    def test_flushes_once_the_client_has_acknowledged_everything(self):
+        pipe, calls = self.pipe(lambda n: 0 if n == 3 else 512)
+        pipe._relay_ack()
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(pipe.source.options, [(socket.IPPROTO_TCP, 12, 1)])
+        self.assertEqual(pipe.relayed_acks, 1)
+
+    def test_queued_server_bytes_mean_nothing_is_held(self):
+        pipe, calls = self.pipe(lambda n: 0, queued=True)
+        pipe._relay_ack()
+        self.assertEqual((calls, pipe.source.options, pipe.relayed_acks), ([], [], 0))
+
+    def test_a_closing_pair_or_a_socket_error_ends_the_wait_without_a_flush(self):
+        pipe, _ = self.pipe(lambda n: 512)
+        threading.Timer(.05, pipe.pair.closed.set).start(); began = time.monotonic()
+        pipe._relay_ack()
+        self.assertLess(time.monotonic()-began, .05+LATE)
+        self.assertEqual((pipe.source.options, pipe.relayed_acks), ([], 0))
+        pipe, calls = self.pipe(lambda n: OSError('closed'))
+        pipe._relay_ack()
+        self.assertEqual((len(calls), pipe.source.options, pipe.relayed_acks), (1, [], 0))
+
+    def test_an_unacknowledging_client_bounds_the_wait(self):
+        pipe, _ = self.pipe(lambda n: 512)
+        saved = _link_shaper._ACK_RELAY_SECONDS; _link_shaper._ACK_RELAY_SECONDS = .05
+        self.addCleanup(setattr, _link_shaper, '_ACK_RELAY_SECONDS', saved)
+        began = time.monotonic(); pipe._relay_ack()
+        self.assertLess(time.monotonic()-began, .05+LATE)
+        self.assertEqual(pipe.source.options, [])
+
+    def test_the_upstream_socket_is_held_in_delayed_ack_mode_after_each_forwarded_write(self):
+        for fail in (False, True):
+            pipe, _ = self.pipe(lambda n: 0, queued=True)
+            pipe.dest = _RecordingSocket(fail); pipe.hold_acks = True; pipe.relay_acks = False
+            pipe.log = None; pipe.queued = 1; pipe.delivered = 0
+            pipe.pair.abort = lambda target: self.fail('an ACK-hold failure must not abort the pair')
+            worker = threading.Thread(target=pipe.write); worker.start()
+            with pipe.cond: self.assertTrue(pipe.cond.wait_for(lambda: pipe.delivered == 1, timeout=5))
+            pipe.pair.closed.set(); worker.join(timeout=5)
+            self.assertEqual(pipe.dest.sent, [b'x'])
+            self.assertEqual(pipe.dest.options, [(socket.IPPROTO_TCP, 12, 0)])
+
+    def test_the_profile_reports_whether_the_relay_applies(self):
+        expected = 'client-paced (TCP_QUICKACK)' if hasattr(socket, 'TCP_QUICKACK') else 'kernel default'
+        self.assertEqual(LinkProfile('ok').describe()['ack_relay'], expected)
+
+    @unittest.skipUnless(hasattr(socket, 'TCP_QUICKACK'), 'TCP_QUICKACK is Linux-only')
+    def test_a_promptly_acknowledging_client_is_not_held_by_the_shapers_delayed_ack(self):
+        # The upstream writes each head and body separately with Nagle on. Without
+        # the relay the shaper's own delayed ACK held every small body about 40 ms
+        # on a reused connection, whatever the client did.
+        with upstream() as port, shaped(port, LinkProfile('L0')) as proxy:
+            sock = socket.create_connection(('127.0.0.1', proxy.port)); elapsed = []
+            try:
+                for i in range(8):
+                    began = time.perf_counter()
+                    sock.sendall(f'GET /object HTTP/1.1\r\nHost: h\r\nRange: bytes={i}-{i+99}\r\n\r\n'.encode())
+                    data = b''
+                    while b'\r\n\r\n' not in data: data += sock.recv(65536)
+                    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_QUICKACK, 1)  # client: ACK the head now
+                    head, _, body = data.partition(b'\r\n\r\n')
+                    while len(body) < 100: body += sock.recv(65536)
+                    elapsed.append(time.perf_counter()-began)
+                    self.assertEqual(body, PAYLOAD[i:i+100])
+            finally:
+                sock.close()
+            stats = proxy.snapshot()
+        self.assertEqual(stats['accepted_connections'], 1)
+        self.assertGreaterEqual(stats['relayed_acks'], 7)
+        self.assertLess(statistics.median(elapsed[1:]), .02)
 
 
 if __name__ == '__main__':
