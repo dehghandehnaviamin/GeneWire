@@ -4,8 +4,10 @@
 //! every later thread inherits the block. One dedicated thread unblocks them
 //! for itself only; the handler writes the number to a non-blocking pipe and
 //! the thread, not signal context, records the first signal and cancels the
-//! token. A signal received before the thread starts stays pending and is
-//! delivered when it unblocks (P4).
+//! token. A signal received before the thread starts stays pending: Linux
+//! delivers it to the thread when it unblocks, and on macOS, where it stays
+//! pending on the main thread, the main thread takes it with sigwait once the
+//! thread is ready (P4). Either way it is recorded before admission.
 
 use std::io::{ErrorKind, Read};
 use std::os::fd::AsRawFd;
@@ -81,6 +83,7 @@ impl Signals {
         sys::install_signal_handlers(writer.as_raw_fd())?;
         let state = Arc::new(State::default());
         let shared = state.clone();
+        let main_token = token.clone();
         let thread = std::thread::Builder::new()
             .name("genewire-signal".into())
             .spawn(move || {
@@ -113,6 +116,17 @@ impl Signals {
             let mut flags = state.flags.lock().unwrap_or_else(|e| e.into_inner());
             while !flags.0 && !flags.1 {
                 flags = state.changed.wait(flags).unwrap_or_else(|e| e.into_inner());
+            }
+        }
+        // A signal left pending on this (main) thread is taken here: macOS
+        // does not move it to the thread that unblocks it (P4).
+        for number in sys::take_pending_job_signals() {
+            if state
+                .first
+                .compare_exchange(0, number, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+            {
+                main_token.cancel();
             }
         }
         Ok(Signals {

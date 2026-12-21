@@ -88,14 +88,19 @@ extern "C" fn on_signal(number: c_int) {
 pub fn install_signal_handlers(fd: RawFd) -> io::Result<()> {
     WAKE_FD.store(fd, Ordering::Relaxed);
     for number in JOB_SIGNALS {
-        // SAFETY: `action` is a zeroed local `sigaction` whose handler,
-        // empty mask and flags are set before sigaction reads it; `oldact`
-        // is null. `on_signal` is an `extern "C" fn(c_int)` that only performs
-        // async-signal-safe operations.
+        // SAFETY: `action` is a zeroed local `sigaction` whose handler, mask
+        // (initialized by sigemptyset before sigaddset) and flags are set
+        // before sigaction reads it; `oldact` is null. `on_signal` is an
+        // `extern "C" fn(c_int)` that only performs async-signal-safe
+        // operations. Both job signals are masked while either handler runs,
+        // so a second signal cannot overtake the first one's write (F29).
         let status = unsafe {
             let mut action: libc::sigaction = std::mem::zeroed();
             action.sa_sigaction = on_signal as extern "C" fn(c_int) as libc::sighandler_t;
             libc::sigemptyset(&mut action.sa_mask);
+            for masked in JOB_SIGNALS {
+                libc::sigaddset(&mut action.sa_mask, masked);
+            }
             action.sa_flags = 0;
             libc::sigaction(number, &action, std::ptr::null_mut())
         };
@@ -104,6 +109,51 @@ pub fn install_signal_handlers(fd: RawFd) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Consume the job signals still pending for the calling thread and return
+/// them in signal-number order.
+///
+/// On macOS a process-directed signal that arrived while every thread blocked
+/// it (before exec, or before the signal thread unblocked) stays pending on
+/// the main thread instead of moving to the thread that later unblocks it.
+/// The main thread therefore takes those signals itself once the signal
+/// thread is ready (P4). On Linux the signal thread has already taken them
+/// and this returns nothing.
+pub fn take_pending_job_signals() -> Vec<c_int> {
+    let mut taken = Vec::new();
+    // SAFETY: `pending` is a local `sigset_t` that sigemptyset initializes
+    // before sigpending fills it; sigismember only reads it.
+    let pending = unsafe {
+        let mut pending: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut pending);
+        if libc::sigpending(&mut pending) != 0 {
+            return taken;
+        }
+        pending
+    };
+    for number in JOB_SIGNALS {
+        // SAFETY: `pending` is initialized above; `one` is a local
+        // `sigset_t` initialized by sigemptyset before sigaddset and
+        // sigwait read it, and `received` is a live local. sigwait returns
+        // at once because `number` is pending and blocked in this thread; it
+        // removes the signal without running the handler.
+        let received = unsafe {
+            if libc::sigismember(&pending, number) != 1 {
+                continue;
+            }
+            let mut one: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut one);
+            libc::sigaddset(&mut one, number);
+            let mut received: c_int = 0;
+            if libc::sigwait(&one, &mut received) != 0 {
+                continue;
+            }
+            received
+        };
+        taken.push(received);
+    }
+    taken
 }
 
 /// Stop the handler from writing (the pipe is about to close).

@@ -249,15 +249,20 @@ pub fn run() -> i32 {
         Outcome::Envelope(result, code) => (envelope::dumps(&result), code),
     };
     let mut stdout = std::io::stdout().lock();
-    // A failed stdout write is exit 1, silently (J12 documented difference).
+    // A failed stdout write is exit 120, silently: CPython's status when the
+    // buffered envelope cannot be flushed at exit (RFC 0009 phase 2
+    // deviation; the silence is the J12 documented difference).
     match stdout
         .write_all(text.as_bytes())
         .and_then(|()| stdout.flush())
     {
         Ok(()) => code,
-        Err(_) => 1,
+        Err(_) => STDOUT_FAILURE,
     }
 }
+
+/// Exit status after a failed stdout write (Python's flush-at-exit status).
+pub const STDOUT_FAILURE: i32 = 120;
 
 /// Test-build exports of the shared vocabulary (RFC 0009 drift control).
 #[cfg(test)]
