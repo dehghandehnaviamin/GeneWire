@@ -317,9 +317,19 @@ def _category(failure):
 def _client_for(job):
     secret = None
     if job.control_token_env is not None:
-        secret = os.environ.get(job.control_token_env)
-        if not secret or len(secret.encode()) > 65536:
+        # Read the raw bytes: os.environ would surrogate-escape a non-UTF-8
+        # value (or decode it with a non-UTF-8 locale codec). RFC 0009 P6.
+        if os.supports_bytes_environ:
+            raw = os.environb.get(job.control_token_env.encode())
+        else:
+            raw = os.environ.get(job.control_token_env)
+            raw = None if raw is None else raw.encode("utf-8", "surrogatepass")
+        if not raw or len(raw) > 65536:
             raise ConfigError("control_token_env")
+        try:
+            secret = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ConfigError("control_token_env") from None
     factory=Client
     options={}
     if job.manifest is not None:

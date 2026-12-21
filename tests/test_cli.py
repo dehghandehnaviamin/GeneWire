@@ -323,6 +323,49 @@ raise SystemExit(status)
                 self.assertEqual(process.returncode,2,process.stderr)
                 self.assertEqual(len(seen),before)
 
+    def test_non_utf8_empty_and_oversized_tokens_are_invalid_config(self):
+        # RFC 0009 P6: the raw environment bytes must be non-empty, at most
+        # 65,536 bytes and valid UTF-8; otherwise exit 2 before any request.
+        name=b"GENEWIRE_SYNTHETIC_TOKEN"
+        fallback='''
+import os,sys
+os.supports_bytes_environ=False  # exercise the str-environment branch too
+from genewire.cli import main
+raise SystemExit(main([sys.argv[1],"--config",sys.argv[2]]))
+'''
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            with service() as (origin,seen,_):
+                path=config(root,origin,b"ABCD",control_token_env=name.decode())
+                for value in (b"secret-\xff-never-log",b"\xed\xa0\x80secret",b"\xc0\xafsecret",b"",b"x"*65537):
+                    for code in (None,fallback):
+                        with self.subTest(value=value[:16],fallback=code is not None):
+                            env=dict(os.environb);env[name]=value
+                            process,result=invoke("fetch",path,environment=env,code=code)
+                            self.assertEqual((process.returncode,process.stderr),(2,b""))
+                            self.assertEqual(result,{"operation":"fetch","ok":False,"error":"InvalidConfig",
+                                                     "field":"control_token_env"})
+                            self.assertNotIn(b"secret",process.stdout)
+                self.assertEqual(seen,[]);self.assertFalse((root/"output.bam").exists())
+            fixture=root/"source.bam";write_bam(fixture);data=fixture.read_bytes()
+            with service(data) as (origin,seen,_):
+                # A valid token read as bytes is still sent unchanged.
+                token=b"synthetic-"+b"t"*4086
+                path=config(root,origin,data,control_token_env=name.decode())
+                env=dict(os.environb);env[name]=token
+                process,result=invoke("fetch",path,environment=env)
+                self.assertEqual(process.returncode,0,process.stderr)
+                self.assertEqual(seen[0][1].get("authorization"),"Bearer "+token.decode())
+                self.assertNotIn(token[:64],process.stdout+process.stderr)
+                # Valid non-ASCII UTF-8 passes too and is sent as its UTF-8 bytes
+                # (http.server decodes header bytes as Latin-1).
+                (root/"output.bam").unlink();before=len(seen)
+                token="synthetic-é中".encode()
+                env[name]=token
+                process,result=invoke("fetch",path,environment=env)
+                self.assertEqual(process.returncode,0,process.stderr)
+                self.assertEqual(seen[before][1].get("authorization"),"Bearer "+token.decode("latin-1"))
+
     def test_sigint_and_sigterm_interrupt_native_wait_and_allow_fresh_recovery(self):
         for number in (signal.SIGINT,signal.SIGTERM):
             with self.subTest(signal=number),TemporaryDirectory() as directory:

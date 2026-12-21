@@ -103,7 +103,9 @@ zeros, or IPv6 without brackets, prefix or zone/scope ID (`fe80::1%en0` is
 refused); anything else is `InvalidConfig` with field `schema`. There is no
 ambient DNS fallback or cross-origin credential forwarding. Credentials are read
 from the named environment variable, never a CLI argument or config token field;
-the decoder receives a minimal environment. Privileged/same-user processes and
+an absent or empty value, one over 65,536 bytes, or one that is not valid UTF-8
+is `InvalidConfig` with field `control_token_env` before any request. The
+decoder receives a minimal environment. Privileged/same-user processes and
 an exploited decoder are outside the process-isolation guarantee.
 
 For recover/inspect/clean, add `expected_sha256`: 64 lowercase hexadecimal digits
