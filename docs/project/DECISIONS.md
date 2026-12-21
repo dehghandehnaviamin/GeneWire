@@ -1259,3 +1259,18 @@ Decisions record rationale and limits, not implementation claims.
     splits ranges into adjacent pieces could reopen C-4.
   - [Evidence](../benchmarks/htsget-ticket-ranges.md), informal and not a
     claim.
+- **C-2 credit counter race fixed (checks run 50818066156 failure):**
+  - **Symptom:** on ubuntu, `peak_prefetch_bytes` read 534,288 against the
+    524,288-byte credit.
+  - **Cause:** `Buffer::pop` and `Buffer::drop` returned credit permits before
+    removing the charge from the prefetch counter, so a woken prefetch task
+    could charge its allocation in between.
+  - **Scope:** only the counter overcounted. Real owned allocations were
+    always covered by held permits.
+  - **Fix:** the charge is now removed first. Debug builds assert
+    `prefetched ≤ granted` and `current_payload_bytes ≤ PAYLOAD_WINDOW` at
+    every change.
+  - **Tests:** a deterministic test reproduces the old interleaving, and a
+    one-byte peak test with a wrong expectation was corrected.
+  - **Acceptance:** C-2's acceptance stands. The fix changes the order of two
+    counter updates, not when data is fetched.
