@@ -1,5 +1,6 @@
 """An incomplete advisory response must never become a clean release check."""
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -135,6 +136,65 @@ class PackagedDecoderQualificationTests(unittest.TestCase):
         for label, (entries, name, error) in cases.items():
             with self.subTest(case=label), self.assertRaises(error):
                 self.check(entries, name)
+
+
+class PackagedFetchQualificationTests(unittest.TestCase):
+    """The artifact check requires a seam-free native genewire-fetch entry (RFC 0009 F31)."""
+
+    MAC = "genewire-0-cp310-abi3-macosx_11_0_arm64.whl"
+    LINUX = "genewire-0-cp310-abi3-manylinux_2_28_x86_64.whl"
+
+    def check(self, entries, name):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            with zipfile.ZipFile(path, "w") as archive:
+                for entry, payload, mode in entries:
+                    info = zipfile.ZipInfo(entry)
+                    info.external_attr = mode << 16
+                    archive.writestr(info, payload)
+            with zipfile.ZipFile(path) as archive:
+                return check_package.packaged_fetch(archive, name)
+
+    def test_valid_entry_is_described(self):
+        entry = "genewire/genewire-fetch"
+        mac = self.check([(entry, PackagedDecoderQualificationTests.MACHO, 0o100755)], self.MAC)
+        self.assertEqual((mac["wheel_entry"], mac["format"], mac["mode"]), (entry, "Mach-O 64-bit", "0o755"))
+        self.assertTrue(mac["fault_injection_marker_absent"])
+        linux = self.check([(entry, PackagedDecoderQualificationTests.ELF, 0o100755)],
+                           self.LINUX.replace("2_28", "2_38"))
+        self.assertEqual(linux["max_glibc_symbol_version"], "2.34")
+
+    def test_missing_unusable_or_fault_injection_builds_fail(self):
+        entry, macho, elf = ("genewire/genewire-fetch", PackagedDecoderQualificationTests.MACHO,
+                             PackagedDecoderQualificationTests.ELF)
+        cases = {
+            "missing": ([("genewire/genewire-bam-filter", macho, 0o100755)], self.MAC, KeyError),
+            "not-executable": ([(entry, macho, 0o100644)], self.MAC, RuntimeError),
+            "symlink": ([(entry, macho, 0o120755)], self.MAC, RuntimeError),
+            "script": ([(entry, b"#!/bin/sh\n", 0o100755)], self.MAC, RuntimeError),
+            "wrong-platform": ([(entry, elf, 0o100755)], self.MAC, RuntimeError),
+            "glibc-newer-than-tag": ([(entry, elf, 0o100755)], self.LINUX, RuntimeError),
+            "fault-variable": ([(entry, macho + b"GENEWIRE_FETCH_FAULT_OUTPUT\0", 0o100755)], self.MAC, RuntimeError),
+            "fault-marker": ([(entry, macho + b"genewire-fetch-fault-injection-build\0", 0o100755)], self.MAC,
+                             RuntimeError),
+        }
+        for label, (entries, name, error) in cases.items():
+            with self.subTest(case=label), self.assertRaises(error):
+                self.check(entries, name)
+
+    def test_fault_injection_build_is_rejected_and_product_build_accepted(self):
+        """The real binaries, when built: the product passes, the test build does not."""
+        root = Path(__file__).resolve().parents[1]
+        product = root / "python/genewire/genewire-fetch"
+        fault = os.environ.get("GENEWIRE_FETCH_FAULT_UNDER_TEST")
+        if not product.is_file() or not fault:
+            self.skipTest("built product and fault-injection binaries are required")
+        # The glibc bound of a local Linux build is not under test here.
+        name = self.MAC if sys.platform == "darwin" else "genewire-0-cp310-abi3-manylinux_2_99_x86_64.whl"
+        self.assertTrue(self.check([("genewire/genewire-fetch", product.read_bytes(), 0o100755)], name)
+                        ["fault_injection_marker_absent"])
+        with self.assertRaises(RuntimeError):
+            self.check([("genewire/genewire-fetch", Path(fault).read_bytes(), 0o100755)], name)
 
 
 if __name__=="__main__":unittest.main()

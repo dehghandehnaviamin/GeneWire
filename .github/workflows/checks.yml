@@ -41,6 +41,13 @@ jobs:
         run: |
           uv sync --locked --group test --group benchmark --extra analysis --reinstall-package genewire
           .venv/bin/python -m unittest discover -s tests -v
+      - name: Native fetch entry point against the shared contract (RFC 0009)
+        run: |
+          cargo +1.93.0 build --release --locked -p genewire-fetch --features fault-injection --target-dir target/fault
+          export GENEWIRE_FETCH_UNDER_TEST="$GITHUB_WORKSPACE/python/genewire/genewire-fetch"
+          export GENEWIRE_FETCH_FAULT_UNDER_TEST="$GITHUB_WORKSPACE/target/fault/release/genewire-fetch"
+          test -x "$GENEWIRE_FETCH_UNDER_TEST"
+          .venv/bin/python -m unittest -v tests.test_fetch_contract tests.test_fetch_entry_points tests.test_release_tools
       - name: Check draft-contract test references
         run: .venv/bin/python tools/check_contract.py --report "$RUNNER_TEMP/contract-index.json"
       - name: Recoverable BAM process and storage faults
