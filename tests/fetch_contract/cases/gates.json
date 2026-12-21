@@ -1,0 +1,202 @@
+{
+ "family": "gates",
+ "rfc": [
+  "J7"
+ ],
+ "description": "Pre-network gates; the destination is never touched.",
+ "cases": [
+  {
+   "id": "gates.destination-file",
+   "f": [
+    "F04"
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "gates.destination-dangling-symlink",
+   "f": [
+    "F04"
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "symlink",
+     "target": "missing"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "gates.destination-symlink-to-file",
+   "setup": [
+    {
+     "path": "real",
+     "kind": "file",
+     "content": "keep"
+    },
+    {
+     "path": "output.bam",
+     "kind": "symlink",
+     "target": "real"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "gates.destination-directory",
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "directory"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "gates.immutable-manifest-unsupported",
+   "f": [
+    "F10"
+   ],
+   "setup": [
+    {
+     "path": "manifest.json",
+     "kind": "manifest",
+     "profile": "ImmutableBamObject"
+    }
+   ],
+   "config": {
+    "set": {
+     "source_manifest": "manifest.json",
+     "source_version": "synthetic-v1"
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "Unsupported",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "gates.htsget-manifest",
+   "f": [
+    "F10"
+   ],
+   "differs": [
+    "J7-manifest-keys"
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    },
+    {
+     "path": "manifest.json",
+     "kind": "manifest",
+     "profile": "HtsgetBamRegional"
+    }
+   ],
+   "config": {
+    "set": {
+     "source_manifest": "manifest.json",
+     "source_version": "synthetic-v1"
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   },
+   "expect_by_entry": {
+    "native": {
+     "exit": 1,
+     "stdout": {
+      "error": "Unsupported",
+      "ok": false,
+      "operation": "fetch",
+      "signal_cleanup_complete": true
+     }
+    }
+   }
+  },
+  {
+   "id": "gates.missing-manifest-file",
+   "differs": [
+    "J7-manifest-keys"
+   ],
+   "config": {
+    "set": {
+     "source_manifest": "manifest.json",
+     "source_version": "synthetic-v1"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "source_manifest",
+     "ok": false,
+     "operation": "fetch"
+    }
+   },
+   "expect_by_entry": {
+    "native": {
+     "exit": 1,
+     "stdout": {
+      "error": "Unsupported",
+      "ok": false,
+      "operation": "fetch",
+      "signal_cleanup_complete": true
+     }
+    }
+   }
+  }
+ ]
+}

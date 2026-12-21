@@ -1,0 +1,487 @@
+{
+ "family": "config_file",
+ "rfc": [
+  "J2"
+ ],
+ "description": "Opening and checking the configuration file and the CA file.",
+ "cases": [
+  {
+   "id": "config_file.regular-0600",
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "config_file.mode-0400",
+   "config_mode": "0400",
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "config_file.mode-0700",
+   "config_mode": "0700",
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "config_file.mode-0644",
+   "f": [
+    "F03"
+   ],
+   "config_mode": "0644",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.mode-0640",
+   "f": [
+    "F03"
+   ],
+   "config_mode": "0640",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.mode-0602",
+   "f": [
+    "F03"
+   ],
+   "config_mode": "0602",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.exactly-65536-bytes",
+   "pad_to": 65536,
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "config_file.65537-bytes-valid-json",
+   "f": [
+    "F03"
+   ],
+   "pad_to": 65537,
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.65537-spaces",
+   "f": [
+    "F03"
+   ],
+   "config_raw": " ",
+   "config_raw_repeat": 65537,
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.empty",
+   "config_raw": "",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.final-symlink",
+   "f": [
+    "F03"
+   ],
+   "config_file": "symlink",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.dangling-symlink",
+   "f": [
+    "F03"
+   ],
+   "config_file": "dangling_symlink",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.hardlink",
+   "f": [
+    "F03"
+   ],
+   "config_file": "hardlink",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.fifo",
+   "f": [
+    "F03"
+   ],
+   "config_file": "fifo",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.directory",
+   "f": [
+    "F03"
+   ],
+   "config_file": "directory",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.missing",
+   "f": [
+    "F03"
+   ],
+   "config_file": "missing",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.missing-parent",
+   "f": [
+    "F03"
+   ],
+   "config_file": "missing_parent",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "config_file.empty-path-is-the-directory",
+   "argv": [
+    "--config",
+    ""
+   ],
+   "config_file": "missing",
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "configuration_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.empty-passes-read-then-client-refuses",
+   "f": [
+    "F02"
+   ],
+   "setup": [
+    {
+     "path": "ca.pem",
+     "kind": "file",
+     "content": "",
+     "mode": "0644"
+    }
+   ],
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "InvalidQuery",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.group-writable",
+   "setup": [
+    {
+     "path": "ca.pem",
+     "kind": "file",
+     "content": "x",
+     "mode": "0664"
+    }
+   ],
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "additional_ca_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.world-writable",
+   "setup": [
+    {
+     "path": "ca.pem",
+     "kind": "file",
+     "content": "x",
+     "mode": "0646"
+    }
+   ],
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "additional_ca_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.65537-bytes",
+   "setup": [
+    {
+     "path": "ca.pem",
+     "kind": "file",
+     "content": {
+      "$gen": "repeat",
+      "text": "x",
+      "count": 65537
+     },
+     "mode": "0644"
+    }
+   ],
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "additional_ca_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.missing",
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.symlink",
+   "setup": [
+    {
+     "path": "real.pem",
+     "kind": "file",
+     "content": "x",
+     "mode": "0644"
+    },
+    {
+     "path": "ca.pem",
+     "kind": "symlink",
+     "target": "real.pem"
+    }
+   ],
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "ca_file.directory",
+   "setup": [
+    {
+     "path": "ca.pem",
+     "kind": "directory"
+    }
+   ],
+   "config": {
+    "set": {
+     "additional_ca_file": "ca.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "additional_ca_file",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  }
+ ]
+}

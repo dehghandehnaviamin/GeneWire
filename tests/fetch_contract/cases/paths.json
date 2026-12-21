@@ -1,0 +1,158 @@
+{
+ "family": "paths",
+ "rfc": [
+  "J4"
+ ],
+ "description": "pathlib forms of destination; the workspace is validated but never created.",
+ "cases": [
+  {
+   "id": "paths.trailing-slash-normalized",
+   "config": {
+    "set": {
+     "destination": "output.bam/"
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "paths.dot-prefix-normalized",
+   "config": {
+    "set": {
+     "destination": "./output.bam"
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "paths.double-slash-normalized",
+   "setup": [
+    {
+     "path": "sub/output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "config": {
+    "set": {
+     "destination": "sub//output.bam"
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "paths.dotdot-kept",
+   "setup": [
+    {
+     "path": "sub/keep",
+     "kind": "file",
+     "content": "keep"
+    },
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "config": {
+    "set": {
+     "destination": "sub/../output.bam"
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "paths.absolute-destination",
+   "config": {
+    "set": {
+     "destination": "{root}/output.bam"
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "paths.workspace-not-created",
+   "config": {
+    "set": {
+     "workspace": "never-created"
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  }
+ ]
+}

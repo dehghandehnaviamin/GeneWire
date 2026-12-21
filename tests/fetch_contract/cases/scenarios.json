@@ -1,0 +1,131 @@
+{
+ "family": "scenarios",
+ "rfc": [
+  "J6",
+  "J9",
+  "J10",
+  "J11",
+  "J12"
+ ],
+ "description": "Runner-provided loopback service with a synthetic BAM.",
+ "cases": [
+  {
+   "id": "scenarios.success-with-token",
+   "f": [
+    "F01",
+    "F12"
+   ],
+   "server": "bam",
+   "config": {
+    "set": {
+     "control_token_env": "GENEWIRE_CONTRACT_TOKEN"
+    }
+   },
+   "env": {
+    "GENEWIRE_CONTRACT_TOKEN": "synthetic-secret-token"
+   },
+   "expect": {
+    "exit": 0,
+    "requests": {
+     "min": 2
+    },
+    "authorization": "control_only",
+    "p5": true,
+    "files": {
+     "output.bam": {
+      "mode": "0600"
+     }
+    },
+    "stdout_subset": {
+     "operation": "fetch",
+     "signal_cleanup_complete": true,
+     "ok": true,
+     "report": {
+      "state": "AnalysisComplete",
+      "error": null,
+      "exit_code": 0,
+      "output_committed": true,
+      "cleanup_complete": true,
+      "policy": "MappedReadOverlapBam",
+      "transport": {
+       "state": "TransportComplete",
+       "error": null,
+       "cleanup_complete": true,
+       "cleanup": "Complete",
+       "cleanup_error": null,
+       "phase": "Draining",
+       "retries": 0,
+       "may_have_partial_output": false,
+       "upstream_profile": "HtsgetBamRegional",
+       "capability_evidence": "Configured",
+       "output_kind": "UpstreamRegionalResponse",
+       "source_consistency": "Unverified",
+       "integrity": "TransportOnly",
+       "memory": {
+        "current_payload_bytes": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "scenarios.success-without-token",
+   "f": [
+    "F12"
+   ],
+   "server": "bam",
+   "expect": {
+    "exit": 0,
+    "requests": {
+     "min": 2
+    },
+    "authorization": "none",
+    "p5": true,
+    "files": {
+     "output.bam": {
+      "mode": "0600"
+     }
+    },
+    "stdout_subset": {
+     "operation": "fetch",
+     "signal_cleanup_complete": true,
+     "ok": true,
+     "report": {
+      "state": "AnalysisComplete",
+      "error": null,
+      "output_committed": true
+     }
+    }
+   }
+  },
+  {
+   "id": "scenarios.invalid-bam-not-published",
+   "f": [
+    "F05",
+    "F13"
+   ],
+   "server": "invalid_bam",
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "files": {
+     "output.bam": "absent"
+    },
+    "stdout_subset": {
+     "operation": "fetch",
+     "signal_cleanup_complete": true,
+     "ok": false,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "output_bytes": 0
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,195 @@
+{
+ "family": "arguments",
+ "rfc": [
+  "J1"
+ ],
+ "description": "Argument grammar. Argument errors never echo argv.",
+ "cases": [
+  {
+   "id": "arguments.missing-config",
+   "f": [
+    "F08"
+   ],
+   "argv": [],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "arguments",
+     "ok": false,
+     "operation": "arguments"
+    }
+   }
+  },
+  {
+   "id": "arguments.config-without-value",
+   "f": [
+    "F08"
+   ],
+   "argv": [
+    "--config"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "arguments",
+     "ok": false,
+     "operation": "arguments"
+    }
+   }
+  },
+  {
+   "id": "arguments.unknown-option-not-echoed",
+   "f": [
+    "F08"
+   ],
+   "argv": [
+    "--config",
+    "{config}",
+    "--private-secret-option"
+   ],
+   "no_echo": [
+    "private-secret-option"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "arguments",
+     "ok": false,
+     "operation": "arguments"
+    }
+   }
+  },
+  {
+   "id": "arguments.extra-positional-not-echoed",
+   "f": [
+    "F08"
+   ],
+   "argv": [
+    "--config",
+    "{config}",
+    "private-secret-positional"
+   ],
+   "no_echo": [
+    "private-secret-positional"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "arguments",
+     "ok": false,
+     "operation": "arguments"
+    }
+   }
+  },
+  {
+   "id": "arguments.equals-form",
+   "argv": [
+    "--config={config}"
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "arguments.relative-config-path",
+   "argv": [
+    "--config",
+    "job.json"
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "arguments.abbreviation",
+   "argv": [
+    "--conf",
+    "{config}"
+   ],
+   "differs": [
+    "J1-argument-grammar"
+   ],
+   "expect_by_entry": {
+    "native": {
+     "exit": 2,
+     "stdout": {
+      "error": "InvalidConfig",
+      "field": "arguments",
+      "ok": false,
+      "operation": "arguments"
+     }
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "arguments.help",
+   "argv": [
+    "--help"
+   ],
+   "differs": [
+    "J1-help-text"
+   ],
+   "expect": {
+    "exit": 0,
+    "stdout_text": "nonempty"
+   }
+  },
+  {
+   "id": "arguments.version",
+   "f": [
+    "F30"
+   ],
+   "invocation": "version",
+   "expect": {
+    "exit": 0,
+    "stdout_text": "version"
+   }
+  }
+ ]
+}

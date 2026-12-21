@@ -1,0 +1,2502 @@
+{
+ "family": "fields",
+ "rfc": [
+  "J3"
+ ],
+ "description": "Field checks, boundaries and check order. Accepted cases stop at the J7 destination gate.",
+ "cases": [
+  {
+   "id": "fields.unknown-key-not-echoed",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "unknown_secret": "do-not-echo"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-version",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "version"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-service",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "service"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-destinations",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "destinations"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-object_id",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "object_id"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-reference",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "reference"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-start",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "start"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-end",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "end"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.missing-destination",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "unset": [
+     "destination"
+    ]
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.version-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "version": true
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.version-2",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "version": 2
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.version-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "version": 1.0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.version-string",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "version": "1"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.service-empty",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "service": ""
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "service",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.service-number",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "service": 1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "service",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.service-control-char",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "service": "{origin}/reads/\u001f"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "service",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.service-del",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "service": "{origin}/reads/\u007f"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "service",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.service-c1",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "service": "{origin}/reads/\u0085"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "service",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.object-id-4097-bytes",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "object_id": {
+      "$gen": "repeat",
+      "text": "x",
+      "count": 4097
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "object_id",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.object-id-4096-bytes",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "object_id": {
+      "$gen": "repeat",
+      "text": "x",
+      "count": 4096
+     }
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.object-id-multibyte-over-limit",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "object_id": {
+      "$gen": "repeat",
+      "text": "\u00e9",
+      "count": 2049
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "object_id",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.reference-null",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "reference": null
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "reference",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destination-list",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destination": [
+      "output.bam"
+     ]
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destination",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.object-id-dot",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "object_id": "."
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.object-id-dotdot",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "object_id": ".."
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.object-id-three-dots",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "object_id": "..."
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.reference-star",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "reference": "*"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.start-negative",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "start": -1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.start-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "start": true
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.start-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "start": 99.0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.end-2-32",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "end": 4294967296
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.start-equals-end",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "end": 99
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.start-after-end",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "start": 102
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.full-coordinate-range",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "start": 0,
+     "end": 4294967295
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.max_source_bytes-zero",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_source_bytes": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_source_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_source_bytes-one",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_source_bytes": 1
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.max_source_bytes-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_source_bytes": 9223372036854775807
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.max_source_bytes-max-plus-one",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_source_bytes": 9223372036854775808
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_source_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_source_bytes-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_source_bytes": true
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_source_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_source_bytes-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_source_bytes": 1024.0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_source_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_output_bytes-zero",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_output_bytes": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_output_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_output_bytes-one",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_output_bytes": 1
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.max_output_bytes-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_output_bytes": 9223372036854775807
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.max_output_bytes-max-plus-one",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_output_bytes": 9223372036854775808
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_output_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_output_bytes-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_output_bytes": true
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_output_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.max_output_bytes-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "max_output_bytes": 1024.0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "max_output_bytes",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_ms-zero",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_ms": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_ms",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_ms-one",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_ms": 1
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_ms-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_ms": 86400000
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_ms-max-plus-one",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_ms": 86400001
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_ms",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_ms-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_ms": 1000.0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_ms",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-zero",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-negative",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": -1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-tiny",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": 1e-300
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": 86400
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-max-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": 86400.0
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-above-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": 86400.5
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": true
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.timeout_s-string",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_s": "1"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-zero",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "cleanup_timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-negative",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": -1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "cleanup_timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-tiny",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": 1e-300
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": 86400
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-max-float",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": 86400.0
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-above-max",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": 86400.5
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "cleanup_timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": true
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "cleanup_timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.cleanup_timeout_s-string",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": "1"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "cleanup_timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.loopback-int",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "loopback_http_for_tests": 1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "loopback_http_for_tests",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.loopback-null",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "loopback_http_for_tests": null
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "loopback_http_for_tests",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.loopback-false",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "loopback_http_for_tests": false
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-bad-name",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": "bad-name"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-empty",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": ""
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-lowercase",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": "token"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-leading-digit",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": "1TOKEN"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-number",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": 1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-128",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": "GENEWIRE_CONTRACT_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-129",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": "GENEWIRE_CONTRACT_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.token-env-null",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": null
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-empty",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {}
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-list",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": []
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-32",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "$gen": "origins",
+      "count": 32
+     }
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-33",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "$gen": "origins",
+      "count": 33
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-empty-origin",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "": {
+       "addresses": [
+        "127.0.0.1"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-policy-not-object",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": [
+       "127.0.0.1"
+      ]
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-no-addresses",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {}
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-extra-key",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": [
+        "127.0.0.1"
+       ],
+       "port": 1
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-addresses-string",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": "127.0.0.1"
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-addresses-empty",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": []
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-16-addresses",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": {
+        "$gen": "list",
+        "item": "127.0.0.1",
+        "count": 16
+       }
+      }
+     }
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-17-addresses",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": {
+        "$gen": "list",
+        "item": "127.0.0.1",
+        "count": 17
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-address-number",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": [
+        2130706433
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-ticket-auth-string",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": [
+        "127.0.0.1"
+       ],
+       "allow_ticket_authorization": "yes"
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-ticket-auth-true",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": [
+        "127.0.0.1"
+       ],
+       "allow_ticket_authorization": true
+      }
+     }
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.destinations-not-an-ip",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {
+      "{origin}": {
+       "addresses": [
+        "not-an-ip"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destination-empty",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destination": ""
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destination",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.destination-root-has-no-name",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destination": "/"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.workspace-empty",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "workspace": ""
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "workspace",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.workspace-number",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "workspace": 1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "workspace",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.source-version-without-manifest",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "source_version": "v1"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "source_manifest",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.source-manifest-without-version",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "source_manifest": "manifest.json"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "source_version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.expected-sha256-bad",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "expected_sha256": "bad"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "expected_sha256",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.expected-sha256-uppercase",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "expected_sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "expected_sha256",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.expected-sha256-valid-not-required",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "expected_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "fields.order-version-before-service",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "version": 2,
+     "service": ""
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "version",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-text-before-query",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "reference": "",
+     "start": -1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "reference",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-query-before-limits",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "end": 99,
+     "max_source_bytes": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "query",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-timeout-ms-before-timeout-s",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "timeout_ms": 0,
+     "timeout_s": 0
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "timeout_ms",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-timeouts-before-loopback",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "cleanup_timeout_s": 0,
+     "loopback_http_for_tests": 1
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "cleanup_timeout_s",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-token-env-before-destinations",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "control_token_env": "bad",
+     "destinations": {}
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "control_token_env",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-destinations-before-paths",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "destinations": {},
+     "destination": "/"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "destinations",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-paths-before-digest",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "workspace": "",
+     "expected_sha256": "bad"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "workspace",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
+   "id": "fields.order-digest-before-ca",
+   "f": [
+    "F02"
+   ],
+   "config": {
+    "set": {
+     "expected_sha256": "bad",
+     "additional_ca_file": "missing.pem"
+    }
+   },
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "expected_sha256",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  }
+ ]
+}
