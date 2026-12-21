@@ -1320,3 +1320,26 @@ Decisions record rationale and limits, not implementation claims.
     removes part of the same cost and so changes B7's remaining headroom.
     The prerequisite alignments P1–P6, three of which narrow what Python
     accepts, each need their own recorded decision first.
+- **B6 import trimming not accepted (run 50841825517; 454ad76 vs C-2 with
+  the counter fix at 15b5402):**
+  - **Measurement:** no benefit cell and no cost cell on either runner.
+    Elapsed is 0.94–1.00. The job got about 5–7 ms faster on ubuntu and
+    3–14 ms faster on macOS. Peak client RSS is 0.80–0.81 on ubuntu, a
+    secondary metric that cannot qualify a change on its own.
+  - **Decision:** the code is reverted on main. Its private replacement for
+    `tempfile.mkstemp` duplicates standard-library code on the security
+    path, and a gain of this size does not justify carrying it. C-2 remains
+    the accepted candidate. [Result](../benchmarks/bam-envelope-b6-results.md).
+  - **Boundary result, not a claim:** the run reports C2 holding in one
+    cell, ubuntu at 1,000,000 records on R200-100, at 0.796 against samtools
+    indexed remote. The C-2 run gave 0.809 in the same cell, B6 over C-2 is
+    1.00 there, macOS gives 0.84, and the measured commit is reverted. It is
+    not stated as a project claim unless a run of an accepted candidate
+    repeats it.
+  - **B7 thresholds from this run's medians (ubuntu, 100,000 records,
+    R20-100):** C2 against samtools indexed remote needs at least 44 ms
+    removed, and a per-change benefit needs at least 61 ms. The ubuntu L0
+    gap to samtools is 67.7 ms. On macOS, C2 in the same cell needs at least
+    95 ms removed, against an L0 gap of 106 ms. B7 can reach these only if
+    it removes nearly all the interpreter cost; this is a threshold, not a
+    prediction.

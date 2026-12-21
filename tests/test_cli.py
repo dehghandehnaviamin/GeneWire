@@ -17,12 +17,6 @@ from genewire import Cancellation, cli
 from test_python_stream import client, service, write_bam
 
 
-# Not needed by a plain fetch job: staging creates its file without tempfile
-# (and so without shutil and its compression modules), receipts import hashlib
-# only where they hash, and inspect/clean load genewire.jobs on first use.
-FETCH_DEFERRED = ("tempfile", "shutil", "bz2", "lzma", "hashlib", "genewire.jobs")
-
-
 def config(root, origin, data, **changes):
     value = dict(version=1, service=origin + "/reads/", destinations={origin: {"addresses": ["127.0.0.1"]}},
                  object_id="synthetic", reference="chrSynthetic", start=99, end=101,
@@ -52,77 +46,6 @@ class CliTests(unittest.TestCase):
         from importlib import metadata
         shown = subprocess.run([sys.executable, "-I", "-m", "genewire", "--version"], capture_output=True, text=True, timeout=30)
         self.assertEqual((shown.returncode, shown.stdout, shown.stderr), (0, metadata.version("genewire") + "\n", ""))
-
-    def test_cli_import_defers_modules_the_fetch_path_does_not_need(self):
-        probe = ("import json, sys, genewire.cli; "
-                 f"print(json.dumps([m for m in {list(FETCH_DEFERRED)!r} if m in sys.modules]))")
-        imported = subprocess.run([sys.executable, "-I", "-c", probe], capture_output=True, text=True, timeout=30)
-        self.assertEqual((imported.returncode, imported.stderr), (0, ""))
-        self.assertEqual(json.loads(imported.stdout), [])
-        # Deferred names stay importable from their previous modules.
-        import tempfile
-        from genewire import analysis, jobs, recovery
-        from genewire.cli import clean_bam_job, inspect_bam_job
-        self.assertIs(inspect_bam_job, jobs.inspect_bam_job)
-        self.assertIs(clean_bam_job, jobs.clean_bam_job)
-        self.assertIs(analysis.tempfile, tempfile)
-        self.assertIs(recovery.hashlib, hashlib)
-        for module in (cli, analysis, recovery):
-            with self.assertRaises(AttributeError):
-                module.not_a_genewire_name
-
-    def test_fetch_job_completes_without_loading_deferred_modules(self):
-        code = ("import json, sys\nfrom genewire.cli import main\n"
-                "code = main(['fetch', '--config', sys.argv[1]])\n"
-                f"print(json.dumps([m for m in {list(FETCH_DEFERRED)!r} if m in sys.modules]), file=sys.stderr)\n"
-                "raise SystemExit(code)\n")
-        with TemporaryDirectory() as directory:
-            root = Path(directory); fixture = root / "source.bam"; write_bam(fixture); data = fixture.read_bytes()
-            with service(data) as (origin, _, _):
-                path = config(root, origin, data)
-                process = subprocess.run([sys.executable, "-I", "-c", code, str(path)],
-                                         capture_output=True, text=True, timeout=30)
-                self.assertEqual(process.returncode, 0, process.stderr)
-                self.assertEqual(json.loads(process.stdout)["report"]["state"], "AnalysisComplete")
-                self.assertEqual(json.loads(process.stderr.splitlines()[-1]), [])
-                self.assertTrue((root / "output.bam").exists())
-
-    def test_help_width_and_text_match_the_stock_argparse_formatter(self):
-        import argparse
-        import fcntl
-        import pty
-        import struct
-        import termios
-        base = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")}
-        def layouts():
-            ours, stock = cli._HelpFormatter("genewire"), argparse.HelpFormatter("genewire")
-            return [(f._width, f._max_help_position) for f in (ours, stock)]
-        def help_text(arguments):
-            output = io.StringIO()
-            with redirect_stdout(output), self.assertRaises(SystemExit):
-                cli.main(arguments)
-            return output.getvalue()
-        for columns in (None, "40", "200", "0", "-3", "junk"):
-            with patch.dict(os.environ, base if columns is None else dict(base, COLUMNS=columns), clear=True):
-                ours, stock = layouts()
-                self.assertEqual(ours, stock, columns)
-                shown = [help_text(["--help"]), help_text(["fetch", "--help"])]
-                with patch.object(cli, "_HelpFormatter", argparse.HelpFormatter):
-                    self.assertEqual(shown, [help_text(["--help"]), help_text(["fetch", "--help"])])
-        with patch.dict(os.environ, base, clear=True), patch.object(sys, "__stdout__", None):
-            self.assertEqual(*layouts())
-        leader, follower = pty.openpty()
-        try:
-            fcntl.ioctl(follower, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 133, 0, 0))
-            with open(follower, "w", closefd=False) as terminal, patch.object(sys, "__stdout__", terminal):
-                for environment in (base, dict(base, LINES="10"), dict(base, COLUMNS="90")):
-                    with patch.dict(os.environ, environment, clear=True):
-                        ours, stock = layouts()
-                        self.assertEqual(ours, stock)
-                        self.assertEqual(ours[0], 88 if "COLUMNS" in environment else 131)
-        finally:
-            os.close(leader)
-            os.close(follower)
 
     def observe(self, **value):
         self.__dict__.setdefault("cli_observations", []).append(value)

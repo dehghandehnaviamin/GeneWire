@@ -1,0 +1,402 @@
+{
+ "source_commit": "454ad769ecb3f2be25f17f439bd2ae88f1b46088",
+ "workflow": "M14 envelope matrix (.github/workflows/envelope.yml), workflow_dispatch",
+ "workflow_run_id": 50841825517,
+ "workflow_url": "https://github.com/dehghandehnaviamin/GeneWire/actions/runs/50841825517",
+ "workflow_conclusion": "failure",
+ "conclusion_reason": "in both jobs the \"Amendment A1 envelope matrix\" step exited 1 because the report has successful=false (10 failed observations on ubuntu and 14 on macOS); every failed observation is a samtools indexed remote C3 or stall cell that completed inside the interrupted attempt; the reports were written with cells_reported=true and uploaded",
+ "scope": "M14 B6 per-change run: candidate 454ad76 (fetch-path import trimming) vs previous accepted candidate 15b5402 (C-2 with the counter fix), amendments A1 and A2",
+ "results_document": "docs/benchmarks/bam-envelope-b6-results.md",
+ "artifact_zip": {
+  "envelope-ubuntu-latest": {
+   "sha256": "70ce2b84cb9f1ee600bc1832d65f29294912263a00cb461e9d115a37f851e8b9",
+   "bytes": 202279
+  },
+  "envelope-macos-latest": {
+   "sha256": "b0c76b975ba172434b25664e6f0c8ee66c18108abc85e62313ac69ab094a7bb8",
+   "bytes": 217067
+  }
+ },
+ "derived_files_note": "each <runner>-envelope-derived.json is the raw envelope.json from the artifact with only the top-level \"observations\" array removed; all other top-level keys are unchanged and in the original order. The raw reports are not committed; they are bound here by SHA-256 and were taken from the run artifacts listed under artifact_zip",
+ "jobs": [
+  {
+   "runner": "ubuntu",
+   "job_id": 156915731277,
+   "conclusion": "failure",
+   "failed_step": "Amendment A1 envelope matrix",
+   "envelope_report": {
+    "raw_sha256": "2f510ef99f6e1061df7faef0436d47677cc4fd675548488869a689f8443441aa",
+    "raw_bytes": 4475233,
+    "raw_observations": 864,
+    "observations_omitted": true,
+    "derived_file": "ubuntu-envelope-derived.json",
+    "derived_sha256": "9733255a524bb766074c312ce0fa01b9a05529b9010700db4b321834cc4736ef",
+    "derived_bytes": 239174
+   },
+   "artifact_report_sha256": {
+    "envelope.json": "2f510ef99f6e1061df7faef0436d47677cc4fd675548488869a689f8443441aa",
+    "frozen-baseline.json": "5b67c4c841ad38ef387e863f6f8ae2286726712515e0372df20373fd749d7aac",
+    "package.json": "b9f9d1ce125828b0c4cc49cb85fa549ddc63fead7b10ca9d7d13419bf570de0c",
+    "previous-package.json": "3c56ceab134c7981119db1b6a0ae2527c730610b724b8c8db048ac795d98e8fa",
+    "reference-build.json": "68ee1777ea4fdefddd15d14b304d27a8d5cbc0b558fce8f37bdbb6aa127de36d"
+   },
+   "key_results": {
+    "successful": false,
+    "qualifying_matrix": true,
+    "cells_reported": true,
+    "failed_observations": 10,
+    "unavailable_observations": 0,
+    "wall_seconds": 3263.1,
+    "calibration_usable": {
+     "L0": true,
+     "R20-100": true,
+     "R80-25": true,
+     "R200-100": true
+    },
+    "upstream_ack": {
+     "L0": "immediate",
+     "R20-100": "immediate",
+     "R80-25": "immediate",
+     "R200-100": "immediate"
+    },
+    "previous_candidate_commit": "15b54029258a77486996d6f5405d418a5c8a3880",
+    "claims": [
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R200-100",
+      "holds": true,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     }
+    ]
+   }
+  },
+  {
+   "runner": "macos",
+   "job_id": 156915731754,
+   "conclusion": "failure",
+   "failed_step": "Amendment A1 envelope matrix",
+   "envelope_report": {
+    "raw_sha256": "49a6097f8422ea8405b5ee3aafab784038b7a72a8884a562f4eba5a2f5c9134d",
+    "raw_bytes": 4484412,
+    "raw_observations": 864,
+    "observations_omitted": true,
+    "derived_file": "macos-envelope-derived.json",
+    "derived_sha256": "2450a6b6a43e14d56718712255687b5a359a2950ba2cdcb2ce3dc1db304253c9",
+    "derived_bytes": 239403
+   },
+   "artifact_report_sha256": {
+    "envelope.json": "49a6097f8422ea8405b5ee3aafab784038b7a72a8884a562f4eba5a2f5c9134d",
+    "frozen-baseline.json": "ee48861d1861c451b8b4a864907204609d80bc4bffd54036584fcfe96496cf7c",
+    "package.json": "39219c74680b6d87ec28700f304102db2279cdc93d705186ad38e51cb76a178e",
+    "previous-package.json": "f1e1218ee703e23215da4849fa0b9cf9ec575176a81b41198e3cbda01d5e7a87",
+    "reference-build.json": "88f9e7acfde3a9eaae87e270ad106ed437ea26ece5b344ceb4c3107e2d2c2d7d"
+   },
+   "key_results": {
+    "successful": false,
+    "qualifying_matrix": true,
+    "cells_reported": true,
+    "failed_observations": 14,
+    "unavailable_observations": 0,
+    "wall_seconds": 3444.6,
+    "calibration_usable": {
+     "L0": true,
+     "R20-100": true,
+     "R80-25": true,
+     "R200-100": true
+    },
+    "upstream_ack": {
+     "L0": "kernel default",
+     "R20-100": "kernel default",
+     "R80-25": "kernel default",
+     "R200-100": "kernel default"
+    },
+    "previous_candidate_commit": "15b54029258a77486996d6f5405d418a5c8a3880",
+    "claims": [
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 100000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R80-25",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C2",
+      "source_records": 1000000,
+      "link": "R200-100",
+      "holds": false,
+      "scope": "RTT/bandwidth profile, loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I75",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_indexed_remote",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I50",
+      "label_metrics": [
+       "t_ic_ns"
+      ],
+      "holds": false,
+      "scope": "loss not emulated; T_ic only, B_ic descriptive (the gateway counts bytes htslib abandoned)"
+     },
+     {
+      "claim": "C3",
+      "comparator": "samtools_htsget",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": false,
+      "scope": "loss not emulated"
+     },
+     {
+      "claim": "C3",
+      "comparator": "full_copy",
+      "source_records": 1000000,
+      "link": "R20-100",
+      "interruption_id": "I25",
+      "label_metrics": [
+       "t_ic_ns",
+       "b_ic_bytes"
+      ],
+      "holds": true,
+      "scope": "loss not emulated"
+     }
+    ]
+   }
+  }
+ ],
+ "note_candidate_wheel": "the envelope jobs build and qualify their own candidate and previous-candidate wheels"
+}

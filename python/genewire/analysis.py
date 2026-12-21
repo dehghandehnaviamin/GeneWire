@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import errno
 import math
 import os
 from pathlib import Path
@@ -11,7 +10,7 @@ import selectors
 import signal
 import stat
 import subprocess
-import sys
+import tempfile
 import threading
 import time
 from typing import Callable, Sequence
@@ -21,52 +20,6 @@ from . import Cancellation, GeneWireError, Report, Stream
 # RFC 0006 decoder executable, installed beside this module by the wheel.
 DECODER_NAME = "genewire-bam-filter"
 _DECODER_THREADS = 1
-# tempfile's candidate-name alphabet; recovery's workspace scan accepts it.
-_STAGE_CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789_"
-
-
-def __getattr__(name: str):
-    # ``tempfile`` was a module global before staging stopped importing it.
-    if name == "tempfile":
-        import tempfile
-        return tempfile
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-def _stage_name() -> str:
-    """Eight unpredictable characters from tempfile's alphabet, without modulo bias."""
-    name: list[str] = []
-    while len(name) < 8:
-        for byte in os.urandom(8):
-            # 222 is the largest multiple of the 37-character alphabet below 256.
-            if byte < 222 and len(name) < 8:
-                name.append(_STAGE_CHARACTERS[byte % 37])
-    return "".join(name)
-
-
-# CPython 3.14's tempfile.TMP_MAX (not os.TMP_MAX, which is far larger).
-_STAGE_ATTEMPTS = 20
-
-
-def _mkstemp(prefix: str, suffix: str, directory: str | os.PathLike[str]) -> tuple[int, str]:
-    """``tempfile.mkstemp(suffix, prefix, directory)`` for str names, without tempfile.
-
-    Same open flags (O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW; the descriptor is not
-    inheritable), mode 0o600, eight-character name alphabet, absolute result,
-    audit event and 20 attempts on name collisions (tempfile.TMP_MAX). Only the random source
-    differs (os.urandom). Importing tempfile also imports shutil and its
-    compression modules, which the fetch path never uses.
-    """
-    directory = os.path.abspath(directory)
-    flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    for _ in range(_STAGE_ATTEMPTS):
-        file = os.path.join(directory, prefix + _stage_name() + suffix)
-        sys.audit("tempfile.mkstemp", file)
-        try:
-            return os.open(file, flags, 0o600), file
-        except FileExistsError:
-            continue
-    raise FileExistsError(errno.EEXIST, "No usable temporary file name found")
 
 
 def _decoder_path() -> str:
@@ -194,7 +147,7 @@ def _supervise(
         # Resolved inside the gate so that a missing decoder still cancels and
         # closes the stream and reports like any other decoder failure.
         arguments = list(command() if callable(command) else command)
-        fd, stage = _mkstemp(".genewire-", ".partial", target.parent)
+        fd, stage = tempfile.mkstemp(prefix=".genewire-", suffix=".partial", dir=target.parent)
         output = os.fdopen(fd, "wb")
         process = subprocess.Popen(
             arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

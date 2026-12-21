@@ -265,7 +265,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 A2: native filter stage counters and local profile ([informal](../benchmarks/bam-filter-stages.md)).
 - [x] M14 A3: product job stage trace ([informal](../benchmarks/bam-job-stages.md)).
 - [x] M14 A3 retrace on current main: start-up/import/exit 79.6 of 100.9 ms at 100k; relay residual ≤ ~9 ms ([informal](../benchmarks/bam-job-stages.md#current-main-trace-2026-12-21)).
-- [ ] M14 B6: client start-up reduction without behavior change (lazy `--version` metadata done; import trimming on the `fetch` path next).
+- [x] M14 B6: client start-up reduction; lazy `--version` kept, fetch-path import trimming not accepted (0.94–1.00, no benefit cell) and reverted ([result](../benchmarks/bam-envelope-b6-results.md)).
 - [ ] M14 B7: native `fetch` entry point without a CPython interpreter; [RFC 0009](../rfcs/0009-native-fetch-entry-point.md) drafted (proposed; open questions and P1–P6 alignment pending), then implementation with job-contract checks.
 - [x] M14 A4/A5: shaped link, exact interruptions and the predeclared [envelope protocol](../benchmarks/bam-envelope.md); Linux drain path first exercised in CI.
 - [x] M14 A4: envelope harness and local calibration pilot (diagnostic).
