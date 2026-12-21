@@ -11,8 +11,9 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Mutex, MutexGuard, Weak,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
+    task::{Context, Poll},
     thread,
     time::{Duration, Instant, SystemTime},
 };
@@ -30,8 +31,11 @@ const PREFETCH_BYTES: usize = 512 * 1024;
 /// credit reservation. Library fragments are views that pin the library's whole
 /// read buffer, so a task holds at most one uncopied view at a time.
 const COALESCE_BYTES: usize = 64 * 1024;
-/// RFC 0008: prefetch stays off unless every prefetching request can hold one
-/// allocation reservation.
+/// RFC 0008: prefetch stays off below two allocation reservations. At this
+/// minimum only two prefetching requests can hold a reservation at once; with
+/// `parallel_ranges` = 4 the third waits for credit. That delays it but cannot
+/// deadlock: the reader never waits for credit, and promotion cancels a
+/// waiting reservation.
 const MIN_PREFETCH_BYTES: usize = 2 * COALESCE_BYTES;
 /// RFC 0008: the least window space kept for one current-block fragment.
 const HEAD_FRAGMENT_RESERVE: usize = 1024 * 1024;
@@ -116,6 +120,8 @@ struct Shared {
     /// RFC 0008: every prefetch task, including one whose slot was dropped
     /// during promotion; close waits until it is empty.
     tasks: TaskTracker,
+    /// RFC 0008: a tracked task panicked, whether or not a handle is joined.
+    task_panicked: AtomicBool,
 }
 impl Shared {
     fn new(profile: UpstreamProfile) -> Self {
@@ -139,6 +145,7 @@ impl Shared {
             reader_bytes: AtomicUsize::new(0),
             prefetched: AtomicUsize::new(0),
             tasks: TaskTracker::new(),
+            task_panicked: AtomicBool::new(false),
         }
     }
     /// Record the reader's share; the caller holds the report lock.
@@ -605,7 +612,7 @@ impl Stream {
                 }
                 // Includes a task whose slot was dropped during promotion.
                 shared.tasks.wait().await;
-                panicked
+                panicked || shared.task_panicked.load(Ordering::SeqCst)
             })
             .await
         });
@@ -661,6 +668,32 @@ struct AbortOnDrop<T>(JoinHandle<T>);
 impl<T> Drop for AbortOnDrop<T> {
     fn drop(&mut self) {
         self.0.abort();
+    }
+}
+
+/// RFC 0008: a prefetch task registered with the query's tracker that records
+/// its own panic, so close reports it even when no slot handle is joined.
+fn tracked<F: Future>(shared: &Arc<Shared>, task: F) -> impl Future<Output = F::Output> + use<F> {
+    shared.tasks.track_future(PanicFlagged {
+        task: Box::pin(task),
+        shared: shared.clone(),
+    })
+}
+struct PanicFlagged<F> {
+    task: std::pin::Pin<Box<F>>,
+    shared: Arc<Shared>,
+}
+impl<F: Future> Future for PanicFlagged<F> {
+    type Output = F::Output;
+    fn poll(self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<F::Output> {
+        let this = self.get_mut();
+        match catch_unwind(AssertUnwindSafe(|| this.task.as_mut().poll(cx))) {
+            Ok(poll) => poll,
+            Err(panic) => {
+                this.shared.task_panicked.store(true, Ordering::SeqCst);
+                std::panic::resume_unwind(panic)
+            }
+        }
     }
 }
 
@@ -1084,17 +1117,20 @@ impl Reader {
                 continue;
             }
             let promote = CancellationToken::new();
-            let task = shared.tasks.spawn(prefetch(
-                shared.clone(),
-                owner.config.clone(),
-                owner.transport.clone(),
-                (
-                    url.clone(),
-                    headers.clone(),
-                    *range,
-                    identity.as_deref().cloned(),
+            let task = tokio::spawn(tracked(
+                shared,
+                prefetch(
+                    shared.clone(),
+                    owner.config.clone(),
+                    owner.transport.clone(),
+                    (
+                        url.clone(),
+                        headers.clone(),
+                        *range,
+                        identity.as_deref().cloned(),
+                    ),
+                    promote.clone(),
                 ),
-                promote.clone(),
             ));
             self.slots.push_back(Slot {
                 index,
@@ -1825,18 +1861,16 @@ mod tests {
     fn a_retried_close_still_waits_for_an_unconfirmed_prefetch_task() {
         let (_client, stream) = local();
         let shared = stream.inner.shared.clone();
-        // A task that cannot observe abort while it blocks its worker.
+        // A task that cannot observe abort while it blocks its worker. It is
+        // deliberately not tracked: only `unjoined` makes a retried close
+        // wait for it.
         let started = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let flag = started.clone();
-        let task = stream
-            .inner
-            .owner
-            .runtime
-            .spawn(shared.tasks.track_future(async move {
-                flag.store(true, Ordering::SeqCst);
-                thread::sleep(Duration::from_millis(300));
-                Outcome::Failed(Error::new(Category::Cancelled))
-            }));
+        let task = stream.inner.owner.runtime.spawn(async move {
+            flag.store(true, Ordering::SeqCst);
+            thread::sleep(Duration::from_millis(300));
+            Outcome::Failed(Error::new(Category::Cancelled))
+        });
         while !started.load(Ordering::SeqCst) {
             thread::sleep(Duration::from_millis(1));
         }
@@ -1856,10 +1890,28 @@ mod tests {
             Category::CleanupTimeout
         );
         assert!(!stream.result().cleanup_complete);
+        assert!(shared.tasks.is_empty());
         thread::sleep(Duration::from_millis(350));
         stream.close().unwrap();
         assert_eq!(stream.result().cleanup, Cleanup::Complete);
         assert!(lock(&stream.inner.unjoined).is_empty());
+    }
+
+    #[test]
+    fn a_panic_in_a_task_without_a_slot_is_reported_by_close() {
+        let (_client, stream) = local();
+        let shared = stream.inner.shared.clone();
+        // Like a promoted task whose slot was dropped: tracked, no handle.
+        let ended = stream.inner.owner.runtime.spawn(tracked(&shared, async {
+            panic!("synthetic prefetch panic");
+        }));
+        let joined = stream.inner.owner.runtime.block_on(ended);
+        assert!(joined.unwrap_err().is_panic());
+        assert!(lock(&stream.inner.reader).slots.is_empty());
+        assert_eq!(
+            stream.close().unwrap_err().category,
+            Category::InternalFailure
+        );
         assert!(shared.tasks.is_empty());
     }
 
