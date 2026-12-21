@@ -1274,3 +1274,12 @@ Decisions record rationale and limits, not implementation claims.
     one-byte peak test with a wrong expectation was corrected.
   - **Acceptance:** C-2's acceptance stands. The fix changes the order of two
     counter updates, not when data is fetched.
+- **C-5 rejected (run 50818078604; branch m14-c5-candidate 936c7b1 vs C-2
+  at 8d44524):**
+  - **Measurement:** no benefit cell and no cost cell on either runner; the
+    best cells are 0.88–0.89 at R80-25 with 100,000 records.
+  - **Review:** found no security defect, but one confirmed availability
+    regression. When the service has several addresses and one does not
+    answer, queries fail.
+  - **Decision:** C-5 is not merged into main. C-2 remains the accepted
+    candidate. [Result](../benchmarks/bam-envelope-c5-results.md).

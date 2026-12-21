@@ -279,7 +279,7 @@ See the [performance cycle](PERFORMANCE-CYCLE.md).
 - [x] M14 C-1: one idle socket per cached origin with the Linux delayed-ACK flush; accepted under A2 ([result](../benchmarks/bam-envelope-c1-results.md)).
 - [x] M14 C-2: bounded parallel ranges (RFC 0008); accepted against C-1 ([result](../benchmarks/bam-envelope-c2-results.md)).
 - [x] M14 C-4: not built; the pinned server's tickets have no adjacent ranges ([evidence](../benchmarks/htsget-ticket-ranges.md)).
-- [ ] M14 C-5: pre-connect the data socket while the ticket request is in flight.
+- [x] M14 C-5: rejected; no benefit cell and a reviewed regression ([result](../benchmarks/bam-envelope-c5-results.md)).
 - [ ] M14 C-3: fetch/decode overlap and the ~30 ms relay residual.
 - [ ] M14 D: interruption-to-completion study against restarting baselines.
 - [ ] M15: real open-access region use case with variant-call equivalence.
