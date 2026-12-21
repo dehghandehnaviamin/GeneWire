@@ -1,4 +1,5 @@
-"""RFC 0004 phase 2 through the binding: actual accepted and live sockets, not cache counters."""
+"""RFC 0004 phase 2 and RFC 0008 through the binding: actual accepted and live
+sockets, not cache counters."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +19,9 @@ from _link_shaper import LinkProfile
 from check_transport import certificate, service
 
 ETAG = '"transport-v1"'
+# RFC 0008 default (not configurable through the binding): data requests in
+# flight per htsget query, and idle sockets kept per cached data entry.
+PARALLEL_RANGES = 3
 
 
 def consume(client, origin, data, start=0, end=None):
@@ -107,7 +111,7 @@ class TransportReuseTests(unittest.TestCase):
                             stream.read_chunk(8)
                 self.assertEqual(snapshot()['requests'], 0)
 
-    def test_simultaneous_queries_keep_at_most_one_idle_socket(self):
+    def test_simultaneous_queries_keep_at_most_the_data_entry_idle_bound(self):
         data = b'ABCDEFGHIJKL'; barrier = threading.Barrier(4)
         with service(data, 'http-keepalive') as (origin, reset, snapshot):
             reset()
@@ -125,7 +129,9 @@ class TransportReuseTests(unittest.TestCase):
                 self.assertEqual(network['requests'], 4)
                 self.assertLessEqual(network['accepted_tcp_connections'], 4)
                 self.assertLessEqual(network['peak_active_connections'], 4)
-                self.assertEqual(network['server_connections_after_child_exit'], 1)
+                # A data entry keeps up to PARALLEL_RANGES idle sockets (RFC 0008).
+                self.assertGreaterEqual(network['server_connections_after_child_exit'], 1)
+                self.assertLessEqual(network['server_connections_after_child_exit'], PARALLEL_RANGES)
                 self.assertEqual(consume(client, origin, data)[0], data)
                 self.assertEqual(snapshot()['accepted_tcp_connections'], network['accepted_tcp_connections'])
             finally:
@@ -146,7 +152,10 @@ class TransportReuseTests(unittest.TestCase):
                 # The link snapshot waits until every client socket has closed.
                 observed = meter.snapshot()
                 self.assertEqual(observed['requests'], 8)
-                self.assertEqual(observed['link']['accepted_connections'], 2)
+                # One control socket plus at most PARALLEL_RANGES data sockets,
+                # all reused by the second query (RFC 0004 phase 2, RFC 0008).
+                self.assertGreaterEqual(observed['link']['accepted_connections'], 2)
+                self.assertLessEqual(observed['link']['accepted_connections'], 1+PARALLEL_RANGES)
                 self.assertEqual(observed['link']['refused_connections'], 0)
 
 

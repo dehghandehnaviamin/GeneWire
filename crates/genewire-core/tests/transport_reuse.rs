@@ -407,6 +407,9 @@ fn htsget_queries_use_one_control_and_one_data_socket() {
     });
     let mut config = config_for(&[&server.origin]);
     config.control_token = Some("synthetic-control".into());
+    // The C-1 baseline: RFC 0008 parallel ranges disabled. The parallel case
+    // is in tests/parallel_ranges.rs.
+    config.limits.parallel_ranges = 1;
     let client = Client::new(config).unwrap();
     for round in 1..=2 {
         let stream = client
@@ -503,14 +506,18 @@ fn credentialed_data_requests_are_never_pooled() {
     stream.close().unwrap();
     let requests = server.requests();
     assert_eq!((requests.len(), server.accepted()), (3, 3));
+    // RFC 0008 may issue both data requests at once; their order is not fixed.
+    let mut credentials = requests[1..]
+        .iter()
+        .map(|(_, r)| header(r, "authorization"))
+        .collect::<Vec<_>>();
+    credentials.sort();
     assert_eq!(
-        header(&requests[1].1, "authorization"),
-        Some("Bearer ticket-a")
+        credentials,
+        [Some("Bearer ticket-a"), Some("Bearer ticket-b")]
     );
-    assert_eq!(
-        header(&requests[2].1, "authorization"),
-        Some("Bearer ticket-b")
-    );
+    // Each credential used its own connection.
+    assert_ne!(requests[1].0, requests[2].0);
     let stats = client.transport_stats();
     assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 1));
     // Uncached sockets are not idle in any pool; only the control socket remains.
@@ -886,12 +893,10 @@ fn a_rejected_complete_response_may_be_reused_and_the_next_response_is_validated
 fn four_concurrent_queries_over_six_origins_stay_within_the_socket_bound() {
     let servers = Arc::new((0..6).map(|_| keepalive()).collect::<Vec<_>>());
     let origins = servers.iter().map(|s| s.origin.clone()).collect::<Vec<_>>();
-    let client = Arc::new(
-        Client::new(config_for(
-            &origins.iter().map(String::as_str).collect::<Vec<_>>(),
-        ))
-        .unwrap(),
-    );
+    let mut config = config_for(&origins.iter().map(String::as_str).collect::<Vec<_>>());
+    // The C-1 bound: one idle socket per data entry (RFC 0008 disabled).
+    config.limits.parallel_ranges = 1;
+    let client = Arc::new(Client::new(config).unwrap());
     let done = Arc::new(AtomicBool::new(false));
     let sampler = {
         let (servers, done) = (servers.clone(), done.clone());

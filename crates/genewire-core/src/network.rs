@@ -10,9 +10,11 @@ use std::{
 };
 use url::Url;
 
-/// RFC 0004 phase 2: bounded owner-local entries, one idle socket per entry.
+/// RFC 0004 phase 2: bounded owner-local entries. A control entry keeps one
+/// idle socket; a data entry keeps `Limits::parallel_ranges` (RFC 0008), which
+/// is one when parallel ranges are disabled.
 const MAX_CACHED_ORIGINS: usize = 4;
-const MAX_IDLE_PER_ENTRY: usize = 1;
+const MAX_IDLE_PER_CONTROL_ENTRY: usize = 1;
 /// The only headers a pooled data request may carry. Any other ticket-supplied
 /// header (Authorization, X-Api-Key, X-Amz-Security-Token, ...) may be a
 /// credential, so that request gets a fresh client with no idle socket.
@@ -119,7 +121,7 @@ impl Transport {
                 }
                 cache.stats.uncached_requests += 1;
             }
-            return build_client(config, url, addresses, false);
+            return build_client(config, url, addresses, 0);
         }
         let mut sorted = addresses.to_vec();
         sorted.sort_unstable();
@@ -141,7 +143,12 @@ impl Transport {
         }
         // Construction does not hold the lock or block close. Recheck final
         // close and a concurrent same-key insertion before retention.
-        let client = build_client(config, url, addresses, true)?;
+        let idle = if control {
+            MAX_IDLE_PER_CONTROL_ENTRY
+        } else {
+            config.limits.parallel_ranges
+        };
+        let client = build_client(config, url, addresses, idle)?;
         #[cfg(test)]
         if let Some(hook) = self
             .before_retain
@@ -175,7 +182,7 @@ fn build_client(
     config: &Configuration,
     url: &Url,
     addresses: &[SocketAddr],
-    pooled: bool,
+    idle: usize,
 ) -> Result<reqwest::Client> {
     let host = url.host_str().ok_or(Error::new(Category::NetworkPolicy))?;
     let mut builder = reqwest::Client::builder()
@@ -188,7 +195,7 @@ fn build_client(
         .retry(reqwest::retry::never())
         .referer(false)
         .http1_only()
-        .pool_max_idle_per_host(if pooled { MAX_IDLE_PER_ENTRY } else { 0 })
+        .pool_max_idle_per_host(idle)
         .pool_idle_timeout(config.limits.pool_idle_timeout)
         .connect_timeout(config.limits.connect_timeout)
         .tls_version_min(reqwest::tls::Version::TLS_1_2)
