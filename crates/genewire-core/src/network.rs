@@ -13,6 +13,17 @@ use url::Url;
 /// RFC 0004 phase 2: bounded owner-local entries, one idle socket per entry.
 const MAX_CACHED_ORIGINS: usize = 4;
 const MAX_IDLE_PER_ENTRY: usize = 1;
+/// The only headers a pooled data request may carry. Any other ticket-supplied
+/// header (Authorization, X-Api-Key, X-Amz-Security-Token, ...) may be a
+/// credential, so that request gets a fresh client with no idle socket.
+const POOLABLE_DATA_HEADERS: [&str; 3] = ["range", "if-match", "accept-encoding"];
+
+/// Whether a data request may use a cached entry: no header outside the allowlist.
+fn poolable_data_request(headers: &HeaderMap) -> bool {
+    headers
+        .keys()
+        .all(|name| POOLABLE_DATA_HEADERS.contains(&name.as_str()))
+}
 
 /// Cache bookkeeping only. It does not count sockets; tests observe those at
 /// the server (accepted connections, live connections and client EOF).
@@ -22,7 +33,8 @@ pub struct TransportStats {
     pub hits: u64,
     pub misses: u64,
     pub evictions: u64,
-    /// Credentialed data requests, served by a fresh client with no idle socket.
+    /// Data requests with a header outside the pooling allowlist, served by a
+    /// fresh client with no idle socket.
     pub uncached_requests: u64,
 }
 
@@ -50,6 +62,9 @@ pub(crate) struct Transport {
     cache: Mutex<Cache>,
     #[cfg(test)]
     before_retain: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    /// Test-only: replace the admitted set used by the connected-peer check.
+    #[cfg(test)]
+    peer_check_override: Mutex<Option<Vec<SocketAddr>>>,
 }
 
 impl Transport {
@@ -93,10 +108,10 @@ impl Transport {
         url: &Url,
         addresses: &[SocketAddr],
         control: bool,
-        credentialed: bool,
+        poolable: bool,
     ) -> Result<reqwest::Client> {
-        if !control && credentialed {
-            // A ticket-supplied credential never shares a socket with another request.
+        if !control && !poolable {
+            // A possible ticket-supplied header credential never shares a socket.
             {
                 let mut cache = self.cache();
                 if cache.closed {
@@ -258,8 +273,10 @@ impl Transport {
                 return err(Category::NetworkPolicy);
             }
             let addresses = admit(config, &url, &headers, control)?;
-            let credentialed = !control && headers.contains_key("authorization");
-            let client = self.client(config, &url, &addresses, control, credentialed)?;
+            // Computed before GeneWire adds its own headers; accept-encoding is
+            // allowlisted because a redirect hop re-presents it.
+            let poolable = control || poolable_data_request(&headers);
+            let client = self.client(config, &url, &addresses, control, poolable)?;
             headers.insert("accept-encoding", HeaderValue::from_static("identity"));
             if control && let Some(token) = &config.control_token {
                 headers.insert(
@@ -285,7 +302,15 @@ impl Transport {
                     classify(e)
                 }
             })?;
-            // Pinning is authoritative; checking the peer also detects connector regressions.
+            // Pinning is authoritative; checking the peer also detects connector
+            // regressions. It runs for every response, including a reused socket's.
+            #[cfg(test)]
+            let addresses = self
+                .peer_check_override
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .clone()
+                .unwrap_or(addresses);
             if response
                 .remote_addr()
                 .is_none_or(|a| !addresses.contains(&a))
@@ -379,7 +404,7 @@ mod tests {
     fn entry(transport: &Transport, port: u16, control: bool) -> reqwest::Client {
         let url = Url::parse(&format!("http://127.0.0.1:{port}/object")).unwrap();
         transport
-            .client(&config(), &url, &[address(port)], control, false)
+            .client(&config(), &url, &[address(port)], control, true)
             .unwrap()
     }
 
@@ -397,7 +422,7 @@ mod tests {
                 &url,
                 &[address(10000), SocketAddr::from(([127, 0, 0, 2], 10000))],
                 false,
-                false,
+                true,
             )
             .unwrap();
         let stats = transport.stats();
@@ -405,22 +430,37 @@ mod tests {
     }
 
     #[test]
-    fn credentialed_data_requests_bypass_the_cache_and_control_is_never_bypassed() {
+    fn unpoolable_data_requests_bypass_the_cache_and_control_is_never_bypassed() {
+        let mut headers = HeaderMap::new();
+        for name in ["range", "if-match", "accept-encoding"] {
+            headers.insert(name, HeaderValue::from_static("x"));
+        }
+        assert!(poolable_data_request(&headers));
+        for credential in [
+            "authorization",
+            "x-api-key",
+            "x-amz-security-token",
+            "accept",
+        ] {
+            let mut extra = headers.clone();
+            extra.insert(credential, HeaderValue::from_static("x"));
+            assert!(!poolable_data_request(&extra), "{credential}");
+        }
         let transport = Transport::default();
         let url = Url::parse("http://127.0.0.1:10000/object").unwrap();
         transport
-            .client(&config(), &url, &[address(10000)], false, true)
+            .client(&config(), &url, &[address(10000)], false, false)
             .unwrap();
         assert_eq!(transport.stats().cached_entries, 0);
         assert_eq!(transport.stats().uncached_requests, 1);
         transport
-            .client(&config(), &url, &[address(10000)], true, true)
+            .client(&config(), &url, &[address(10000)], true, false)
             .unwrap();
         assert_eq!(transport.stats().cached_entries, 1);
         transport.stop_admission();
         assert_eq!(
             transport
-                .client(&config(), &url, &[address(10000)], false, true)
+                .client(&config(), &url, &[address(10000)], false, false)
                 .err()
                 .unwrap()
                 .category,
@@ -483,7 +523,7 @@ mod tests {
             let config = config();
             let url = config.service.clone();
             other
-                .client(&config, &url, &[address(10000)], true, false)
+                .client(&config, &url, &[address(10000)], true, true)
                 .err()
                 .unwrap()
                 .category
@@ -494,5 +534,77 @@ mod tests {
         release.wait();
         assert_eq!(worker.join().unwrap(), Category::InvalidState);
         assert_eq!(transport.stats().cached_entries, 0);
+    }
+
+    /// Keep-alive server: empty 200 responses; records each request's connection.
+    fn keepalive_server() -> (u16, Arc<std::sync::Mutex<Vec<usize>>>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = seen.clone();
+        thread::spawn(move || {
+            for (index, socket) in listener.incoming().enumerate() {
+                let (mut socket, record) = (socket.unwrap(), record.clone());
+                thread::spawn(move || {
+                    let mut buffer = Vec::new();
+                    let mut byte = [0];
+                    while socket.read(&mut byte).is_ok_and(|n| n == 1) {
+                        buffer.push(byte[0]);
+                        if buffer.ends_with(b"\r\n\r\n") {
+                            buffer.clear();
+                            record.lock().unwrap().push(index);
+                            let response = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+                            if socket.write_all(response).is_err() {
+                                return;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        (port, seen)
+    }
+
+    #[test]
+    fn the_peer_check_applies_to_every_response_on_a_reused_socket() {
+        let (port, seen) = keepalive_server();
+        let origin = format!("http://127.0.0.1:{port}");
+        let mut config = Configuration::new(
+            &format!("{origin}/reads/"),
+            vec![Destination::new(&origin, vec![ip("127.0.0.1").unwrap()]).unwrap()],
+        )
+        .unwrap();
+        config.loopback_http_for_tests = true;
+        let url = Url::parse(&format!("{origin}/object")).unwrap();
+        let transport = Transport::default();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let get = |transport: &Transport| {
+            runtime.block_on(async {
+                let response = transport
+                    .get(&config, url.clone(), HeaderMap::new(), false)
+                    .await?;
+                response.bytes().await.map_err(classify).map(|_| ())
+            })
+        };
+        get(&transport).unwrap();
+        // The admitted set no longer contains the reused socket's peer.
+        *transport.peer_check_override.lock().unwrap() =
+            Some(vec![SocketAddr::from(([127, 0, 0, 2], port))]);
+        assert_eq!(
+            get(&transport).unwrap_err().category,
+            Category::NetworkPolicy
+        );
+        *transport.peer_check_override.lock().unwrap() = None;
+        get(&transport).unwrap();
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 3);
+        // The rejected response arrived on the reused socket; a complete empty
+        // message is re-pooled before the check, and the next response is
+        // checked again.
+        assert_eq!(seen[1], seen[0]);
     }
 }

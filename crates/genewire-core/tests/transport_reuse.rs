@@ -792,3 +792,150 @@ fn a_warm_cache_keeps_admission_and_exact_range_validation() {
     assert_eq!(range(&client, &server.url(), 2, 5).0, &DATA[2..6]);
     client.close().unwrap();
 }
+
+#[test]
+fn any_ticket_header_outside_the_allowlist_disables_pooling() {
+    let server = Origin::new(|request, _, origin| {
+        Reply::Keep(if request.starts_with("GET /reads/") {
+            ticket(json!([
+                {"url": format!("{origin}/object"), "headers": {"Range": "bytes=0-7", "X-Api-Key": "ticket-a"}},
+                {"url": format!("{origin}/object"), "headers": {"Range": "bytes=8-15", "X-Amz-Security-Token": "ticket-b"}},
+            ]))
+        } else {
+            ranged(request)
+        })
+    });
+    let client = Client::new(config_for(&[&server.origin])).unwrap();
+    let stream = client
+        .open(Query::new("synthetic", "chrSynthetic", 0, 1).unwrap())
+        .unwrap();
+    assert_eq!(drain(&stream), DATA);
+    stream.close().unwrap();
+    assert_eq!((server.requests().len(), server.accepted()), (3, 3));
+    let stats = client.transport_stats();
+    assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 1));
+    client.close().unwrap();
+}
+
+#[test]
+fn bytes_past_content_length_never_reach_the_next_response() {
+    // The first response declares four bytes and sends six on a keep-alive socket.
+    let server = Origin::new(|request, number, _| {
+        if number == 0 {
+            let mut response = ranged(request);
+            response.extend_from_slice(b"XY");
+            Reply::Keep(response)
+        } else {
+            Reply::Keep(ranged(request))
+        }
+    });
+    let client = Client::new(config_for(&[&server.origin])).unwrap();
+    assert_eq!(range(&client, &server.url(), 0, 3).0, &DATA[..4]);
+    thread::sleep(Duration::from_millis(50));
+    let (bytes, retries) = range(&client, &server.url(), 4, 7);
+    assert_eq!(bytes, &DATA[4..8]);
+    // hyper discards a connection with unexpected idle bytes; it is not reused.
+    assert_eq!((retries, server.accepted()), (0, 2));
+    assert!(server.requests().iter().skip(1).all(|(conn, _)| *conn == 1));
+    client.close().unwrap();
+}
+
+#[test]
+fn a_rejected_complete_response_may_be_reused_and_the_next_response_is_validated() {
+    let server = Origin::new(|request, number, _| {
+        Reply::Keep(match number {
+            // An empty 200 to a range: a complete message GeneWire rejects.
+            1 => http("200 OK", &format!("ETag: {ETAG}\r\n"), b""),
+            // A fully sent 206 with a changed validator.
+            3 => http(
+                "206 Partial Content",
+                &format!(
+                    "Content-Range: bytes 0-1/{}\r\nETag: \"other\"\r\n",
+                    DATA.len()
+                ),
+                &DATA[..2],
+            ),
+            _ => ranged(request),
+        })
+    });
+    let client = Client::new(config_for(&[&server.origin])).unwrap();
+    assert_eq!(range(&client, &server.url(), 0, 1).0, &DATA[..2]);
+    for expected in [2, 4] {
+        let stream = client
+            .open_range(&server.url(), ETAG, DATA.len() as u64, 0, 1)
+            .unwrap();
+        assert_eq!(
+            stream.read_chunk(8).unwrap_err().category,
+            Category::ResponseInvalid
+        );
+        assert_eq!(stream.result().bytes_delivered, 0);
+        stream.close().unwrap();
+        let (bytes, retries) = range(&client, &server.url(), 2, 5);
+        assert_eq!((bytes.as_slice(), retries), (&DATA[2..6], 0));
+        assert_eq!(server.requests().len(), expected + 1);
+    }
+    let requests = server.requests();
+    // The empty rejected message was re-pooled: the next request used its socket.
+    // After the rejected 206 whose short body was already buffered, local runs
+    // also observed reuse; that depends on hyper's buffering and is not asserted.
+    assert_eq!(requests[2].0, requests[1].0);
+    client.close().unwrap();
+}
+
+#[test]
+fn four_concurrent_queries_over_six_origins_stay_within_the_socket_bound() {
+    let servers = Arc::new((0..6).map(|_| keepalive()).collect::<Vec<_>>());
+    let origins = servers.iter().map(|s| s.origin.clone()).collect::<Vec<_>>();
+    let client = Arc::new(
+        Client::new(config_for(
+            &origins.iter().map(String::as_str).collect::<Vec<_>>(),
+        ))
+        .unwrap(),
+    );
+    let done = Arc::new(AtomicBool::new(false));
+    let sampler = {
+        let (servers, done) = (servers.clone(), done.clone());
+        thread::spawn(move || {
+            let mut peak = 0;
+            while !done.load(Ordering::SeqCst) {
+                peak = peak.max(servers.iter().map(Origin::open).sum::<usize>());
+                thread::sleep(Duration::from_millis(1));
+            }
+            peak
+        })
+    };
+    let workers = (0..4)
+        .map(|worker| {
+            let (client, origins) = (client.clone(), origins.clone());
+            thread::spawn(move || {
+                for step in 0..30 {
+                    let origin = &origins[(worker + step) % origins.len()];
+                    let (bytes, _) = range(&client, &format!("{origin}/object"), 0, 15);
+                    assert_eq!(bytes, DATA);
+                }
+            })
+        })
+        .collect::<Vec<_>>();
+    for w in workers {
+        w.join().unwrap();
+    }
+    done.store(true, Ordering::SeqCst);
+    let peak = sampler.join().unwrap();
+    // RFC bound: 4 idle (one per entry) + 4 busy (one per query) + pending
+    // background connects (at most one per in-flight request here, because
+    // loopback connects complete at once).
+    assert!(peak <= 12, "peak live sockets {peak}");
+    assert!(client.transport_stats().cached_entries <= 4);
+    // Once quiet, only the one-idle-per-entry bound remains.
+    wait_until("idle bound", Duration::from_secs(2), || {
+        servers.iter().map(Origin::open).sum::<usize>() <= 4
+    });
+    client.close().unwrap();
+    wait_until("all closed", Duration::from_secs(2), || {
+        servers.iter().map(Origin::open).sum::<usize>() == 0
+    });
+    eprintln!(
+        "observed peak live sockets {peak}; accepted {}",
+        servers.iter().map(Origin::accepted).sum::<usize>()
+    );
+}
