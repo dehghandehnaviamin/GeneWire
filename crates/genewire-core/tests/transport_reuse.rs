@@ -343,6 +343,9 @@ fn sequential_same_origin_ranges_share_one_socket_until_close() {
         ),
         (1, 1, 3, 0)
     );
+    // Linux flushes every response head's delayed ACK (RFC 0004 phase 2).
+    let flushes = if cfg!(target_os = "linux") { 4 } else { 0 };
+    assert_eq!(stats.ack_flushes, flushes);
     // The idle socket stays open while the client lives, and close releases it.
     assert_eq!(server.open(), 1);
     client.close().unwrap();
@@ -432,6 +435,9 @@ fn htsget_queries_use_one_control_and_one_data_socket() {
     }
     let stats = client.transport_stats();
     assert_eq!((stats.cached_entries, stats.misses, stats.hits), (2, 2, 6));
+    // Control and data responses alike (RFC 0004 phase 2; Linux only).
+    let flushes = if cfg!(target_os = "linux") { 8 } else { 0 };
+    assert_eq!(stats.ack_flushes, flushes);
     client.close().unwrap();
     wait_until("both sockets closed", Duration::from_secs(2), || {
         server.open() == 0

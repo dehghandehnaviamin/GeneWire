@@ -36,6 +36,9 @@ pub struct TransportStats {
     /// Data requests with a header outside the pooling allowlist, served by a
     /// fresh client with no idle socket.
     pub uncached_requests: u64,
+    /// Admitted responses whose socket's pending delayed ACK was flushed with
+    /// `TCP_QUICKACK` once the head arrived. Always zero outside Linux.
+    pub ack_flushes: u64,
 }
 
 /// Every component of the admission decision that a reused socket depends on.
@@ -65,6 +68,98 @@ pub(crate) struct Transport {
     /// Test-only: replace the admitted set used by the connected-peer check.
     #[cfg(test)]
     peer_check_override: Mutex<Option<Vec<SocketAddr>>>,
+    /// Descriptors of recently seen sockets, keyed by (local, peer) address.
+    #[cfg(target_os = "linux")]
+    ack_sockets: Mutex<Vec<(SocketAddr, SocketAddr, std::os::fd::RawFd)>>,
+    /// Test-only: skip the ACK flush (the C-1 behaviour) for a paired diagnostic.
+    #[cfg(all(test, target_os = "linux"))]
+    ack_flush_disabled: std::sync::atomic::AtomicBool,
+}
+
+/// RFC 0004 phase 2: flush the delayed ACK of a response head on Linux.
+///
+/// A server that writes the head and the body in separate sends without
+/// `TCP_NODELAY` (the pinned htsget-axum `ServeDir` data server and Python's
+/// `http.server` both do) holds a body shorter than one MSS under Nagle until
+/// the head is acknowledged. A reused Linux socket is in delayed-ACK
+/// ("pingpong") mode after sending the request, so that acknowledgement waits
+/// for the delayed-ACK timer, about 40 ms; a fresh socket starts in quick-ACK
+/// mode and does not wait. Setting `TCP_QUICKACK` after the head is read sends
+/// the scheduled ACK at once. The option is not sticky: the next request puts
+/// the socket back into pingpong mode, so it is set again for every response.
+///
+/// reqwest does not expose its socket, so the descriptor is found by the
+/// connection's local and peer addresses (`HttpInfo`). The descriptor is a
+/// plain integer to the kernel: if the owning connection closes it and the
+/// number is reused, the address check or the option fails, or at worst an
+/// unrelated TCP socket sends an ACK early. Nothing is read, written or
+/// closed, and request bytes, validation and peer checks do not depend on it.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+mod ack {
+    use std::{net::SocketAddr, os::fd::RawFd};
+
+    /// Bound on the descriptor cache: above the RFC 0004 live-socket bound of
+    /// four idle plus four busy, with room for background connects.
+    #[cfg(target_os = "linux")]
+    pub(super) const MAX_SOCKETS: usize = 16;
+    const FD_DIRECTORY: &str = if cfg!(target_os = "linux") {
+        "/proc/self/fd"
+    } else {
+        "/dev/fd"
+    };
+
+    fn address(fd: RawFd, peer: bool) -> Option<SocketAddr> {
+        // SAFETY: getsockname and getpeername write at most `*len` bytes into
+        // the zeroed storage socket2 provides and set `*len`. `fd` is only an
+        // integer here; a closed or unrelated descriptor makes the call fail
+        // or return a different address.
+        let (_, address) = unsafe {
+            socket2::SockAddr::try_init(|storage, len| {
+                let result = if peer {
+                    libc::getpeername(fd, storage.cast(), len)
+                } else {
+                    libc::getsockname(fd, storage.cast(), len)
+                };
+                if result == 0 {
+                    Ok(())
+                } else {
+                    Err(std::io::Error::last_os_error())
+                }
+            })
+        }
+        .ok()?;
+        address.as_socket()
+    }
+
+    /// Whether `fd` is currently a socket bound to `local` and connected to `peer`.
+    pub(super) fn matches(fd: RawFd, local: SocketAddr, peer: SocketAddr) -> bool {
+        address(fd, false) == Some(local) && address(fd, true) == Some(peer)
+    }
+
+    /// Scan this process's open descriptors for the socket of that connection.
+    pub(super) fn find(local: SocketAddr, peer: SocketAddr) -> Option<RawFd> {
+        std::fs::read_dir(FD_DIRECTORY)
+            .ok()?
+            .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
+            .find(|&fd| matches(fd, local, peer))
+    }
+
+    /// Send a scheduled delayed ACK now; returns whether the option was set.
+    #[cfg(target_os = "linux")]
+    pub(super) fn quickack(fd: RawFd) -> bool {
+        let one: libc::c_int = 1;
+        // SAFETY: setsockopt reads exactly `size_of::<c_int>()` bytes from
+        // `one`, which outlives the call; see `address` for the descriptor.
+        unsafe {
+            libc::setsockopt(
+                fd,
+                libc::IPPROTO_TCP,
+                libc::TCP_QUICKACK,
+                (&raw const one).cast(),
+                size_of::<libc::c_int>() as libc::socklen_t,
+            ) == 0
+        }
+    }
 }
 
 impl Transport {
@@ -84,6 +179,57 @@ impl Transport {
     pub(crate) fn clear(&self) {
         let entries = std::mem::take(&mut self.cache().entries);
         drop(entries);
+    }
+
+    /// Flush the delayed ACK of this response's head (see `ack`). Best effort:
+    /// a response without connection info, or whose socket is not found, is
+    /// served unchanged.
+    #[cfg(target_os = "linux")]
+    fn flush_ack(&self, response: &Response) {
+        #[cfg(test)]
+        if self
+            .ack_flush_disabled
+            .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            return;
+        }
+        let Some(info) = response
+            .extensions()
+            .get::<hyper_util::client::legacy::connect::HttpInfo>()
+        else {
+            return;
+        };
+        let (local, peer) = (info.local_addr(), info.remote_addr());
+        let fd = {
+            let mut sockets = self
+                .ack_sockets
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            let cached = sockets
+                .iter()
+                .position(|&(l, p, _)| l == local && p == peer);
+            match cached {
+                Some(index) if ack::matches(sockets[index].2, local, peer) => {
+                    Some(sockets[index].2)
+                }
+                _ => {
+                    if let Some(index) = cached {
+                        sockets.remove(index);
+                    }
+                    let found = ack::find(local, peer);
+                    if let Some(fd) = found {
+                        if sockets.len() == ack::MAX_SOCKETS {
+                            sockets.remove(0);
+                        }
+                        sockets.push((local, peer, fd));
+                    }
+                    found
+                }
+            }
+        };
+        if fd.is_some_and(ack::quickack) {
+            self.cache().stats.ack_flushes += 1;
+        }
     }
 
     pub(crate) fn stats(&self) -> TransportStats {
@@ -317,6 +463,8 @@ impl Transport {
             {
                 return err(Category::NetworkPolicy);
             }
+            #[cfg(target_os = "linux")]
+            self.flush_ack(&response);
             if response.status().is_redirection() {
                 if hop == 3 {
                     return err(Category::NetworkPolicy);
@@ -606,5 +754,195 @@ mod tests {
         // message is re-pooled before the check, and the next response is
         // checked again.
         assert_eq!(seen[1], seen[0]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ack_lookup_finds_exactly_the_socket_of_a_connection() {
+        use std::os::fd::AsRawFd;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (server, _) = listener.accept().unwrap();
+        let (local, peer) = (client.local_addr().unwrap(), client.peer_addr().unwrap());
+        assert_eq!(ack::find(local, peer), Some(client.as_raw_fd()));
+        // The accepted end of the same connection has the addresses reversed.
+        assert_eq!(ack::find(peer, local), Some(server.as_raw_fd()));
+        assert!(ack::matches(client.as_raw_fd(), local, peer));
+        assert!(!ack::matches(server.as_raw_fd(), local, peer));
+        assert!(!ack::matches(listener.as_raw_fd(), local, peer));
+        assert!(!ack::matches(-1, local, peer));
+        let unrelated = SocketAddr::from(([127, 0, 0, 1], 1));
+        assert_eq!(ack::find(local, unrelated), None);
+        let stale = client.as_raw_fd();
+        drop(client);
+        // A closed descriptor no longer names that connection, even if reused.
+        assert!(!ack::matches(stale, local, peer));
+        assert_eq!(ack::find(local, peer), None);
+    }
+
+    /// Keep-alive server that writes each head and body in separate sends and
+    /// leaves Nagle enabled, like the pinned htsget-axum data server and the
+    /// Python benchmark gateway. Records each request's connection index.
+    #[cfg(target_os = "linux")]
+    fn split_write_server(body: &'static [u8]) -> (u16, Arc<std::sync::Mutex<Vec<usize>>>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = seen.clone();
+        thread::spawn(move || {
+            for (index, socket) in listener.incoming().enumerate() {
+                let (mut socket, record) = (socket.unwrap(), record.clone());
+                thread::spawn(move || {
+                    let mut buffer = Vec::new();
+                    let mut byte = [0];
+                    while socket.read(&mut byte).is_ok_and(|n| n == 1) {
+                        buffer.push(byte[0]);
+                        if buffer.ends_with(b"\r\n\r\n") {
+                            buffer.clear();
+                            record.lock().unwrap().push(index);
+                            let head = format!(
+                                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n",
+                                body.len()
+                            );
+                            if socket.write_all(head.as_bytes()).is_err()
+                                || socket.write_all(body).is_err()
+                            {
+                                return;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        (port, seen)
+    }
+
+    #[cfg(target_os = "linux")]
+    struct SplitWrite {
+        config: Configuration,
+        url: Url,
+        runtime: tokio::runtime::Runtime,
+        seen: Arc<std::sync::Mutex<Vec<usize>>>,
+    }
+
+    #[cfg(target_os = "linux")]
+    const SPLIT_BODY: &[u8] = &[7; 100];
+
+    #[cfg(target_os = "linux")]
+    impl SplitWrite {
+        fn new() -> Self {
+            let (port, seen) = split_write_server(SPLIT_BODY);
+            let origin = format!("http://127.0.0.1:{port}");
+            let mut config = Configuration::new(
+                &format!("{origin}/reads/"),
+                vec![Destination::new(&origin, vec![ip("127.0.0.1").unwrap()]).unwrap()],
+            )
+            .unwrap();
+            config.loopback_http_for_tests = true;
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let url = Url::parse(&format!("{origin}/object")).unwrap();
+            Self {
+                config,
+                url,
+                runtime,
+                seen,
+            }
+        }
+
+        /// One data request; returns its elapsed time after checking the bytes.
+        fn get(&self, transport: &Transport) -> std::time::Duration {
+            let began = std::time::Instant::now();
+            let body = self.runtime.block_on(async {
+                let response = transport
+                    .get(&self.config, self.url.clone(), HeaderMap::new(), false)
+                    .await
+                    .unwrap();
+                response.bytes().await.unwrap()
+            });
+            assert_eq!(&body[..], SPLIT_BODY);
+            began.elapsed()
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn every_response_on_a_reused_socket_flushes_its_delayed_ack() {
+        let server = SplitWrite::new();
+        let transport = Transport::default();
+        for _ in 0..6 {
+            server.get(&transport);
+        }
+        assert_eq!(*server.seen.lock().unwrap(), vec![0; 6]);
+        assert_eq!(transport.stats().ack_flushes, 6);
+        // One cached descriptor: the reused socket.
+        assert_eq!(transport.ack_sockets.lock().unwrap().len(), 1);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_stale_or_missing_ack_descriptor_never_affects_the_response() {
+        use hyper_util::client::legacy::connect::HttpInfo;
+        let server = SplitWrite::new();
+        let transport = Transport::default();
+        server.get(&transport);
+        let real = transport.ack_sockets.lock().unwrap()[0].2;
+        // A cached descriptor that no longer names the connection is replaced.
+        transport.ack_sockets.lock().unwrap()[0].2 = -1;
+        server.get(&transport);
+        assert_eq!(transport.ack_sockets.lock().unwrap()[0].2, real);
+        assert_eq!(transport.stats().ack_flushes, 2);
+        assert!(!ack::quickack(-1));
+        // A response without connection information is served unchanged.
+        let mut response = server
+            .runtime
+            .block_on(transport.get(&server.config, server.url.clone(), HeaderMap::new(), false))
+            .unwrap();
+        response.extensions_mut().remove::<HttpInfo>();
+        transport.flush_ack(&response);
+        assert_eq!(transport.stats().ack_flushes, 3);
+        let body = server.runtime.block_on(response.bytes()).unwrap();
+        assert_eq!(&body[..], SPLIT_BODY);
+        // Entries that match no connection fill the bound; the oldest one is
+        // evicted for the real socket.
+        *transport.ack_sockets.lock().unwrap() = (1..=ack::MAX_SOCKETS as u16)
+            .map(|port| (address(port), address(1), -1))
+            .collect();
+        server.get(&transport);
+        assert_eq!(transport.stats().ack_flushes, 4);
+        let sockets = transport.ack_sockets.lock().unwrap();
+        assert_eq!(sockets.len(), ack::MAX_SOCKETS);
+        assert_eq!(sockets[0].0, address(2));
+        assert_eq!(sockets.last().unwrap().2, real);
+        assert_eq!(*server.seen.lock().unwrap(), vec![0; 4]);
+    }
+
+    /// Diagnostic, run explicitly (`--ignored --nocapture`, see
+    /// .github/workflows/ack-diagnostic.yml): per-request time on a reused
+    /// socket against a split-write server, with and without the ACK flush.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "timing diagnostic; run explicitly on Linux"]
+    fn diagnostic_reused_socket_delayed_ack_stall() {
+        let median = |flush: bool| {
+            let server = SplitWrite::new();
+            let transport = Transport::default();
+            transport
+                .ack_flush_disabled
+                .store(!flush, std::sync::atomic::Ordering::Relaxed);
+            server.get(&transport);
+            let mut times: Vec<_> = (0..20).map(|_| server.get(&transport)).collect();
+            assert_eq!(server.seen.lock().unwrap().iter().max(), Some(&0));
+            times.sort();
+            times[times.len() / 2]
+        };
+        let (without, with) = (median(false), median(true));
+        println!(
+            "reused socket, 100-byte split-write responses: median without flush {without:?}, with flush {with:?}"
+        );
+        assert!(with < std::time::Duration::from_millis(10), "{with:?}");
     }
 }

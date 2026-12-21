@@ -13,12 +13,17 @@ repository = "https://github.com/dehghandehnaviamin/GeneWire"
 base64 = "0.22"
 bytes = "1"
 httpdate = "1"
+# Linux delayed-ACK flush on reused sockets (RFC 0004 phase 2); all three are
+# already locked through reqwest and tokio.
+hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "tokio"] }
+libc = "=0.2.191"
 # Exactly the libdeflate binding noodles-bgzf already uses (RFC 0007 inflate).
 libdeflater = "=1.26.1"
 noodles-bgzf = { version = "=0.53.0", features = ["libdeflate"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "stream"] }
 serde = "1"
 serde_json = "1"
+socket2 = "=0.6.5"
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 url = "2"
