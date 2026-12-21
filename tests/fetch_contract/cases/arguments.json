@@ -131,6 +131,49 @@
    }
   },
   {
+   "id": "arguments.repeated-config-keeps-last",
+   "argv": [
+    "--config",
+    "{root}/absent.json",
+    "--config",
+    "{config}"
+   ],
+   "setup": [
+    {
+     "path": "output.bam",
+     "kind": "file",
+     "content": "keep"
+    }
+   ],
+   "expect": {
+    "exit": 1,
+    "stdout": {
+     "error": "DestinationExists",
+     "ok": false,
+     "operation": "fetch",
+     "signal_cleanup_complete": true
+    }
+   }
+  },
+  {
+   "id": "arguments.repeated-config-last-missing",
+   "argv": [
+    "--config",
+    "{config}",
+    "--config",
+    "{root}/absent.json"
+   ],
+   "expect": {
+    "exit": 2,
+    "stdout": {
+     "error": "InvalidConfig",
+     "field": "schema",
+     "ok": false,
+     "operation": "fetch"
+    }
+   }
+  },
+  {
    "id": "arguments.abbreviation",
    "argv": [
     "--conf",

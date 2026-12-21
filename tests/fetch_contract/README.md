@@ -1,10 +1,10 @@
 # Shared fetch contract corpus
 
 Declarative cases for the `fetch --config PATH` job contract of
-[RFC 0009](../../docs/rfcs/0009-native-fetch-entry-point.md) (J1–J7, J12, J13
-and the P1–P6 alignment). Phase 1 checks them against the Python entry point
-only. The same cases are meant to run against the future native
-`genewire-fetch`; no native entry point exists yet.
+[RFC 0009](../../docs/rfcs/0009-native-fetch-entry-point.md) (J1–J13 and the
+P1–P6 alignment). Every case runs against the Python entry point and, when
+`GENEWIRE_FETCH_UNDER_TEST` names it, against the native `genewire-fetch`
+(RFC 0009 phase 2).
 
 ## Running
 
@@ -13,6 +13,8 @@ part of the normal suite:
 
 ```bash
 .venv/bin/python -m unittest discover -s tests
+GENEWIRE_FETCH_UNDER_TEST=python/genewire/genewire-fetch \
+  .venv/bin/python -m unittest tests.test_fetch_contract
 ```
 
 By default every case runs as `python -m genewire fetch <argv>`. When
@@ -29,7 +31,7 @@ difference disappears or changes.
 | Path | Contents | Cases |
 | --- | --- | ---: |
 | `addresses.json` | P3 address corpus: strings the core `IpAddr` grammar accepts or rejects. The runner turns each into a case. | 65 |
-| `cases/arguments.json` | J1 argument grammar, `--help`, `--version` | 9 |
+| `cases/arguments.json` | J1 argument grammar, repeated `--config`, `--help`, `--version` | 11 |
 | `cases/config_file.json` | J2 configuration-file and CA-file reads: size, mode, link, FIFO, directory, missing file or parent | 25 |
 | `cases/grammar.json` | P2 JSON grammar: encodings and BOM, non-finite numbers, surrogates, invalid UTF-8, depth, duplicates | 34 |
 | `cases/fields.json` | J3 field checks, boundaries, check order, `-0` and destination file order | 122 |
@@ -37,9 +39,15 @@ difference disappears or changes.
 | `cases/credentials.json` | J5/P6 token variable: absent, empty, oversized, non-UTF-8, gate order | 7 |
 | `cases/gates.json` | J7 destination-exists and manifest gates | 7 |
 | `cases/scenarios.json` | Runs against the runner's loopback service with a synthetic BAM: success with and without a token, invalid BAM | 3 |
+| `cases/decoder.json` | J9/J10 decoder launch, supervision and cleanup: copied package with the real decoder; missing, non-executable, symlinked or directory decoder; spawn failure; destination created after the gate; early and late non-zero exit; abrupt kill; deadline; stdout and stderr budgets; a decoder that ignores TERM; late transport failure after decoder success; mislabeled SAM and CRAM | 17 |
+| `cases/transport.json` | RFC case family 10 from a scripted service: ticket 403, malformed ticket, truncated body, 200 for a range, `timeout_ms` exceeded, result budget exceeded | 6 |
 
-That is 278 cases in total, each run in a fresh private directory against its
-own loopback service.
+That is 303 cases in total, each run in a fresh private directory against its
+own loopback service. The CA-file cases are listed in `config_file.json` with
+the `ca_file.` prefix.
+
+Scenarios that need signals, fault seams or a probe decoder are in
+[`tests/test_fetch_entry_points.py`](../test_fetch_entry_points.py) (below).
 
 ## Case format
 
@@ -69,8 +77,19 @@ A case holds:
 - **Environment:** `env` (text), `env_hex` (raw bytes) and `env_gen` (repeated
   text). Variables named `GENEWIRE_CONTRACT_*` are removed from the inherited
   environment first.
-- **Service:** `server` is `none` (the default, which still records requests),
-  `bam` (a synthetic BAM) or `invalid_bam`.
+- **Service:** `server` is the payload: `none` (the default, which still
+  records requests), `bam` (a synthetic BAM), `invalid_bam`, or `sam`/`cram`
+  (the same records in another format, served as BAM). Options:
+  - `delay` (seconds before each response) and `custom_ticket` (a literal
+    ticket) for the standard service;
+  - `service_script` for a scripted service: `ticket_status`, `ticket_raw`,
+    `block_headers`, `block_status`, `block_sent` (truncate the body after n
+    bytes) and `block_delay`.
+- **Package:** `package` runs the entry point from a copied package directory
+  whose decoder is `kind`: `script` (a `/bin/sh` script, the default),
+  `real`, `copy` (of `source`), `not_executable`, `symlink`, `directory`,
+  `bad_interpreter` or `missing`. Both entry points resolve the decoder only
+  beside themselves, so no seam is involved.
 - **Expectations:** `expect` holds:
   - `exit`;
   - `stdout`, the exact envelope, compared byte for byte as
@@ -80,8 +99,14 @@ A case holds:
   - `requests`, an exact count (default 0) or `{"min": n}`;
   - `authorization`: `control_only` means the token is on the ticket request
     only, and `none` means no request carries it;
-  - `files`, the outputs that may appear, with an optional mode;
+  - `files`, the outputs that may appear, with an optional mode or exact
+    `content`;
   - `p5`.
+
+  `volatile` lists further timing-dependent report fields (for example
+  `report.transport.bytes_delivered` when a decoder exits mid-stream). They are
+  normalized before the cross-entry comparison but still checked by
+  `stdout_subset`.
 
   `expect_by_entry.native` overrides the expectation for the native entry
   point. It is allowed only together with `differs`.
@@ -106,8 +131,8 @@ Every case also checks these invariants:
 | P5 | `report.transport.memory.python_output_copy_bytes` must equal `bytes_delivered` for Python and be 0 for the native entry point (`p5: true`). It is normalized to 0 before comparison. |
 | volatile counters | `largest_http_fragment_bytes` and `peak_payload_bytes` depend on transport segmentation. They must be integers and are normalized before comparison. |
 
-The corpus does not exercise the P4 pre-handler signal window or the J12
-stdout-write failure.
+The P4 pre-handler signal window and the J12 stdout-write failure are
+asserted in `tests/test_fetch_entry_points.py`.
 
 ## Not pinned here
 
@@ -115,23 +140,39 @@ stdout-write failure.
   second user.
 - Float rounding within one unit in the last place of the largest double.
   Grammar cases use clear overflow (`1e400`) and clear underflow (`1e-400`).
-- A repeated `--config` (argparse keeps the last value). No native grammar
-  has been decided for it.
 
-## Pending for phase 2
+## Signal, fault and probe checks
 
-These need a native seam, fault injection, signals or richer service scripts.
-They are tracked against the RFC 0009 failure checks:
+[`tests/test_fetch_entry_points.py`](../test_fetch_entry_points.py) runs each
+scenario against `python -m genewire fetch` and, with
+`GENEWIRE_FETCH_UNDER_TEST`, against the native entry point, then compares the
+contract fields. Fault seams differ by entry point: Python patches the
+standard library in-process; the native side uses the separate
+`fault-injection` build named by `GENEWIRE_FETCH_FAULT_UNDER_TEST`
+(`cargo build -p genewire-fetch --features fault-injection`). Product
+binaries contain no seam; `tools/check_package.py` verifies that.
 
-| Area | Failure checks |
+| Failure checks | Scenario |
 | --- | --- |
-| Signals and cancellation: SIGINT/SIGTERM during a blocked read, after the link, pre-admission (P4), second signal, signal-thread cleanup | F06, F07, F09, F17, F25, F26, F27, F28, F29 |
-| Decoder environment, mask, session and inherited descriptors | F09, F11 |
-| Q1–Q5 regions with byte-identical output across entry points | F12 (one region only here) |
-| Mislabeled SAM/CRAM, non-zero decoder exit | F13 (invalid BAM only here) |
-| Late transport failure after decoder success; early decoder exit; abrupt kill | F14, F15, F16 |
-| Deadline, stdout/stderr budgets, cleanup budget, denied `killpg` | F18, F19, F20, F21 |
-| Destination created after the gate, spawn failure, write/close failure | F22, F23 |
-| Missing, non-executable, symlinked or directory decoder; copied package; no Python in the job tree | F24 |
-| Transport failures: ticket 403, malformed ticket, truncated body, 200 for a range, `timeout_ms` exceeded, result budget exceeded | RFC case family 10 |
-| Packaging of `genewire-fetch` | F31 |
+| F06, F27 | SIGINT or SIGTERM during a blocked ticket or data read, then a fresh run |
+| F07 | A signal right after the no-overwrite link keeps the output (fault build) |
+| F09, F11 | A C probe decoder records its environment, mask, signal defaults, session and descriptors (needs `cc`) |
+| F12 | Q1–Q5 regions, byte-identical across entry points |
+| F17, F25 | A decoder blocked mid-stream, or lingering with its pipes closed, is ended by a signal to the supervisor |
+| F20, F28 | Denied group signals (fault build) |
+| F23 | Flush and close failures of the provisional output (fault build) |
+| F24 | Decoys on `PATH` and in the working directory are never run |
+| F26 (P4) | A signal pending before admission: native `Cancelled` with no request; Python completes (documented difference) |
+| F29 | A second signal is ignored; signal machinery that does not stop fails the job (fault build) |
+| J12 | A failed stdout write |
+
+Native-only internals (JSON grammar, path normalization, argument parsing,
+cancellation token, vocabulary drift) are Rust unit tests in
+`crates/genewire-fetch`.
+
+## Not covered
+
+| Area | Why |
+| --- | --- |
+| Configuration owner (`st_uid`) and a root-owned CA file | Need a second user |
+| F31 packaging | Checked by `tools/check_package.py` and `tests/test_release_tools.py` |

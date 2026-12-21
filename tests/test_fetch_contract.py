@@ -8,18 +8,30 @@ stdout bytes, except for the documented differences named in the cases.
 """
 from __future__ import annotations
 
+import base64
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
 import copy
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
+import time
 import unittest
 
+import genewire
+import pysam
+
+# Sibling test modules, also when run as `python -m unittest tests.<module>`.
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_python_stream import service, write_bam
 
 CORPUS = Path(__file__).parent / "fetch_contract"
@@ -36,6 +48,9 @@ DOCUMENTED_DIFFERENCES = frozenset((
 VOLATILE = (("report", "transport", "memory", "largest_http_fragment_bytes"),
             ("report", "transport", "memory", "peak_payload_bytes"))
 P5 = ("report", "transport", "memory", "python_output_copy_bytes")
+PACKAGE = Path(genewire.__file__).resolve().parent
+DECODER = "genewire-bam-filter"
+FETCH = "genewire-fetch"
 BASE = {"version": 1, "service": "{origin}/reads/", "destinations": {"{origin}": {"addresses": ["127.0.0.1"]}},
         "object_id": "synthetic", "reference": "chrSynthetic", "start": 99, "end": 101,
         "destination": "output.bam", "loopback_http_for_tests": True}
@@ -235,13 +250,14 @@ def dig(value, path):
     return value
 
 
-def normalized(stdout):
-    """Stdout with P5 and the volatile counters replaced, for cross-entry comparison."""
+def normalized(stdout, volatile=()):
+    """Stdout with P5, the volatile counters and a case's declared timing-dependent
+    fields replaced, for cross-entry comparison."""
     try:
         value = json.loads(stdout)
     except ValueError:
         return stdout
-    for path in (P5, *VOLATILE):
+    for path in (P5, *VOLATILE, *(tuple(item.split(".")) for item in volatile)):
         try:
             parent = dig(value, path[:-1])
         except (KeyError, TypeError):
@@ -251,14 +267,121 @@ def normalized(stdout):
     return (json.dumps(value, sort_keys=True) + "\n").encode()
 
 
-def run_case(case, entry, prefix, fixture):
+def make_payloads(directory):
+    """Synthetic service payloads: a valid BAM and the same records as SAM text and CRAM."""
+    source = Path(directory) / "source.bam"
+    write_bam(source)
+    cram = Path(directory) / "source.cram"
+    with pysam.AlignmentFile(str(source), "rb") as bam, \
+            pysam.AlignmentFile(str(cram), "wc", header=bam.header, format_options=[b"no_ref=1"]) as out:
+        for record in bam:
+            out.write(record)
+    return {"none": b"ABCD", "bam": source.read_bytes(), "invalid_bam": b"invalid BAM",
+            "sam": pysam.view("-h", str(source)).encode(), "cram": cram.read_bytes()}
+
+
+def make_package(directory, entry, prefix, spec):
+    """A copied package directory whose decoder follows `spec` (RFC 0009 F24).
+
+    Both entry points resolve the decoder only beside themselves: Python beside
+    genewire/analysis.py, the native executable beside its own canonical path.
+    A copy therefore runs the decoder under test without any seam.
+    """
+    package = Path(directory) / "genewire"
+    package.mkdir()
+    for item in PACKAGE.iterdir():
+        if item.is_file() and item.name not in (DECODER, FETCH):
+            shutil.copy2(item, package / item.name)
+    decoder, real = package / DECODER, PACKAGE / DECODER
+    kind = spec.get("kind", "script")
+    if kind == "script":
+        decoder.write_text("#!/bin/sh\n" + spec["script"])
+        decoder.chmod(0o755)
+    elif kind == "real":
+        shutil.copy2(real, decoder)
+    elif kind == "copy":
+        shutil.copy2(spec["source"], decoder)
+    elif kind == "not_executable":
+        shutil.copy2(real, decoder)
+        decoder.chmod(0o644)
+    elif kind == "symlink":
+        decoder.symlink_to(real)
+    elif kind == "directory":
+        decoder.mkdir()
+    elif kind == "bad_interpreter":
+        decoder.write_text("#!/nonexistent/genewire-interpreter\n")
+        decoder.chmod(0o755)
+    elif kind != "missing":
+        raise ValueError(kind)
+    if entry == "python":
+        return [sys.executable, "-m", "genewire", "fetch"], {b"PYTHONPATH": str(directory).encode()}
+    shutil.copy2(prefix[0], package / FETCH)
+    return [str(package / FETCH)], {}
+
+
+@contextmanager
+def scripted_service(payload, spec):
+    """A loopback htsget service whose ticket and data responses follow `spec`."""
+    seen = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def reply(self, status, body, length=None, sent=None):
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body) if length is None else length))
+            self.end_headers()
+            try:
+                self.wfile.write(body[:sent] if sent is not None else body)
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            if sent is not None:
+                self.close_connection = True
+
+        def do_GET(self):
+            seen.append((self.path, dict(self.headers)))
+            origin = f"http://127.0.0.1:{self.server.server_port}"
+            if self.path.startswith("/reads/"):
+                if "ticket_raw" in spec:
+                    return self.reply(spec.get("ticket_status", 200), spec["ticket_raw"].encode())
+                block = {"url": origin + "/block"}
+                if "block_headers" in spec:
+                    block["headers"] = spec["block_headers"]
+                ticket = {"htsget": {"format": "BAM", "urls": [
+                    {"url": "data:;base64," + base64.b64encode(payload[:8]).decode()}, block]}}
+                return self.reply(spec.get("ticket_status", 200), json.dumps(ticket).encode())
+            time.sleep(spec.get("block_delay", 0))
+            body = payload[8:]
+            self.reply(spec.get("block_status", 200), body, sent=spec.get("block_sent"))
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .01})
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", seen, None
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def run_case(case, entry, prefix, payloads):
     """Run one case in a fresh directory; return (problems, observation)."""
     problems = []
-    payload = {"none": b"ABCD", "bam": fixture, "invalid_bam": b"invalid BAM"}[case.get("server", "none")]
-    options = {}
-    if "custom_ticket" in case:
-        options["custom_ticket"] = case["custom_ticket"]
-    with TemporaryDirectory(prefix="genewire-contract-") as directory, service(payload, **options) as (origin, seen, _):
+    payload = payloads[case.get("server", "none")]
+    options = {key: case[key] for key in ("custom_ticket", "delay") if key in case}
+    with ExitStack() as stack:
+        directory = stack.enter_context(TemporaryDirectory(prefix="genewire-contract-"))
+        if "service_script" in case:
+            origin, seen, _ = stack.enter_context(scripted_service(payload, case["service_script"]))
+        else:
+            origin, seen, _ = stack.enter_context(service(payload, **options))
+        extra_environment = {}
+        if "package" in case:
+            package_root = stack.enter_context(TemporaryDirectory(prefix="genewire-package-"))
+            prefix, extra_environment = make_package(package_root, entry, prefix, case["package"])
         root = Path(directory).resolve()
         names = prepare(case, root, origin)
         before = snapshot(root)
@@ -274,6 +397,7 @@ def run_case(case, entry, prefix, fixture):
             environment[key.encode()] = bytes.fromhex(value)
         for key, spec in case.get("env_gen", {}).items():
             environment[key.encode()] = spec["text"].encode() * spec["count"]
+        environment.update(extra_environment)
         process = subprocess.run(argv, cwd=root, env=environment, capture_output=True, timeout=60)
         after = snapshot(root)
         expect = merged_expectation(case, entry)
@@ -350,6 +474,8 @@ def run_case(case, entry, prefix, fixture):
                 problems.append(f"missing output {name}")
             elif isinstance(spec, dict) and "mode" in spec and after[name][1] != int(spec["mode"], 8):
                 problems.append(f"{name} mode {oct(after[name][1])}")
+            elif isinstance(spec, dict) and "content" in spec and (root / name).read_bytes() != spec["content"].encode():
+                problems.append(f"{name} content differs")
         published = after.get("output.bam") if "output.bam" not in before else None
         return problems, (process.returncode, stdout, published and published[:2])
 
@@ -360,9 +486,7 @@ class FetchContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.cases = load_cases()
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "source.bam"
-            write_bam(path)
-            cls.fixture = path.read_bytes()
+            cls.payloads = make_payloads(directory)
 
     def test_case_ids_are_unique_and_declare_known_differences(self):
         ids = [case["id"] for case in self.cases]
@@ -377,7 +501,7 @@ class FetchContractTests(unittest.TestCase):
     def test_corpus_against_every_entry_point(self):
         work = [(case, entry, prefix) for case in self.cases for entry, prefix in entry_points()]
         with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
-            outcomes = list(pool.map(lambda item: run_case(*item, self.fixture), work))
+            outcomes = list(pool.map(lambda item: run_case(*item, self.payloads), work))
         results = {}
         for (case, entry, _), (problems, observed) in zip(work, outcomes):
             results.setdefault(case["id"], {})[entry] = observed
@@ -390,7 +514,8 @@ class FetchContractTests(unittest.TestCase):
                 with self.subTest(case=case["id"], compare="python-native"):
                     python, native = results[case["id"]]["python"], results[case["id"]]["native"]
                     self.assertEqual(python[0], native[0])
-                    self.assertEqual(normalized(python[1]), normalized(native[1]))
+                    volatile = case.get("volatile", ())
+                    self.assertEqual(normalized(python[1], volatile), normalized(native[1], volatile))
                     # Same decoder, so a published destination has identical bytes and mode.
                     self.assertEqual(python[2], native[2])
 

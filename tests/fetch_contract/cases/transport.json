@@ -1,0 +1,244 @@
+{
+ "family": "transport",
+ "rfc": [
+  "J9",
+  "J10",
+  "J11",
+  "J12"
+ ],
+ "description": "Transport failures from a scripted loopback service (RFC 0009 case family 10). The decoder is the real packaged one.",
+ "cases": [
+  {
+   "id": "transport.ticket-403",
+   "server": "bam",
+   "service_script": {
+    "ticket_status": 403
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "AccessDenied",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "transport": {
+       "error": "AccessDenied"
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   },
+   "rfc": [
+    "J6",
+    "J9",
+    "J10"
+   ]
+  },
+  {
+   "id": "transport.ticket-malformed",
+   "server": "bam",
+   "service_script": {
+    "ticket_raw": "{\"htsget\": "
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "TicketInvalid",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "transport": {
+       "error": "TicketInvalid"
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   },
+   "rfc": [
+    "J6",
+    "J9",
+    "J10"
+   ]
+  },
+  {
+   "id": "transport.truncated-body",
+   "server": "bam",
+   "service_script": {
+    "block_sent": 4
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ResponseInvalid",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "transport": {
+       "error": "ResponseInvalid"
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   },
+   "rfc": [
+    "J6",
+    "J9",
+    "J10"
+   ]
+  },
+  {
+   "id": "transport.range-answered-with-200",
+   "server": "bam",
+   "service_script": {
+    "block_headers": {
+     "Range": "bytes=0-9"
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ResponseInvalid",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "transport": {
+       "error": "ResponseInvalid"
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   },
+   "rfc": [
+    "J6",
+    "J9",
+    "J10"
+   ]
+  },
+  {
+   "id": "transport.timeout-ms-exceeded",
+   "server": "bam",
+   "service_script": {
+    "block_delay": 2
+   },
+   "config": {
+    "set": {
+     "timeout_ms": 300
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "DeadlineExceeded",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "transport": {
+       "error": "DeadlineExceeded"
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   },
+   "rfc": [
+    "J6",
+    "J9",
+    "J10"
+   ]
+  },
+  {
+   "id": "transport.result-budget-exceeded",
+   "server": "bam",
+   "service_script": {},
+   "config": {
+    "set": {
+     "max_source_bytes": 16
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ResourceLimit",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "transport": {
+       "error": "ResourceLimit"
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   },
+   "rfc": [
+    "J6",
+    "J9",
+    "J10"
+   ]
+  }
+ ]
+}

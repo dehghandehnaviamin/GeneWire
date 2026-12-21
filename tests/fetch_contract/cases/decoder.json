@@ -1,0 +1,646 @@
+{
+ "family": "decoder",
+ "rfc": [
+  "J9",
+  "J10",
+  "J11",
+  "J12"
+ ],
+ "description": "Decoder launch, supervision and cleanup with the real decoder or a copied package directory whose decoder misbehaves (RFC 0009 F13-F16, F18, F19, F21, F22, F24).",
+ "cases": [
+  {
+   "id": "decoder.copied-package-real-decoder",
+   "f": [
+    "F24",
+    "F12"
+   ],
+   "server": "bam",
+   "package": {
+    "kind": "real"
+   },
+   "expect": {
+    "exit": 0,
+    "requests": {
+     "min": 2
+    },
+    "p5": true,
+    "files": {
+     "output.bam": {
+      "mode": "0600"
+     }
+    },
+    "stdout_subset": {
+     "ok": true,
+     "report": {
+      "state": "AnalysisComplete",
+      "exit_code": 0,
+      "output_committed": true,
+      "cleanup_complete": true
+     }
+    }
+   }
+  },
+  {
+   "id": "decoder.missing-fails-closed",
+   "f": [
+    "F24"
+   ],
+   "server": "bam",
+   "package": {
+    "kind": "missing"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": 0,
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "exit_code": null
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.not-executable-fails-closed",
+   "f": [
+    "F24"
+   ],
+   "server": "bam",
+   "package": {
+    "kind": "not_executable"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": 0,
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "exit_code": null
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.symlink-fails-closed",
+   "f": [
+    "F24"
+   ],
+   "server": "bam",
+   "package": {
+    "kind": "symlink"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": 0,
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "exit_code": null
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.directory-fails-closed",
+   "f": [
+    "F24"
+   ],
+   "server": "bam",
+   "package": {
+    "kind": "directory"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": 0,
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "exit_code": null
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.spawn-failure",
+   "f": [
+    "F22"
+   ],
+   "server": "bam",
+   "package": {
+    "kind": "bad_interpreter"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": 0,
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "exit_code": null
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.destination-created-after-gate",
+   "f": [
+    "F22"
+   ],
+   "server": "bam",
+   "package": {
+    "script": "cat >/dev/null\nprintf keep > output.bam\n"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 2
+    },
+    "p5": true,
+    "files": {
+     "output.bam": {
+      "content": "keep"
+     }
+    },
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "transport": {
+       "state": "TransportComplete",
+       "error": null
+      },
+      "exit_code": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "decoder.early-exit-status-7",
+   "f": [
+    "F15"
+   ],
+   "server": "bam",
+   "delay": 0.2,
+   "package": {
+    "script": "exit 7\n"
+   },
+   "volatile": [
+    "report.transport.bytes_delivered",
+    "report.transport.state",
+    "report.transport.phase",
+    "report.transport.may_have_partial_output",
+    "report.transport.memory.rust_output_copy_bytes",
+    "report.transport.memory.current_payload_bytes",
+    "report.transport.error"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 0
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "exit_code": 7
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.exit-7-after-complete-input",
+   "f": [
+    "F15"
+   ],
+   "server": "bam",
+   "package": {
+    "script": "cat >/dev/null\nexit 7\n"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 2
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "transport": {
+       "state": "TransportComplete",
+       "error": null
+      },
+      "exit_code": 7
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.abrupt-kill",
+   "f": [
+    "F16"
+   ],
+   "server": "bam",
+   "delay": 0.3,
+   "package": {
+    "script": "kill -9 $$\n"
+   },
+   "volatile": [
+    "report.transport.bytes_delivered",
+    "report.transport.state",
+    "report.transport.phase",
+    "report.transport.may_have_partial_output",
+    "report.transport.memory.rust_output_copy_bytes",
+    "report.transport.memory.current_payload_bytes",
+    "report.transport.error"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 0
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "transport": {
+       "state": "Cancelled"
+      },
+      "exit_code": -9
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.deadline",
+   "f": [
+    "F18"
+   ],
+   "server": "bam",
+   "delay": 0.5,
+   "package": {
+    "script": "exec sleep 30\n"
+   },
+   "config": {
+    "set": {
+     "timeout_s": 0.2,
+     "cleanup_timeout_s": 1
+    }
+   },
+   "volatile": [
+    "report.transport.bytes_delivered",
+    "report.transport.state",
+    "report.transport.phase",
+    "report.transport.may_have_partial_output",
+    "report.transport.memory.rust_output_copy_bytes",
+    "report.transport.memory.current_payload_bytes",
+    "report.transport.error"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "DeadlineExceeded",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "transport": {
+       "state": "Cancelled"
+      },
+      "exit_code": -15
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.output-budget",
+   "f": [
+    "F19"
+   ],
+   "server": "bam",
+   "package": {
+    "script": "cat >/dev/null\nwhile :; do printf '%s' 0123456789abcdef0123456789abcdef; done\n"
+   },
+   "config": {
+    "set": {
+     "max_output_bytes": 16
+    }
+   },
+   "volatile": [
+    "report.output_bytes"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 2
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ResourceLimit",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "exit_code": -15
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.diagnostics-budget",
+   "f": [
+    "F19"
+   ],
+   "server": "bam",
+   "package": {
+    "script": "cat >/dev/null\nwhile :; do printf '%s' 0123456789abcdef0123456789abcdef >&2; done\n"
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 2
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ResourceLimit",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "output_bytes": 0,
+      "exit_code": -15
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.ignores-termination",
+   "f": [
+    "F21"
+   ],
+   "server": "bam",
+   "package": {
+    "script": "trap '' TERM\ncat >/dev/null\nexec sleep 30\n"
+   },
+   "config": {
+    "set": {
+     "timeout_s": 2,
+     "cleanup_timeout_s": 0.2
+    }
+   },
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 2
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "DeadlineExceeded",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "exit_code": -9
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.success-cannot-hide-late-transport-failure",
+   "f": [
+    "F14"
+   ],
+   "server": "bam",
+   "package": {
+    "script": "exec cat\n"
+   },
+   "custom_ticket": {
+    "htsget": {
+     "format": "BAM",
+     "urls": [
+      {
+       "url": "data:;base64,QUI="
+      },
+      {
+       "url": "https://unapproved.invalid/private"
+      }
+     ]
+    }
+   },
+   "volatile": [
+    "report.exit_code"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": 1,
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "NetworkPolicy",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "transport": {
+       "state": "Failed",
+       "may_have_partial_output": true
+      }
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.mislabeled-sam",
+   "f": [
+    "F13"
+   ],
+   "server": "sam",
+   "volatile": [
+    "report.transport.bytes_delivered",
+    "report.transport.state",
+    "report.transport.phase",
+    "report.transport.may_have_partial_output",
+    "report.transport.memory.rust_output_copy_bytes",
+    "report.transport.memory.current_payload_bytes",
+    "report.transport.error"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "exit_code": 1
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  },
+  {
+   "id": "decoder.mislabeled-cram",
+   "f": [
+    "F13"
+   ],
+   "server": "cram",
+   "volatile": [
+    "report.transport.bytes_delivered",
+    "report.transport.state",
+    "report.transport.phase",
+    "report.transport.may_have_partial_output",
+    "report.transport.memory.rust_output_copy_bytes",
+    "report.transport.memory.current_payload_bytes",
+    "report.transport.error"
+   ],
+   "expect": {
+    "exit": 1,
+    "requests": {
+     "min": 1
+    },
+    "p5": true,
+    "stdout_subset": {
+     "operation": "fetch",
+     "ok": false,
+     "signal_cleanup_complete": true,
+     "report": {
+      "state": "Failed",
+      "error": "ConsumerFailed",
+      "output_committed": false,
+      "cleanup_complete": true,
+      "exit_code": 1
+     }
+    },
+    "files": {
+     "output.bam": "absent"
+    }
+   }
+  }
+ ]
+}
