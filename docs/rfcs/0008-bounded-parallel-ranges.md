@@ -229,6 +229,9 @@ client, even when it is prefetched.
   connects** (p = `parallel_ranges`). With the defaults (p = 3,
   `max_queries` = 4) that is 24 plus background connects. On loopback the test
   allows one background connect per busy request (36 in total).
+- The M14 C-5 candidate adds at most one data pre-connect per query
+  ([RFC 0004 phase 3](0004-bounded-native-transport-reuse.md#phase-3-specification-m14-c-5-data-pre-connect)):
+  up to `max_queries` more sockets while tickets are in flight.
 
 Unchanged: four entries, LRU eviction, idle timeout (default 4 s), HTTP/1.1
 only, reqwest retries disabled, close/clear behavior.

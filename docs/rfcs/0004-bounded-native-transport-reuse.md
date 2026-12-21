@@ -11,6 +11,8 @@ sockets, a Linux client fix and a harness upstream-ACK rule, declared as
 benchmark protocol amendment A2 (see "Delayed-ACK stall on reused sockets").
 [RFC 0008](0008-bounded-parallel-ranges.md) (M14 C-2) restates the phase 2
 socket bound for several data requests in flight per query.
+Amended again 2026-12-21 with phase 3 (M14 C-5, data pre-connect), a
+candidate decided by its own envelope gate (see "Phase 3 specification").
 Numbering note: this RFC shares 0004 with the batch RFC; both keep their paths
 so existing links and archived evidence stay valid.
 
@@ -419,5 +421,228 @@ the option fails, and is a no-op without `TCP_QUICKACK`.
 Phase 2 is judged by the D031 per-change C2 envelope run, which adds the
 previous accepted candidate as a sixth client, under the 20% rule. Retain every
 cell; a loss is recorded and the change reverted.
+
+## Phase 3 specification (M14 C-5): data pre-connect
+
+Specified and implemented locally on 2026-12-21, on top of the accepted C-2
+candidate (88d612b). It is a candidate, not an accepted change: the D031
+per-change envelope gate decides it. No performance claim is made here.
+
+**Why an amendment, not a new RFC.** C-5 changes only when a socket of the
+existing phase-2 data entry is connected. The cache, key, admission, pinning,
+peer check, credential classes and pooling rules stay exactly as specified
+above, and the new socket is counted against the same bound. RFC 0008's data
+plane (window, credit, ordered delivery, retry accounting) is unchanged. The
+stream only starts the pre-connect, names which block's request may take it,
+and drops it; those three hooks are listed under "Lifetime" below.
+
+### Problem and evidence
+
+In C-2, the first data request of an htsget query opens a new data-class
+connection after the ticket response arrives. Even when ticket and data share
+the service origin, the control entry's socket cannot serve it (credential
+separation, threat T02). A shaper-instrumented diagnostic probe (100,000
+records, four repeats per link, scratch tooling outside the repository, not
+an envelope cell) measured the first data request waiting for its handshake
+for 19.5, 79.6 and 199.4 ms on R20-100, R80-25 and R200-100: one emulated
+round trip on the critical path. The pinned htsget-axum gateway rewrites data
+URLs to the service origin, so in the envelope a data socket to the service
+origin is the one the data requests use.
+
+### Mechanism
+
+reqwest 0.13 has no pre-connect call, and hyper-util 0.1 does not let a caller
+insert a connection into a client's pool. A pre-connect must not send any
+request, cheap or speculative. GeneWire therefore uses two connector layers
+(`connector_layer`, a tower layer over reqwest's own connector service):
+
+- **Capture client.** A second client built by the same `build_client` from
+  the same configuration and the same admitted address set as the data entry,
+  with zero idle sockets. Its `Capture` layer lets the pinned connector finish
+  TCP (and TLS) and stores the finished connection in the entry's pre-connect
+  set. It then fails the capture request with a connect error, so hyper never
+  receives the connection and never writes a byte on it. The capture client
+  only connects inside a pre-connect task (identified by a task-local); any
+  other call fails at once without connecting.
+- **Serve layer.** The data entry's connector, used whenever hyper needs a new
+  connection for a real data request. It takes an eligible ready socket after
+  a liveness check, or reserves one eligible pending pre-connect and waits for
+  it, or connects as before. hyper then writes the real request on the socket,
+  and the socket belongs to the entry's pool from then on.
+
+The capture request is a request object inside the client, never a request on
+the wire. It is the only way to drive the pinned connector through reqwest's
+public API.
+
+### Admission, pinning and credential separation
+
+- The pre-connect target is the service origin with path `/` and no query. It
+  passes the same `admit` call a data request to that origin with no ticket
+  headers would pass (data class), so it can only reach an address a real data
+  request may reach. Plain HTTP is refused outside the loopback test mode, as
+  for data.
+- The capture client uses the same pinned resolver, TLS roots, TLS minimum and
+  HTTP/1.1-only settings as the data entry. A socket is stored in the set of
+  exactly one data entry key, and only that entry's Serve layer can hand it
+  out, so a socket never serves a different origin, address set, credential
+  class or owner.
+- The control token is never added: the pre-connect is not a control request,
+  and the capture client never sends a request. The data header allowlist is
+  unchanged. A data request with a header outside the allowlist uses an
+  unpooled client without a Serve layer and cannot take a pre-connected socket;
+  a ticket whose first-window blocks all carry such headers drops the
+  pre-connect before any data request.
+- Every response on a pre-connected socket goes through the connected-peer
+  check like any other response.
+- Pre-connect needs `Limits::data_preconnect` (default on) and
+  `parallel_ranges` ≥ 2, so a query's share of the socket bound has room for
+  the ticket socket and one data socket. A closed transport refuses it.
+
+### Which request takes the socket
+
+At ticket acceptance the reader designates one block: the largest HTTP block
+of the first RFC 0008 window whose request would use this entry (an unknown
+length counts as largest; ties go to the earlier block). Only that block's
+request, run inside a task-local naming the pre-connect, may take the socket;
+any other request that needs a connection connects at once. Before
+designation (while the ticket is in flight) any data request of the same entry
+may take or reserve the socket first-come first-served; that request is a real
+admitted data request of the same entry.
+
+Why the largest block: with up to p requests in flight and ordered delivery,
+the elapsed time follows the longest transfers of the first window. A first
+local variant that gave the socket to the current block made the first byte
+one round trip earlier but did not change elapsed time, because the current
+block of the envelope query is the 102-byte BAM header (see "Evidence"). A
+single pre-connect cannot remove the data handshake from all p first-window
+requests; that would need p sockets and is not part of C-5.
+
+### Liveness check
+
+Before handing out a ready socket, the Serve layer polls it once for reading.
+A pending read means it is usable. An EOF, an error or any byte (an HTTP/1.1
+server never speaks first) closes it, and the request tries another eligible
+socket or connects itself. Without this check, a server that closes an idle
+connection that never carried a request would fail the first request as a
+counted `TransportFailed`, because hyper treats the socket as new and
+re-dispatches only on reused ones. The race where the FIN arrives after the
+check and before the request is written remains (as for idle pooled sockets,
+see "Failure semantics" above); it has no deterministic test.
+
+### Lifetime and bounds
+
+- **At most one pre-connect per htsget query**, started when the query enters
+  the ticket phase, beside the ticket request. Its pending entry is
+  registered before the ticket request is sent.
+- **Skipped** when the entry received a data response within
+  `pool_idle_timeout`: its pool probably still holds an idle socket.
+- **Connect bound.** The handshake is bounded by `connect_timeout`. A failed or
+  timed-out pre-connect stores nothing and ends.
+- **Ready lifetime.** A ready, unclaimed socket is closed at the earliest of:
+  `pool_idle_timeout` after it became ready; the accepted ticket having no
+  first-window block that could use it (data on another origin, another
+  address set, or credential headers); the first data block's response head
+  being accepted; query end, cancellation or failure; `Client::close`.
+  Dropping the pre-connect closes the socket without sending anything.
+- **Live sockets per client ≤ 4·p + `max_queries`·p + pending background
+  connects + `max_queries` pre-connects** (RFC 0008's bound plus one per
+  query). A claimed pre-connected socket is one of the query's ≤ p busy data
+  sockets and is pooled or closed under the existing idle bound afterwards.
+  The capture client keeps no idle socket. With the defaults (p = 3,
+  `max_queries` = 4): 28 plus background connects.
+- **ACK flush cache (Linux).** Unchanged: an unclaimed pre-connected socket
+  has served no response and has no descriptor entry; a claimed one is an
+  ordinary busy or idle socket within the 32-entry bound.
+- `Client::transport_stats()` adds `preconnects` (started),
+  `preconnects_used` (taken by a data request) and `preconnects_closed`
+  (rejected by the liveness check). Wasted pre-connects are
+  `preconnects − preconnects_used − preconnects_closed`.
+
+### Failure semantics
+
+- A pre-connect never fails the query and never consumes a GeneWire retry.
+  Its connect errors are dropped; the capture request's error is never
+  reported.
+- A data request that reserved a pending pre-connect waits at most until that
+  pre-connect ends, which is bounded by the remaining `connect_timeout`. If it
+  ends without a socket, the request connects itself under its own full
+  `connect_timeout`, applied by the Serve layer (reqwest's connect timeout is
+  not set on a Serve entry, so the wait does not shorten it). The worst case
+  for that one request, with an address that accepts no connection at all, is
+  therefore below twice `connect_timeout` before the same `DeadlineExceeded`
+  it would get without C-5. Only the designated request (or, before
+  designation, the first request) can wait.
+- A socket closed by the server before it is claimed is skipped by the
+  liveness check; the request connects as without C-5.
+
+### Required phase-3 tests
+
+Rust (`crates/genewire-core/tests/data_preconnect.rs`, `network.rs` unit tests,
+`tests/transport_reuse.rs`):
+
+- The data connection is accepted before the ticket is answered, receives its
+  first byte after it, and its first request is the real data request; the
+  query uses two connections; the control token appears only on the control
+  socket.
+- The largest block of the first window takes the pre-connected socket.
+- No byte reaches the pre-connected socket before a data request; the capture
+  connector never connects outside a pre-connect and never hands hyper a
+  connection; the peer check applies to a pre-connected socket.
+- A ticket pointing to another origin wastes the pre-connect, which closes
+  without bytes; credentialed or non-allowlisted data blocks drop it.
+- A refused pre-connect ends without a socket and does not affect the query;
+  a pre-connected socket closed by the server is skipped without a retry.
+- Disabled, sequential (p = 1), a failed admission and a closed transport
+  start no connect; a warm data pool skips the pre-connect.
+- Four concurrent queries over three rounds pre-connect at most once each,
+  stay within the live-socket bound at the server, send only real requests
+  and keep the control token on ticket requests; unused pre-connects close
+  without bytes.
+- Closing the client during a ticket ends the pre-connect; dropping the
+  handle or cancelling the query closes an unclaimed socket; one waiter
+  reserves a pending pre-connect while others connect at once; a dropped
+  waiter releases its reservation; a designated pre-connect serves only its
+  claimant.
+
+### Evidence
+
+Informal and diagnostic only, not an envelope cell, comparison or claim: one
+macOS host, the debug pinned htsget-axum server behind the harness shaper,
+100,000 records, each extension as built by `uv sync`, C-2 (88d612b) and C-5 alternated
+over three rounds of four repeats per link (n = 12 each). Medians, with the
+range:
+
+| Link | C-2 elapsed | C-5 elapsed | C-2 first byte | C-5 first byte |
+| --- | --- | --- | --- | --- |
+| R20-100 | 257.5 ms (237.6–259.9) | 222.4 ms (220.9–228.0) | 104.8 ms | 118.1 ms |
+| R80-25 | 1002.8 ms (997.3–1047.5) | 869.3 ms (852.2–882.2) | 347.5 ms | 392.5 ms |
+| R200-100 | 1326.2 ms (1287.1–1337.9) | 1254.2 ms (1247.9–1305.4) | 814.3 ms | 814.7 ms |
+
+The pre-connected socket's first request starts without a handshake wait on
+every trial; the other first-window requests still wait one round trip. The
+same probe with the socket given to whichever request asked first, which in
+practice is the current (header) block, made the first byte 27–236 ms earlier
+but elapsed 9–26 ms slower than C-2 (n = 12, same alternation); that variant
+was not kept. These numbers do not reach the 20% rule and are not a result;
+only the envelope run decides.
+
+### Untested or not established
+
+- No envelope run and no hosted CI run; no speed or efficiency claim.
+- No TLS pre-connect test: the capture client shares the data entry's TLS
+  configuration, but only plain-HTTP loopback is exercised.
+- The Serve layer's own connect timeout after waiting for a pre-connect that
+  never completes (a blackholed address) has no test.
+- The FIN-after-liveness-check race has no deterministic test.
+- The Linux ACK flush paths were not compiled on this macOS host; their call
+  sites are unchanged.
+- Ticket shapes other than the envelope's (data on another origin, many small
+  blocks) are covered only by the loopback tests above.
+
+### Acceptance
+
+The D031 per-change envelope run decides C-5 against C-2 as the comparator,
+under the 20% rule. Every cell is retained. If C-5 loses, the change is
+reverted or `data_preconnect` defaults to off; a loss is recorded either way.
 
 This RFC does not specify a new wire protocol, CRAM, beta or production behavior.
