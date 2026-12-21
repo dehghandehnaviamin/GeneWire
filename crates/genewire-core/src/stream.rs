@@ -1,5 +1,5 @@
 use crate::{
-    Category, Configuration, Error, MAX_CHUNK, Query, Result, UpstreamProfile,
+    Category, Configuration, Error, MAX_CHUNK, Query, Result, TransportStats, UpstreamProfile,
     error::err,
     network,
     ticket::{self, Block},
@@ -131,6 +131,8 @@ struct Admission {
     queries: Vec<Weak<Inner>>,
 }
 struct Owner {
+    // Release cached handles before dropping their runtime.
+    transport: network::Transport,
     runtime: Runtime,
     config: Configuration,
     admission: Mutex<Admission>,
@@ -175,6 +177,7 @@ impl Client {
             .map_err(|_| Error::new(Category::InternalFailure))?;
         Ok(Self {
             owner: Arc::new(Owner {
+                transport: network::Transport::default(),
                 runtime,
                 config,
                 admission: Mutex::new(Admission {
@@ -338,14 +341,22 @@ impl Client {
                 .filter_map(Weak::upgrade)
                 .collect::<Vec<_>>()
         };
+        // Close is final for transport admission too; no entry is retained after it.
+        self.owner.transport.stop_admission();
         for q in &queries {
             q.shared.fail(Error::new(Category::Cancelled));
         }
         let deadline = Instant::now() + self.owner.config.limits.cleanup_timeout;
-        for q in queries {
-            Stream { inner: q }.close_until(deadline)?;
-        }
-        Ok(())
+        let cleanup = queries
+            .into_iter()
+            .try_for_each(|q| Stream { inner: q }.close_until(deadline));
+        // Drop cached handles even if a query's cleanup remains unconfirmed.
+        self.owner.transport.clear();
+        cleanup
+    }
+    /// Cache bookkeeping (entries, hits, misses, evictions); not socket evidence.
+    pub fn transport_stats(&self) -> TransportStats {
+        self.owner.transport.stats()
     }
 }
 struct Inner {
@@ -423,7 +434,7 @@ impl Stream {
             self.inner.owner.runtime.block_on(async {
             tokio::select! { biased;
                 _ = shared.cancel.cancelled() => Err(lock(&shared.report).error.clone().unwrap_or(Error::new(Category::Cancelled))),
-                result = reader.read(&self.inner.owner.config, shared, max_bytes) => result,
+                result = reader.read(&self.inner.owner.config, &self.inner.owner.transport, shared, max_bytes) => result,
             }
         })})).unwrap_or_else(|_| err(Category::InternalFailure));
         #[cfg(test)]
@@ -571,6 +582,7 @@ impl Reader {
     async fn read(
         &mut self,
         config: &Configuration,
+        transport: &network::Transport,
         shared: &Shared,
         max: usize,
     ) -> Result<Vec<u8>> {
@@ -578,10 +590,13 @@ impl Reader {
             shared.state(State::Ticketing);
             // One phase budget covers all attempts, body reads, parsing and waits.
             self.blocks = Some(
-                tokio::time::timeout(config.limits.ticket_timeout, self.ticket(config, shared))
-                    .await
-                    .map_err(|_| Error::new(Category::DeadlineExceeded))??
-                    .into(),
+                tokio::time::timeout(
+                    config.limits.ticket_timeout,
+                    self.ticket(config, transport, shared),
+                )
+                .await
+                .map_err(|_| Error::new(Category::DeadlineExceeded))??
+                .into(),
             );
             shared.payload(self.retained_payload(), 0, 0);
             shared.state(State::Fetching);
@@ -683,7 +698,9 @@ impl Reader {
                     identity,
                 } => {
                     self.attempts += 1;
-                    let response = network::get(config, url.clone(), headers.clone(), false).await;
+                    let response = transport
+                        .get(config, url.clone(), headers.clone(), false)
+                        .await;
                     let response = match response {
                         Ok(r) => r,
                         Err(e) if e.category == Category::TransportFailed && !self.exposed => {
@@ -759,14 +776,21 @@ impl Reader {
             }
         }
     }
-    async fn ticket(&self, config: &Configuration, shared: &Shared) -> Result<Vec<Block>> {
+    async fn ticket(
+        &self,
+        config: &Configuration,
+        transport: &network::Transport,
+        shared: &Shared,
+    ) -> Result<Vec<Block>> {
         let url = self
             .query
             .as_ref()
             .ok_or(Error::new(Category::InvalidState))?
             .url(&config.service)?;
         for attempt in 1..=3 {
-            let response = network::get(config, url.clone(), HeaderMap::new(), true).await;
+            let response = transport
+                .get(config, url.clone(), HeaderMap::new(), true)
+                .await;
             let response = match response {
                 Ok(response) => response,
                 Err(error) if error.category == Category::TransportFailed => {

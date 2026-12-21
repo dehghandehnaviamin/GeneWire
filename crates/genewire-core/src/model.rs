@@ -14,6 +14,8 @@ pub struct Limits {
     pub connect_timeout: Duration,
     pub cleanup_timeout: Duration,
     pub max_queries: usize,
+    /// RFC 0004 phase 2: lifetime of the one idle socket per cached origin entry.
+    pub pool_idle_timeout: Duration,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -26,6 +28,7 @@ impl Default for Limits {
             connect_timeout: Duration::from_secs(10),
             cleanup_timeout: Duration::from_secs(5),
             max_queries: 4,
+            pool_idle_timeout: Duration::from_secs(4),
         }
     }
 }
@@ -36,6 +39,8 @@ impl Limits {
             || self.result_bytes == 0
             || self.max_queries == 0
             || self.max_queries > 4
+            || self.pool_idle_timeout.is_zero()
+            || self.pool_idle_timeout > Duration::from_secs(60)
             || [
                 self.query_timeout,
                 self.idle_timeout,

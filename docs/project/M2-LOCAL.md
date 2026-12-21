@@ -53,7 +53,9 @@ and hostname verification remain enabled. One additional operator-configured PEM
 trust anchor (≤64 KiB) is validated before queries; tickets cannot choose roots.
 Same-origin redirects are bounded; cross-origin redirects fail. Separate data
 origins and ticket-supplied Authorization require explicit operator policy.
-HTTP/2 and connection reuse remain deferred; each hop builds a fresh HTTP client.
+HTTP/2 remains deferred. At M2 each hop built a fresh HTTP client; the M14 C-1
+candidate ([RFC 0004 phase 2](../rfcs/0004-bounded-native-transport-reuse.md))
+keeps at most one idle HTTP/1.1 socket per cached origin entry, pending its gate.
 
 Ticket/block retries cover selected transient failures and 429/500/502/503/504.
 Tickets retry only before acceptance; blocks only before any current-block output
