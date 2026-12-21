@@ -1343,3 +1343,31 @@ Decisions record rationale and limits, not implementation claims.
     95 ms removed, against an L0 gap of 106 ms. B7 can reach these only if
     it removes nearly all the interpreter cost; this is a threshold, not a
     prediction.
+- **B7 approved for implementation (owner, 2026-12-21); RFC 0009 open
+  questions decided:**
+  - **P1:** the pysam gate is dropped for `fetch` in Python first. `recover`
+    keeps its gate, and that is out of B7's scope.
+  - **P2/P3:** Python narrows to the shared grammar before any field check.
+    That grammar is RFC 8259 JSON in UTF-8 with no BOM, no non-finite
+    numbers, no lone surrogates, bounded depth and duplicate keys rejected,
+    and addresses in the core `IpAddr` grammar (no scope IDs). Violations
+    are `InvalidConfig`/`schema`, exit 2. This narrowing is a recorded
+    behavior change with a changelog entry.
+  - **P4:** the documented divergence is accepted. A native signal before
+    the client exists is cancellation before admission.
+  - **P5:** the native report keeps `python_output_copy_bytes` and reports 0.
+  - **P6:** a non-UTF-8 token value is `InvalidConfig`/`control_token_env`,
+    exit 2, in both entry points; Python changes first.
+  - **Scope:** phase 1 handles only `genewire-fetch --config PATH`,
+    `--version` and `--help`, installed in the package directory. There is
+    no PATH entry and no native `genewire` front binary yet. Manifest fetch
+    is `Unsupported` natively.
+  - **Isolation:** the decoder stays a separate process.
+  - **Fault injection:** any fault-injection seams exist only behind a
+    Cargo feature in a separate test build. The packaging check proves the
+    product binary lacks them.
+  - **Both implementations:** both stay supported until a later decision.
+  - **Name:** `genewire-fetch`.
+  - **Measurement:** the comparator is the last accepted candidate at run
+    time, C-2 today. L0 cells never carry labels. An envelope amendment
+    declaring the native client's command line comes before the run.
