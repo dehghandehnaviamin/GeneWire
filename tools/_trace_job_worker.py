@@ -1,10 +1,14 @@
-"""Timestamp one product job from inside its own interpreter (informal A3 diagnostic).
+"""Timestamp one product job from inside its own interpreter (informal stage-trace diagnostic).
 
 tools/trace_job.py passes this file's source with ``-c`` so that, as with
 ``python -m genewire``, sys.path[0] is the job's cwd. It imports the same
 package modules, wraps public/internal call boundaries from outside and then
-runs the unchanged CLI. Records hold monotonic timestamps, byte counts and call
-counts only: never URLs, configuration values, record names or sequences.
+runs the unchanged CLI. The decoder child is the packaged native executable
+and runs unchanged; it is timed only from this side of its pipes: ``Popen``
+start/return, first byte written, first/last byte read, input close, output
+EOF and its ``wait4`` resource usage at reap. Records hold monotonic
+timestamps, byte counts and call counts only: never URLs, configuration
+values, arguments, record names or sequences.
 """
 import time
 
@@ -15,43 +19,13 @@ import os  # noqa: E402
 import sys  # noqa: E402
 import threading  # noqa: E402
 
-DECODER_MODULE = 'genewire._bam_native_consumer'
-
-# The decoder child keeps the product's module, argv and minimal environment;
-# only a side-file path is prepended so the child can report its own clock.
-CHILD_CODE = r'''
-import time
-_t0 = time.monotonic_ns()
-import sys
-_side = sys.argv.pop(1)
-import genewire._bam_native_consumer as _consumer
-_t1 = time.monotonic_ns()
-try:
-    _code = _consumer.main()
-except Exception:
-    _code = 1
-_t2 = time.monotonic_ns()
-import json, resource
-_u = resource.getrusage(resource.RUSAGE_SELF)
-with open(_side, 'x') as _f:
-    json.dump({'child_start_ns': _t0, 'child_import_done_ns': _t1, 'child_filter_end_ns': _t2,
-               'child_exit_code': _code, 'child_user_s': _u.ru_utime, 'child_system_s': _u.ru_stime,
-               'child_max_rss_raw': _u.ru_maxrss}, _f)
-raise SystemExit(_code)
-'''
+DECODER_NAME = 'genewire-bam-filter'
 
 
-def rewrite_decoder_command(command, side):
-    """Return the traced child command, or None when the launch is not recognised.
-
-    Only ``<python> -m genewire._bam_native_consumer <ref> <start> <end>`` is
-    rewritten. Any other launch (for example a future direct native binary) runs
-    unchanged and its child-side timings are reported as unavailable.
-    """
+def is_native_decoder(command):
+    """True when the supervisor launches the packaged native decoder directly."""
     command = list(command)
-    if len(command) == 6 and command[1:3] == ['-m', DECODER_MODULE]:
-        return [command[0], '-c', CHILD_CODE, str(side), *command[3:]]
-    return None
+    return bool(command) and os.path.basename(str(command[0])) == DECODER_NAME
 
 
 class Recorder:
@@ -59,6 +33,7 @@ class Recorder:
         self.lock = threading.Lock()
         self.events = {'worker_start_ns': WORKER_START_NS}
         self.counts = {}
+        self.child = {}
 
     def first(self, name, value=None):
         with self.lock:
@@ -95,15 +70,52 @@ def _bracket(recorder, owner, name, label):
     setattr(owner, name, wrapper)
 
 
-def install(recorder, child_side):
+def traced_popen_class(subprocess, recorder):
+    """Popen that reaps with ``wait4`` so the child's rusage is observed from outside."""
+    class TracedPopen(subprocess.Popen):
+        def _reap(self, flags):
+            try:
+                pid, status, usage = os.wait4(self.pid, flags)
+            except ChildProcessError:
+                return self.pid, 0
+            if pid == self.pid:
+                recorder.first('child_reaped_ns')
+                with recorder.lock:
+                    recorder.child.update(user_s=usage.ru_utime, system_s=usage.ru_stime,
+                                          max_rss_raw=usage.ru_maxrss, exit_status=status)
+            return pid, status
+
+        def _try_wait(self, wait_flags):
+            # Same contract as CPython's POSIX _try_wait (caller holds _waitpid_lock).
+            return self._reap(wait_flags)
+
+        def _internal_poll(self, _deadstate=None, **kwargs):
+            if _deadstate is not None:
+                # Only Popen.__del__ passes a dead state; keep CPython's path there.
+                return super()._internal_poll(_deadstate, **kwargs)
+            # Mirrors CPython's POSIX poll; super() must not reap first, or rusage is lost.
+            if self.returncode is None:
+                if not self._waitpid_lock.acquire(False):
+                    return None
+                try:
+                    if self.returncode is None:
+                        pid, status = self._reap(os.WNOHANG)
+                        if pid == self.pid:
+                            self._handle_exitstatus(status)
+                finally:
+                    self._waitpid_lock.release()
+            return self.returncode
+    return TracedPopen
+
+
+def install(recorder):
+    import queue
+    import selectors
     import subprocess
 
     import genewire
     from genewire import analysis, cli
 
-    metadata = _Proxy(cli.metadata)
-    _bracket(recorder, metadata, 'version', 'version_lookup')
-    cli.metadata = metadata
     _bracket(recorder, cli.Parser, 'parse_args', 'parse_args')
     _bracket(recorder, cli, 'load_job', 'load_job')
     _bracket(recorder, cli, '_client_for', 'client_for')
@@ -131,27 +143,17 @@ def install(recorder, child_side):
     genewire.Stream.read_chunk = traced_read
 
     pipes = {}
-
-    class TracedPopen(subprocess.Popen):
-        def poll(self):
-            code = super().poll()
-            if code is not None:
-                recorder.first('child_reaped_ns')
-            return code
-
-        def wait(self, timeout=None):
-            code = super().wait(timeout)
-            recorder.first('child_reaped_ns')
-            return code
+    traced_popen = traced_popen_class(subprocess, recorder)
 
     def popen(command, *args, **kwargs):
-        traced = rewrite_decoder_command(command, child_side)
-        recorder.counts['decoder_launch_traced'] = int(traced is not None)
+        recorder.counts['decoder_native_launch'] = int(is_native_decoder(command))
+        recorder.add('decoder_launches', 1)
         recorder.first('popen_start_ns')
-        process = TracedPopen(traced or list(command), *args, **kwargs)
+        process = traced_popen(list(command), *args, **kwargs)
         recorder.first('popen_end_ns')
         pipes['input'] = process.stdin.fileno()
         pipes['output'] = process.stdout.fileno()
+        pipes['diagnostics'] = process.stderr.fileno()
         close = process.stdin.close
 
         def close_input():
@@ -164,25 +166,34 @@ def install(recorder, child_side):
         return process
 
     def write(fd, data):
-        count = os.write(fd, data)
+        try:
+            count = os.write(fd, data)
+        except BlockingIOError:
+            if fd == pipes.get('input'):
+                recorder.add('input_write_would_block', 1)
+            raise
         if fd == pipes.get('input'):
             now = time.monotonic_ns()
             recorder.first('first_input_write_ns', now)
             recorder.last('last_input_write_ns', now)
+            recorder.add('input_writes', 1)
+            recorder.add('input_partial_writes', int(count < len(data)))
             recorder.add('decoder_input_bytes', count)
         return count
 
     def read(fd, size):
         data = os.read(fd, size)
+        now = time.monotonic_ns()
         if fd == pipes.get('output'):
-            now = time.monotonic_ns()
             if data:
                 recorder.first('first_output_read_ns', now)
                 recorder.last('last_output_read_ns', now)
                 recorder.add('decoder_output_bytes', len(data))
             else:
-                # The child's fd 1 closes at process exit, so EOF marks its teardown end.
+                # The child's fd 1 closes at the latest when it exits.
                 recorder.first('output_eof_ns', now)
+        elif fd == pipes.get('diagnostics') and not data:
+            recorder.first('diagnostics_eof_ns', now)
         return data
 
     def link(*args, **kwargs):
@@ -192,8 +203,48 @@ def install(recorder, child_side):
         finally:
             recorder.first('link_end_ns')
 
+    class TracedEvent(threading.Event):
+        # The supervisor's only Event.wait is its 1 ms sleep on a writable pipe with no queued chunk.
+        def wait(self, timeout=None):
+            began = time.monotonic_ns()
+            try:
+                return super().wait(timeout)
+            finally:
+                recorder.add('supervisor_idle_waits', 1)
+                recorder.add('supervisor_idle_wait_ns', time.monotonic_ns() - began)
+
+    class TracedQueue(queue.Queue):
+        def put(self, item, block=True, timeout=None):
+            began = time.monotonic_ns()
+            try:
+                return super().put(item, block, timeout)
+            except queue.Full:
+                recorder.add('pump_put_full_timeouts', 1)
+                raise
+            finally:
+                recorder.add('pump_put_ns', time.monotonic_ns() - began)
+
+        def get(self, block=True, timeout=None):
+            try:
+                return super().get(block, timeout)
+            except queue.Empty:
+                recorder.add('supervisor_queue_empty', 1)
+                raise
+
+    class TracedSelector(selectors.DefaultSelector):
+        def select(self, timeout=None):
+            began = time.monotonic_ns()
+            try:
+                return super().select(timeout)
+            finally:
+                recorder.add('supervisor_select_calls', 1)
+                recorder.add('supervisor_select_ns', time.monotonic_ns() - began)
+
     analysis.subprocess = _Proxy(subprocess, Popen=popen)
     analysis.os = _Proxy(os, write=write, read=read, link=link)
+    analysis.threading = _Proxy(threading, Event=TracedEvent)
+    analysis.queue = _Proxy(queue, Queue=TracedQueue)
+    analysis.selectors = _Proxy(selectors, DefaultSelector=TracedSelector)
     return cli
 
 
@@ -201,7 +252,8 @@ def run(mode, side, config, save=None):
     recorder = Recorder()
     import genewire.cli  # noqa: F401  # the modules ``python -m genewire`` loads
     recorder.first('import_done_ns')
-    cli = install(recorder, side + '.child')
+    cli = install(recorder)
+    recorder.first('install_done_ns')
     if mode == 'job':
         code = cli.main(['fetch', '--config', config])
     elif mode == 'transport':
@@ -226,7 +278,8 @@ def run(mode, side, config, save=None):
         raise ValueError('unknown mode')
     recorder.first('main_end_ns')
     with open(side, 'x') as file:
-        json.dump({'mode': mode, 'events': recorder.events, 'counts': recorder.counts}, file)
+        json.dump({'mode': mode, 'events': recorder.events, 'counts': recorder.counts,
+                   'child': recorder.child}, file)
     return code
 
 
