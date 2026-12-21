@@ -4,6 +4,7 @@ import io
 from pathlib import Path
 import socket
 import sys
+import threading
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
@@ -28,12 +29,24 @@ class AckDiagnosticTests(unittest.TestCase):
     def test_a_truncated_response_is_an_error_not_a_measurement(self):
         listener = socket.socket(); listener.bind(('127.0.0.1', 0)); listener.listen(1)
         client = socket.create_connection(listener.getsockname()); server, _ = listener.accept()
-        try:
+
+        def truncate():
+            # Read the whole request first: closing with it unread makes the kernel
+            # send a reset (macOS), which would hide the truncation being tested.
+            request = b''
+            while b'\r\n\r\n' not in request:
+                chunk = server.recv(4096)
+                if not chunk: break
+                request += chunk
             server.sendall(b'HTTP/1.1 206 Partial Content\r\nContent-Length: 10\r\n\r\nabc'); server.close()
+
+        responder = threading.Thread(target=truncate, daemon=True); responder.start()
+        try:
             with self.assertRaises(EOFError):
                 diagnostic.exchange(client, '/object', 0, 10, False)
         finally:
-            client.close(); listener.close()
+            responder.join(5); client.close(); listener.close()
+        self.assertFalse(responder.is_alive())
 
 
     def test_the_report_holds_only_direct_variants(self):
