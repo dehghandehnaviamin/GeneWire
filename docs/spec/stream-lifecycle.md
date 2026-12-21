@@ -62,6 +62,12 @@ honored if its full wait fits the remaining budget. Otherwise fail rather than
 retry earlier than the server requested. Every attempt rechecks outbound policy.
 Transport-protocol retransmission is separate from application block retries.
 
+With [RFC 0008](../rfcs/0008-bounded-parallel-ranges.md) parallel ranges, a
+block requested ahead of the current block never retries on its own. A
+retry-eligible failure counts as that block's first attempt and is retried in
+ticket order once the block is current. A terminal failure of any in-flight
+request fails the query at once, and no later byte is delivered.
+
 After any current-block exposure, a data failure ends the query. It does not
 return to RETRY_WAIT, refresh a ticket or append a new query's output. The caller
 may start a fresh query only as new work and must invalidate the old analysis.

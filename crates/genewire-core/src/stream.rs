@@ -4,17 +4,41 @@ use crate::{
     network,
     ticket::{self, Block},
 };
-use bytes::Bytes;
+use bytes::{Bytes, BytesMut};
 use reqwest::{Response, header::HeaderMap};
 use std::{
     collections::VecDeque,
     panic::{AssertUnwindSafe, catch_unwind},
-    sync::{Arc, Mutex, MutexGuard, Weak},
+    sync::{
+        Arc, Mutex, MutexGuard, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+    task::{Context, Poll},
     thread,
     time::{Duration, Instant, SystemTime},
 };
-use tokio::{runtime::Runtime, task::JoinHandle};
-use tokio_util::sync::CancellationToken;
+use tokio::{runtime::Runtime, sync::Semaphore, task::JoinHandle};
+use tokio_util::{sync::CancellationToken, task::TaskTracker};
+use url::Url;
+
+/// The logical per-query payload window (unchanged by RFC 0008).
+const PAYLOAD_WINDOW: usize = 2 * 1024 * 1024;
+/// RFC 0008: the most prefetch credit a query takes from the window. Credit
+/// covers owned prefetch allocations plus open allocation reservations.
+const PREFETCH_BYTES: usize = 512 * 1024;
+/// RFC 0008: prefetched bytes are copied into owned allocations of at most this
+/// size (smaller when the declared remainder is smaller), one allocation per
+/// credit reservation. Library fragments are views that pin the library's whole
+/// read buffer, so a task holds at most one uncopied view at a time.
+const COALESCE_BYTES: usize = 64 * 1024;
+/// RFC 0008: prefetch stays off below two allocation reservations. At this
+/// minimum only two prefetching requests can hold a reservation at once; with
+/// `parallel_ranges` = 4 the third waits for credit. That delays it but cannot
+/// deadlock: the reader never waits for credit, and promotion cancels a
+/// waiting reservation.
+const MIN_PREFETCH_BYTES: usize = 2 * COALESCE_BYTES;
+/// RFC 0008: the least window space kept for one current-block fragment.
+const HEAD_FRAGMENT_RESERVE: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum State {
@@ -59,6 +83,9 @@ pub struct MemoryReport {
     pub peak_payload_bytes: u64,
     pub largest_http_fragment_bytes: u64,
     pub rust_output_copy_bytes: u64,
+    /// RFC 0008: peak bytes buffered ahead of the current block (already
+    /// included in the payload counts above).
+    pub peak_prefetch_bytes: u64,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CapabilityEvidence {
@@ -84,11 +111,68 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Shared {
     report: Mutex<Report>,
     cancel: CancellationToken,
+    /// RFC 0008 prefetch credit in bytes; zero permits while prefetch is off.
+    credit: Semaphore,
+    /// Payload held by the reader (pending fragment, inline blocks and the
+    /// output copy) and by prefetch buffers. Both change only under `report`.
+    reader_bytes: AtomicUsize,
+    prefetched: AtomicUsize,
+    /// RFC 0008: every prefetch task, including one whose slot was dropped
+    /// during promotion; close waits until it is empty.
+    tasks: TaskTracker,
+    /// RFC 0008: a tracked task panicked, whether or not a handle is joined.
+    task_panicked: AtomicBool,
 }
 impl Shared {
+    fn new(profile: UpstreamProfile) -> Self {
+        Self {
+            report: Mutex::new(Report {
+                state: State::New,
+                error: None,
+                bytes_delivered: 0,
+                retries: 0,
+                cleanup_complete: false,
+                phase: Phase::Admission,
+                may_have_partial_output: false,
+                cleanup: Cleanup::NotStarted,
+                cleanup_error: None,
+                upstream_profile: profile,
+                capability_evidence: CapabilityEvidence::Configured,
+                memory: MemoryReport::default(),
+            }),
+            cancel: CancellationToken::new(),
+            credit: Semaphore::new(0),
+            reader_bytes: AtomicUsize::new(0),
+            prefetched: AtomicUsize::new(0),
+            tasks: TaskTracker::new(),
+            task_panicked: AtomicBool::new(false),
+        }
+    }
+    /// Record the reader's share; the caller holds the report lock.
+    fn reader_share(&self, r: &mut Report, reader_bytes: usize) {
+        self.reader_bytes.store(reader_bytes, Ordering::Relaxed);
+        r.memory.current_payload_bytes =
+            (reader_bytes + self.prefetched.load(Ordering::Relaxed)) as u64;
+    }
+    /// Prefetch allocations changed by `added` and `removed` bytes; `fragment`
+    /// is the library fragment that was copied, if any.
+    fn prefetch(&self, added: usize, removed: usize, fragment: usize) {
+        let mut r = lock(&self.report);
+        let prefetched = self.prefetched.load(Ordering::Relaxed) + added - removed;
+        self.prefetched.store(prefetched, Ordering::Relaxed);
+        r.memory.current_payload_bytes =
+            (self.reader_bytes.load(Ordering::Relaxed) + prefetched) as u64;
+        r.memory.peak_payload_bytes = r
+            .memory
+            .peak_payload_bytes
+            .max(r.memory.current_payload_bytes);
+        r.memory.peak_prefetch_bytes = r.memory.peak_prefetch_bytes.max(prefetched as u64);
+        r.memory.largest_http_fragment_bytes =
+            r.memory.largest_http_fragment_bytes.max(fragment as u64);
+    }
     fn payload(&self, retained: usize, output_copy: usize, fragment: usize) {
         let mut r = lock(&self.report);
-        r.memory.current_payload_bytes = (retained + output_copy) as u64;
+        self.reader_share(&mut r, retained + output_copy);
         r.memory.peak_payload_bytes = r
             .memory
             .peak_payload_bytes
@@ -131,10 +215,11 @@ struct Admission {
     queries: Vec<Weak<Inner>>,
 }
 struct Owner {
-    // Release cached handles before dropping their runtime.
-    transport: network::Transport,
+    // Release cached handles before dropping their runtime. Prefetch tasks
+    // hold clones; the runtime drops those tasks when it shuts down.
+    transport: Arc<network::Transport>,
     runtime: Runtime,
-    config: Configuration,
+    config: Arc<Configuration>,
     admission: Mutex<Admission>,
 }
 pub struct Client {
@@ -177,9 +262,9 @@ impl Client {
             .map_err(|_| Error::new(Category::InternalFailure))?;
         Ok(Self {
             owner: Arc::new(Owner {
-                transport: network::Transport::default(),
+                transport: Arc::new(network::Transport::default()),
                 runtime,
-                config,
+                config: Arc::new(config),
                 admission: Mutex::new(Admission {
                     closed: false,
                     queries: Vec::new(),
@@ -279,23 +364,7 @@ impl Client {
         if admission.queries.len() >= self.owner.config.limits.max_queries {
             return err(Category::ResourceLimit);
         }
-        let shared = Arc::new(Shared {
-            report: Mutex::new(Report {
-                state: State::New,
-                error: None,
-                bytes_delivered: 0,
-                retries: 0,
-                cleanup_complete: false,
-                phase: Phase::Admission,
-                may_have_partial_output: false,
-                cleanup: Cleanup::NotStarted,
-                cleanup_error: None,
-                upstream_profile: profile,
-                capability_evidence: CapabilityEvidence::Configured,
-                memory: MemoryReport::default(),
-            }),
-            cancel: CancellationToken::new(),
-        });
+        let shared = Arc::new(Shared::new(profile));
         let task_shared = shared.clone();
         let timeout = self.owner.config.limits.query_timeout;
         let expires = tokio::time::Instant::now() + timeout;
@@ -320,8 +389,14 @@ impl Client {
                 attempts: 0,
                 validator: None,
                 expected: None,
+                head_index: 0,
+                slots: VecDeque::new(),
+                buffered: None,
+                head_done: false,
+                credit: 0,
             }),
             watchdog: Mutex::new(Some(watchdog)),
+            unjoined: Mutex::new(Vec::new()),
             cleanup: Mutex::new(()),
             #[cfg(test)]
             hooks: TestHooks::default(),
@@ -364,6 +439,9 @@ struct Inner {
     shared: Arc<Shared>,
     reader: Mutex<Reader>,
     watchdog: Mutex<Option<JoinHandle<()>>>,
+    /// RFC 0008: aborted prefetch tasks not yet confirmed ended, kept so a
+    /// retried close still waits for them.
+    unjoined: Mutex<Vec<AbortOnDrop<Outcome>>>,
     cleanup: Mutex<()>,
     #[cfg(test)]
     hooks: TestHooks,
@@ -434,7 +512,7 @@ impl Stream {
             self.inner.owner.runtime.block_on(async {
             tokio::select! { biased;
                 _ = shared.cancel.cancelled() => Err(lock(&shared.report).error.clone().unwrap_or(Error::new(Category::Cancelled))),
-                result = reader.read(&self.inner.owner.config, &self.inner.owner.transport, shared, max_bytes) => result,
+                result = reader.read(&self.inner.owner, shared, max_bytes) => result,
             }
         })})).unwrap_or_else(|_| err(Category::InternalFailure));
         #[cfg(test)]
@@ -445,7 +523,7 @@ impl Stream {
             Ok(data) => {
                 let mut r = lock(&shared.report);
                 // This lock is the public handoff's linearization point.
-                r.memory.current_payload_bytes = reader.retained_payload() as u64;
+                shared.reader_share(&mut r, reader.retained_payload());
                 if let Some(e) = &r.error {
                     return Err(e.clone());
                 }
@@ -498,20 +576,53 @@ impl Stream {
             }
             thread::sleep(Duration::from_millis(1));
         };
-        loop {
+        let slots = loop {
             if let Ok(mut reader) = self.inner.reader.try_lock() {
                 reader.current = None;
                 reader.pending = Bytes::new();
                 reader.pending_storage_bytes = 0;
                 reader.blocks = None;
-                self.inner.shared.payload(0, 0, 0);
-                break;
+                reader.buffered = None;
+                break std::mem::take(&mut reader.slots);
             }
             if Instant::now() >= deadline {
                 return self.cleanup_failed(Category::CleanupTimeout);
             }
             thread::sleep(Duration::from_millis(1));
+        };
+        // RFC 0008: abort prefetch tasks and confirm that each ended; ending
+        // drops its request or response and its buffered storage. Handles not
+        // yet confirmed stay in `unjoined` for a retried close.
+        let shared = &self.inner.shared;
+        let mut unjoined = lock(&self.inner.unjoined);
+        unjoined.extend(slots.into_iter().map(|slot| slot.task));
+        for task in unjoined.iter() {
+            task.0.abort();
         }
+        shared.tasks.close();
+        let left = deadline.saturating_duration_since(Instant::now());
+        let joined = self.inner.owner.runtime.block_on(async {
+            tokio::time::timeout(left, async {
+                let mut panicked = false;
+                while let Some(task) = unjoined.last_mut() {
+                    if let Err(e) = (&mut task.0).await {
+                        panicked |= e.is_panic();
+                    }
+                    unjoined.pop();
+                }
+                // Includes a task whose slot was dropped during promotion.
+                shared.tasks.wait().await;
+                panicked || shared.task_panicked.load(Ordering::SeqCst)
+            })
+            .await
+        });
+        drop(unjoined);
+        match joined {
+            Ok(false) => {}
+            Ok(true) => return self.cleanup_failed(Category::InternalFailure),
+            Err(_) => return self.cleanup_failed(Category::CleanupTimeout),
+        }
+        self.inner.shared.payload(0, 0, 0);
         let mut task = lock(&self.inner.watchdog);
         if let Some(handle) = task.as_mut() {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -550,6 +661,376 @@ impl Stream {
     }
 }
 
+type Validator = (Option<String>, Option<String>);
+
+/// Abort a spawned task when its owner is dropped (a JoinHandle alone does not).
+struct AbortOnDrop<T>(JoinHandle<T>);
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// RFC 0008: a prefetch task registered with the query's tracker that records
+/// its own panic, so close reports it even when no slot handle is joined.
+fn tracked<F: Future>(shared: &Arc<Shared>, task: F) -> impl Future<Output = F::Output> + use<F> {
+    shared.tasks.track_future(PanicFlagged {
+        task: Box::pin(task),
+        shared: shared.clone(),
+    })
+}
+struct PanicFlagged<F> {
+    task: std::pin::Pin<Box<F>>,
+    shared: Arc<Shared>,
+}
+impl<F: Future> Future for PanicFlagged<F> {
+    type Output = F::Output;
+    fn poll(self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<F::Output> {
+        let this = self.get_mut();
+        match catch_unwind(AssertUnwindSafe(|| this.task.as_mut().poll(cx))) {
+            Ok(poll) => poll,
+            Err(panic) => {
+                this.shared.task_panicked.store(true, Ordering::SeqCst);
+                std::panic::resume_unwind(panic)
+            }
+        }
+    }
+}
+
+/// RFC 0008: one block requested ahead of the current block.
+struct Slot {
+    index: u64,
+    /// Asks the task to stop buffering and hand its response to the reader.
+    promote: CancellationToken,
+    task: AbortOnDrop<Outcome>,
+}
+
+enum Outcome {
+    /// Validated response head; buffered fragments and the unread remainder.
+    Ready(Box<Fetched>),
+    /// A retry-eligible failure before any byte of the block was delivered.
+    /// The prefetched request was the block's first counted attempt; the reader
+    /// performs the retry wait when the block becomes current.
+    Retry {
+        wait: Option<Duration>,
+        validator: Option<Validator>,
+    },
+    /// A terminal failure; the task has already failed the whole query.
+    Failed(Error),
+}
+
+struct Fetched {
+    /// None when the whole body arrived during prefetch.
+    response: Option<Response>,
+    buffer: Buffer,
+    expected: Option<u64>,
+    validator: Validator,
+}
+
+/// Prefetched bytes of one block, copied into owned allocations. Every
+/// allocated byte (not only every filled byte) holds one byte of query credit
+/// until the reader takes the chunk or the buffer is dropped.
+struct Buffer {
+    shared: Arc<Shared>,
+    /// Chunks in order, each with the credit it holds (its allocation size).
+    /// A final uncopied library view, added at promotion, holds none.
+    chunks: VecDeque<(Bytes, usize)>,
+    tail: BytesMut,
+    tail_capacity: usize,
+    /// Credit held: the allocation size of every chunk and of the tail.
+    charged: usize,
+}
+
+/// Credit reserved for one owned allocation; returned on drop unless used.
+struct Reservation {
+    shared: Arc<Shared>,
+    bytes: usize,
+}
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        self.shared.credit.add_permits(self.bytes);
+    }
+}
+
+impl Buffer {
+    fn new(shared: Arc<Shared>) -> Self {
+        Self {
+            shared,
+            chunks: VecDeque::new(),
+            tail: BytesMut::new(),
+            tail_capacity: 0,
+            charged: 0,
+        }
+    }
+    /// Wait for credit for one more allocation (back-pressure, no idle clock).
+    async fn reserve(&self) -> Result<Reservation> {
+        self.shared
+            .credit
+            .acquire_many(COALESCE_BYTES as u32)
+            .await
+            .map_err(|_| Error::new(Category::InternalFailure))?
+            .forget();
+        Ok(Reservation {
+            shared: self.shared.clone(),
+            bytes: COALESCE_BYTES,
+        })
+    }
+    /// Copy from the front of `view` into the free tail and at most one new
+    /// allocation charged to `reservation`; the rest of `view` stays uncopied.
+    /// `remaining` is the declared number of body bytes not yet copied.
+    fn push(&mut self, mut reservation: Reservation, view: &mut Bytes, remaining: Option<u64>) {
+        let mut remaining = remaining;
+        let mut charge = 0;
+        while !view.is_empty() {
+            if self.tail.len() == self.tail_capacity {
+                if charge > 0 {
+                    break;
+                }
+                self.seal();
+                let capacity = remaining
+                    .map_or(COALESCE_BYTES, |r| (r as usize).clamp(1, COALESCE_BYTES))
+                    .min(reservation.bytes);
+                self.tail = BytesMut::with_capacity(capacity);
+                self.tail_capacity = capacity;
+                charge = capacity;
+            }
+            let n = view.len().min(self.tail_capacity - self.tail.len());
+            self.tail.extend_from_slice(&view.split_to(n));
+            remaining = remaining.map(|r| r.saturating_sub(n as u64));
+        }
+        reservation.bytes -= charge;
+        drop(reservation);
+        if charge > 0 {
+            self.charged += charge;
+            self.shared.prefetch(charge, 0, 0);
+        }
+    }
+    fn seal(&mut self) {
+        if !self.tail.is_empty() {
+            let tail = std::mem::take(&mut self.tail).freeze();
+            self.chunks.push_back((tail, self.tail_capacity));
+        }
+        self.tail_capacity = 0;
+    }
+    /// Seal the tail and append an uncopied rest of a library fragment.
+    fn finish(&mut self, view: Bytes) {
+        self.seal();
+        if !view.is_empty() {
+            self.chunks.push_back((view, 0));
+        }
+    }
+    /// The next chunk in order and the storage it retains; its credit returns
+    /// to the query.
+    fn pop(&mut self) -> Option<(Bytes, usize)> {
+        self.seal();
+        let (bytes, charged) = self.chunks.pop_front()?;
+        if charged > 0 {
+            self.charged -= charged;
+            self.shared.credit.add_permits(charged);
+            self.shared.prefetch(0, charged, 0);
+        }
+        let storage = charged.max(bytes.len());
+        Some((bytes, storage))
+    }
+}
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        if self.charged > 0 {
+            self.shared.credit.add_permits(self.charged);
+            self.shared.prefetch(0, self.charged, 0);
+        }
+    }
+}
+
+/// A response head that is either a retry-eligible status or fully validated.
+enum Head {
+    Transient(Option<Duration>),
+    Valid {
+        expected: Option<u64>,
+        validator: Validator,
+    },
+}
+
+/// Stateless per-response validation, identical for current and prefetched blocks.
+fn check_head(
+    response: &Response,
+    range: Option<(u64, u64)>,
+    identity: Option<&(String, u64)>,
+) -> Result<Head> {
+    if transient_status(response) {
+        return Ok(Head::Transient(server_wait(response)));
+    }
+    status(response)?;
+    network::identity(response)?;
+    let length = network::length(response)?;
+    let expected = if let Some((a, b)) = range {
+        if response.status() != 206 {
+            return err(Category::ResponseInvalid);
+        }
+        let cr = response
+            .headers()
+            .get("content-range")
+            .and_then(|h| h.to_str().ok())
+            .ok_or(Error::new(Category::ResponseInvalid))?;
+        let (prefix, total) = cr
+            .split_once('/')
+            .ok_or(Error::new(Category::ResponseInvalid))?;
+        if prefix != format!("bytes {a}-{b}")
+            || (total != "*" && total.parse::<u64>().ok().is_none_or(|n| n <= b))
+            || length.is_some_and(|n| n != b - a + 1)
+        {
+            return err(Category::ResponseInvalid);
+        }
+        if let Some((etag, expected_total)) = identity
+            && (total != expected_total.to_string()
+                || length != Some(b - a + 1)
+                || response.headers().get_all("content-range").iter().count() != 1
+                || response.headers().get_all("etag").iter().count() != 1
+                || header(response, "etag").as_deref() != Some(etag.as_str()))
+        {
+            return err(Category::ResponseInvalid);
+        }
+        Some(b - a + 1)
+    } else {
+        if response.status() != 200 {
+            return err(Category::ResponseInvalid);
+        }
+        length
+    };
+    Ok(Head::Valid {
+        expected,
+        validator: (header(response, "etag"), header(response, "last-modified")),
+    })
+}
+
+type Request = (Url, HeaderMap, Option<(u64, u64)>, Option<(String, u64)>);
+
+/// RFC 0008 prefetch task for one block. It never retries: a retry-eligible
+/// failure is returned for the reader to retry in ticket order, and a terminal
+/// failure fails the query at once, which cancels every sibling.
+async fn prefetch(
+    shared: Arc<Shared>,
+    config: Arc<Configuration>,
+    transport: Arc<network::Transport>,
+    request: Request,
+    promote: CancellationToken,
+) -> Outcome {
+    let cancel = shared.cancel.clone();
+    tokio::select! { biased;
+        _ = cancel.cancelled() => Outcome::Failed(
+            lock(&shared.report).error.clone().unwrap_or(Error::new(Category::Cancelled)),
+        ),
+        outcome = fetch(&shared, &config, &transport, request, &promote) => {
+            if let Outcome::Failed(error) = &outcome {
+                shared.fail(error.clone());
+            }
+            outcome
+        }
+    }
+}
+
+async fn fetch(
+    shared: &Arc<Shared>,
+    config: &Configuration,
+    transport: &network::Transport,
+    (url, headers, range, identity): Request,
+    promote: &CancellationToken,
+) -> Outcome {
+    // No head-wait clock here: it starts when the block becomes current.
+    let mut response = match transport.get(config, url, headers, false, None).await {
+        Ok(response) => response,
+        Err(e) if e.category == Category::TransportFailed => {
+            return Outcome::Retry {
+                wait: None,
+                validator: None,
+            };
+        }
+        Err(e) => return Outcome::Failed(e),
+    };
+    let (expected, validator) = match check_head(&response, range, identity.as_ref()) {
+        Ok(Head::Transient(wait)) => {
+            drop(response);
+            return Outcome::Retry {
+                wait,
+                validator: None,
+            };
+        }
+        Ok(Head::Valid {
+            expected,
+            validator,
+        }) => (expected, validator),
+        Err(e) => return Outcome::Failed(e),
+    };
+    let mut buffer = Buffer::new(shared.clone());
+    let mut received = 0u64;
+    let mut complete = false;
+    // The current library fragment, not yet copied. It is the only library
+    // view a task holds; the library is polled again only once it is empty.
+    let mut view = Bytes::new();
+    loop {
+        if view.is_empty() {
+            // The idle clock runs only while waiting for network data.
+            let chunk = tokio::select! { biased;
+                _ = promote.cancelled() => break,
+                chunk = tokio::time::timeout(config.limits.idle_timeout, response.chunk()) => chunk,
+            };
+            match chunk {
+                Err(_) => return Outcome::Failed(Error::new(Category::DeadlineExceeded)),
+                Ok(Ok(Some(bytes))) => {
+                    received += bytes.len() as u64;
+                    if expected.is_some_and(|n| received > n) {
+                        return Outcome::Failed(Error::new(Category::ResponseInvalid));
+                    }
+                    shared.prefetch(0, 0, bytes.len());
+                    view = bytes;
+                }
+                Ok(Ok(None)) => {
+                    if expected.is_some_and(|n| received != n) {
+                        return Outcome::Failed(Error::new(Category::ResponseInvalid));
+                    }
+                    complete = true;
+                    break;
+                }
+                Ok(Err(e)) => {
+                    if e.is_timeout() {
+                        return Outcome::Failed(Error::new(Category::DeadlineExceeded));
+                    }
+                    // A declared length failure is a validation failure, never a replay.
+                    if expected.is_some() {
+                        return Outcome::Failed(Error::new(Category::ResponseInvalid));
+                    }
+                    // Nothing of this block was delivered; the buffer is discarded.
+                    return Outcome::Retry {
+                        wait: None,
+                        validator: Some(validator),
+                    };
+                }
+            }
+            continue;
+        }
+        // Credit for at most one more owned allocation (back-pressure).
+        let reservation = tokio::select! { biased;
+            _ = promote.cancelled() => break,
+            reservation = buffer.reserve() => match reservation {
+                Ok(reservation) => reservation,
+                Err(e) => return Outcome::Failed(e),
+            },
+        };
+        // Declared bytes not yet copied, the rest of the view included.
+        let remaining = expected.map(|n| n - (received - view.len() as u64));
+        buffer.push(reservation, &mut view, remaining);
+    }
+    // An uncopied rest of a fragment goes to the reader after the chunks.
+    buffer.finish(view);
+    Outcome::Ready(Box::new(Fetched {
+        // A complete response has already released its socket.
+        response: (!complete).then_some(response),
+        buffer,
+        expected,
+        validator,
+    }))
+}
+
 struct Reader {
     query: Option<Query>,
     blocks: Option<VecDeque<Block>>,
@@ -561,8 +1042,18 @@ struct Reader {
     exposed: bool,
     block_received: u64,
     attempts: usize,
-    validator: Option<(Option<String>, Option<String>)>,
+    validator: Option<Validator>,
     expected: Option<u64>,
+    /// Ticket position of the current (front) block.
+    head_index: u64,
+    /// RFC 0008: blocks requested ahead of the current one, in ticket order.
+    slots: VecDeque<Slot>,
+    /// Fragments of the current block that arrived during prefetch.
+    buffered: Option<Buffer>,
+    /// The current block's whole body arrived during prefetch.
+    head_done: bool,
+    /// Prefetch credit taken from the payload window; zero disables prefetch.
+    credit: usize,
 }
 impl Reader {
     fn inline_bytes(&self) -> usize {
@@ -579,13 +1070,174 @@ impl Reader {
     fn retained_payload(&self) -> usize {
         self.pending_storage_bytes + self.inline_bytes()
     }
-    async fn read(
+    /// RFC 0008: enable prefetch for a ticket with at least two HTTP blocks if
+    /// the window still leaves a current-block reserve after inline data.
+    fn enable_prefetch(&mut self, config: &Configuration, shared: &Shared) {
+        let http = self
+            .blocks
+            .iter()
+            .flatten()
+            .filter(|b| matches!(b, Block::Http { .. }))
+            .count();
+        let credit = (PAYLOAD_WINDOW - MAX_CHUNK)
+            .saturating_sub(self.inline_bytes() + HEAD_FRAGMENT_RESERVE)
+            .min(PREFETCH_BYTES);
+        if config.limits.parallel_ranges > 1 && http > 1 && credit >= MIN_PREFETCH_BYTES {
+            self.credit = credit;
+            shared.credit.add_permits(credit);
+        }
+    }
+    /// Request the HTTP blocks among the first `parallel_ranges` HTTP blocks
+    /// that are not current and not yet requested. Requests in flight per
+    /// query therefore never exceed `parallel_ranges`.
+    fn fill_window(&mut self, owner: &Owner, shared: &Arc<Shared>) {
+        if self.credit == 0 {
+            return;
+        }
+        let Some(blocks) = self.blocks.as_ref() else {
+            return;
+        };
+        let mut http = 0;
+        for (offset, block) in blocks.iter().enumerate() {
+            let Block::Http {
+                url,
+                headers,
+                range,
+                identity,
+            } = block
+            else {
+                continue;
+            };
+            http += 1;
+            if http > owner.config.limits.parallel_ranges {
+                break;
+            }
+            let index = self.head_index + offset as u64;
+            if offset == 0 || self.slots.iter().any(|s| s.index == index) {
+                continue;
+            }
+            let promote = CancellationToken::new();
+            let task = tokio::spawn(tracked(
+                shared,
+                prefetch(
+                    shared.clone(),
+                    owner.config.clone(),
+                    owner.transport.clone(),
+                    (
+                        url.clone(),
+                        headers.clone(),
+                        *range,
+                        identity.as_deref().cloned(),
+                    ),
+                    promote.clone(),
+                ),
+            ));
+            self.slots.push_back(Slot {
+                index,
+                promote,
+                task: AbortOnDrop(task),
+            });
+        }
+    }
+    /// Make the current block's prefetched request the reader's own.
+    async fn promote(&mut self, config: &Configuration, shared: &Shared) -> Result<()> {
+        let mut slot = self.slots.pop_front().expect("current slot");
+        slot.promote.cancel();
+        // The head-wait idle clock starts now. A task that is buffering
+        // returns at once; one still waiting for its response head (on any
+        // remaining redirect hop) gets one idle timeout from here. If this
+        // future is dropped, the slot aborts the task and close still waits
+        // for it through the query's task tracker.
+        let outcome = tokio::time::timeout(config.limits.idle_timeout, &mut slot.task.0)
+            .await
+            .map_err(|_| Error::new(Category::DeadlineExceeded))?
+            .map_err(|_| Error::new(Category::InternalFailure))?;
+        // The prefetched request is this block's first counted attempt.
+        self.attempts = 1;
+        match outcome {
+            Outcome::Ready(fetched) => {
+                self.accept_head(config, fetched.expected, fetched.validator)?;
+                self.head_done = fetched.response.is_none();
+                self.current = fetched.response;
+                self.buffered = Some(fetched.buffer);
+                Ok(())
+            }
+            Outcome::Retry { wait, validator } => {
+                if validator.is_some() {
+                    self.validator = validator;
+                }
+                self.retry(shared, wait).await
+            }
+            Outcome::Failed(error) => Err(error),
+        }
+    }
+    /// Query-state checks for a validated head of the current block.
+    fn accept_head(
         &mut self,
         config: &Configuration,
-        transport: &network::Transport,
+        expected: Option<u64>,
+        validator: Validator,
+    ) -> Result<()> {
+        self.expected = expected;
+        if self
+            .expected
+            .is_some_and(|n| n > config.limits.result_bytes - self.accepted)
+        {
+            return err(Category::ResourceLimit);
+        }
+        if let Some(old) = &self.validator {
+            if (old.0.is_some() && old.0 != validator.0)
+                || (old.1.is_some() && old.1 != validator.1)
+            {
+                return err(Category::ResponseInvalid);
+            }
+        } else {
+            self.validator = Some(validator);
+        }
+        Ok(())
+    }
+    /// Accept one fragment of the current block as the pending output.
+    fn accept_fragment(
+        &mut self,
+        config: &Configuration,
         shared: &Shared,
-        max: usize,
-    ) -> Result<Vec<u8>> {
+        bytes: Bytes,
+        storage: usize,
+    ) -> Result<()> {
+        shared.payload(self.retained_payload(), 0, bytes.len());
+        // Library body fragments are not public chunk boundaries. Reserve space
+        // for remaining inline bytes, one owned public read copy and any
+        // prefetch credit in the draft 2 MiB payload window.
+        let inline_bytes = self.inline_bytes();
+        if bytes.len() > (PAYLOAD_WINDOW - MAX_CHUNK).saturating_sub(inline_bytes + self.credit) {
+            return err(Category::ResourceLimit);
+        }
+        self.accepted = self
+            .accepted
+            .checked_add(bytes.len() as u64)
+            .ok_or(Error::new(Category::ResourceLimit))?;
+        self.block_received += bytes.len() as u64;
+        if self.accepted > config.limits.result_bytes
+            || self.expected.is_some_and(|n| self.block_received > n)
+        {
+            return err(if self.accepted > config.limits.result_bytes {
+                Category::ResourceLimit
+            } else {
+                Category::ResponseInvalid
+            });
+        }
+        self.pending_storage_bytes = storage;
+        self.pending = bytes;
+        shared.payload(self.retained_payload(), 0, 0);
+        Ok(())
+    }
+    fn advance(&mut self) {
+        self.blocks.as_mut().expect("validated blocks").pop_front();
+        self.head_index += 1;
+        self.reset_block();
+    }
+    async fn read(&mut self, owner: &Owner, shared: &Arc<Shared>, max: usize) -> Result<Vec<u8>> {
+        let (config, transport) = (&*owner.config, &*owner.transport);
         if self.blocks.is_none() {
             shared.state(State::Ticketing);
             // One phase budget covers all attempts, body reads, parsing and waits.
@@ -598,6 +1250,7 @@ impl Reader {
                 .map_err(|_| Error::new(Category::DeadlineExceeded))??
                 .into(),
             );
+            self.enable_prefetch(config, shared);
             shared.payload(self.retained_payload(), 0, 0);
             shared.state(State::Fetching);
         } else {
@@ -614,6 +1267,21 @@ impl Reader {
             self.pending = Bytes::new();
             self.pending_storage_bytes = 0;
             shared.payload(self.retained_payload(), 0, 0);
+            // Prefetched fragments of the current block come first, in order.
+            if let Some(buffer) = self.buffered.as_mut() {
+                if let Some((bytes, storage)) = buffer.pop() {
+                    self.accept_fragment(config, shared, bytes, storage)?;
+                    continue;
+                }
+                self.buffered = None;
+            }
+            if self.head_done {
+                if self.expected.is_some_and(|n| self.block_received != n) {
+                    return err(Category::ResponseInvalid);
+                }
+                self.advance();
+                continue;
+            }
             if let Some(response) = self.current.as_mut() {
                 // Start the idle clock for this active poll, excluding caller pauses.
                 let chunk = tokio::time::timeout(config.limits.idle_timeout, response.chunk())
@@ -621,39 +1289,15 @@ impl Reader {
                     .map_err(|_| Error::new(Category::DeadlineExceeded))?;
                 match chunk {
                     Ok(Some(bytes)) => {
-                        shared.payload(self.retained_payload(), 0, bytes.len());
-                        // Library body fragments are not public chunk boundaries.
-                        // Reserve space for remaining inline bytes and one owned
-                        // public read copy in the draft 2 MiB payload window.
-                        let inline_bytes = self.inline_bytes();
-                        if bytes.len() > 2 * 1024 * 1024 - MAX_CHUNK - inline_bytes {
-                            return err(Category::ResourceLimit);
-                        }
-                        self.accepted = self
-                            .accepted
-                            .checked_add(bytes.len() as u64)
-                            .ok_or(Error::new(Category::ResourceLimit))?;
-                        self.block_received += bytes.len() as u64;
-                        if self.accepted > config.limits.result_bytes
-                            || self.expected.is_some_and(|n| self.block_received > n)
-                        {
-                            return err(if self.accepted > config.limits.result_bytes {
-                                Category::ResourceLimit
-                            } else {
-                                Category::ResponseInvalid
-                            });
-                        }
-                        self.pending_storage_bytes = bytes.len();
-                        self.pending = bytes;
-                        shared.payload(self.retained_payload(), 0, 0);
+                        let storage = bytes.len();
+                        self.accept_fragment(config, shared, bytes, storage)?
                     }
                     Ok(None) => {
                         if self.expected.is_some_and(|n| self.block_received != n) {
                             return err(Category::ResponseInvalid);
                         }
                         self.current = None;
-                        self.blocks.as_mut().expect("validated blocks").pop_front();
-                        self.reset_block();
+                        self.advance();
                     }
                     Err(error) => {
                         if error.is_timeout() {
@@ -675,6 +1319,15 @@ impl Reader {
                 }
                 continue;
             }
+            self.fill_window(owner, shared);
+            if self
+                .slots
+                .front()
+                .is_some_and(|s| s.index == self.head_index)
+            {
+                self.promote(config, shared).await?;
+                continue;
+            }
             let Some(block) = self.blocks.as_mut().and_then(VecDeque::front_mut) else {
                 shared.state(State::Draining);
                 return Ok(Vec::new());
@@ -687,9 +1340,8 @@ impl Reader {
                     self.accepted += bytes.len() as u64;
                     self.pending = std::mem::take(bytes);
                     self.pending_storage_bytes = self.pending.len();
-                    self.blocks.as_mut().expect("validated blocks").pop_front();
+                    self.advance();
                     shared.payload(self.retained_payload(), 0, 0);
-                    self.reset_block();
                 }
                 Block::Http {
                     url,
@@ -699,7 +1351,13 @@ impl Reader {
                 } => {
                     self.attempts += 1;
                     let response = transport
-                        .get(config, url.clone(), headers.clone(), false)
+                        .get(
+                            config,
+                            url.clone(),
+                            headers.clone(),
+                            false,
+                            Some(config.limits.idle_timeout),
+                        )
                         .await;
                     let response = match response {
                         Ok(r) => r,
@@ -709,69 +1367,19 @@ impl Reader {
                         }
                         Err(e) => return Err(e),
                     };
-                    if transient_status(&response) {
-                        let wait = server_wait(&response);
-                        drop(response);
-                        self.retry(shared, wait).await?;
-                        continue;
+                    match check_head(&response, *range, identity.as_deref())? {
+                        Head::Transient(wait) => {
+                            drop(response);
+                            self.retry(shared, wait).await?;
+                        }
+                        Head::Valid {
+                            expected,
+                            validator,
+                        } => {
+                            self.accept_head(config, expected, validator)?;
+                            self.current = Some(response);
+                        }
                     }
-                    status(&response)?;
-                    network::identity(&response)?;
-                    let length = network::length(&response)?;
-                    if let Some((a, b)) = *range {
-                        if response.status() != 206 {
-                            return err(Category::ResponseInvalid);
-                        }
-                        let cr = response
-                            .headers()
-                            .get("content-range")
-                            .and_then(|h| h.to_str().ok())
-                            .ok_or(Error::new(Category::ResponseInvalid))?;
-                        let (prefix, total) = cr
-                            .split_once('/')
-                            .ok_or(Error::new(Category::ResponseInvalid))?;
-                        if prefix != format!("bytes {a}-{b}")
-                            || (total != "*" && total.parse::<u64>().ok().is_none_or(|n| n <= b))
-                            || length.is_some_and(|n| n != b - a + 1)
-                        {
-                            return err(Category::ResponseInvalid);
-                        }
-                        if let Some((etag, expected_total)) = identity.as_deref()
-                            && (total != expected_total.to_string()
-                                || length != Some(b - a + 1)
-                                || response.headers().get_all("content-range").iter().count() != 1
-                                || response.headers().get_all("etag").iter().count() != 1
-                                || header(&response, "etag").as_deref() != Some(etag.as_str()))
-                        {
-                            return err(Category::ResponseInvalid);
-                        }
-                        self.expected = Some(b - a + 1);
-                    } else {
-                        if response.status() != 200 {
-                            return err(Category::ResponseInvalid);
-                        }
-                        self.expected = length;
-                    }
-                    if self
-                        .expected
-                        .is_some_and(|n| n > config.limits.result_bytes - self.accepted)
-                    {
-                        return err(Category::ResourceLimit);
-                    }
-                    let validator = (
-                        header(&response, "etag"),
-                        header(&response, "last-modified"),
-                    );
-                    if let Some(old) = &self.validator {
-                        if (old.0.is_some() && old.0 != validator.0)
-                            || (old.1.is_some() && old.1 != validator.1)
-                        {
-                            return err(Category::ResponseInvalid);
-                        }
-                    } else {
-                        self.validator = Some(validator);
-                    }
-                    self.current = Some(response);
                 }
             }
         }
@@ -789,7 +1397,13 @@ impl Reader {
             .url(&config.service)?;
         for attempt in 1..=3 {
             let response = transport
-                .get(config, url.clone(), HeaderMap::new(), true)
+                .get(
+                    config,
+                    url.clone(),
+                    HeaderMap::new(),
+                    true,
+                    Some(config.limits.idle_timeout),
+                )
                 .await;
             let response = match response {
                 Ok(response) => response,
@@ -822,6 +1436,8 @@ impl Reader {
         self.attempts = 0;
         self.validator = None;
         self.expected = None;
+        self.buffered = None;
+        self.head_done = false;
     }
     async fn retry(&self, shared: &Shared, server_wait: Option<Duration>) -> Result<()> {
         if self.exposed {
@@ -926,7 +1542,7 @@ fn retry_after(s: &str) -> Option<Duration> {
 mod tests {
     use super::*;
     use crate::Destination;
-    use std::sync::{Barrier, atomic::Ordering};
+    use std::sync::Barrier;
 
     fn local() -> (Client, Stream) {
         let mut config = Configuration::new(
@@ -1114,5 +1730,323 @@ mod tests {
             Category::Cancelled
         );
         stream.close().unwrap();
+    }
+
+    #[test]
+    fn prefetch_credit_applies_back_pressure_and_charges_whole_allocations() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let shared = Arc::new(Shared::new(UpstreamProfile::HtsgetBamRegional));
+        shared.credit.add_permits(PREFETCH_BYTES);
+        runtime.block_on(async {
+            let mut a = Buffer::new(shared.clone());
+            let mut b = Buffer::new(shared.clone());
+            let mut held = Vec::new();
+            for _ in 0..PREFETCH_BYTES / COALESCE_BYTES {
+                held.push(a.reserve().await.unwrap());
+            }
+            // Open reservations exhaust the credit: one more waits.
+            let blocked = tokio::time::timeout(Duration::from_millis(20), b.reserve()).await;
+            assert!(blocked.is_err());
+            // Undeclared length: one whole allocation is charged for 1000 bytes.
+            let mut view = Bytes::from(vec![1; 1000]);
+            a.push(held.pop().unwrap(), &mut view, None);
+            assert!(view.is_empty());
+            held.clear();
+            assert_eq!(
+                shared.credit.available_permits(),
+                PREFETCH_BYTES - COALESCE_BYTES
+            );
+            // A large fragment is copied one allocation per reservation; the
+            // declared remainder sizes the last allocation exactly.
+            let mut view = Bytes::from(vec![2; 300_000]);
+            let mut steps = 0;
+            while !view.is_empty() {
+                let reservation = b.reserve().await.unwrap();
+                let remaining = view.len() as u64;
+                b.push(reservation, &mut view, Some(remaining));
+                steps += 1;
+            }
+            assert_eq!(steps, 300_000_usize.div_ceil(COALESCE_BYTES));
+            assert_eq!(b.charged, 300_000);
+            assert_eq!(
+                shared.credit.available_permits(),
+                PREFETCH_BYTES - COALESCE_BYTES - 300_000
+            );
+            // One reservation fills the free tail and one new allocation; the
+            // rest of the fragment stays an uncopied view and is handed over
+            // after the owned chunks without holding credit.
+            let reservation = a.reserve().await.unwrap();
+            let mut view = Bytes::from(vec![3; 2 * COALESCE_BYTES]);
+            a.push(reservation, &mut view, None);
+            assert_eq!(view.len(), 1000);
+            a.finish(view);
+            let (first, storage) = a.pop().unwrap();
+            assert_eq!((first.len(), storage), (COALESCE_BYTES, COALESCE_BYTES));
+            assert_eq!(first[999..1001], [1, 3]);
+            let (second, storage) = a.pop().unwrap();
+            assert_eq!((second.len(), storage), (COALESCE_BYTES, COALESCE_BYTES));
+            let (rest, storage) = a.pop().unwrap();
+            assert_eq!((rest.len(), storage), (1000, 1000));
+            assert!(a.pop().is_none());
+            drop(b);
+            assert_eq!(shared.credit.available_permits(), PREFETCH_BYTES);
+        });
+        let memory = lock(&shared.report).memory.clone();
+        assert_eq!(memory.current_payload_bytes, 0);
+        assert_eq!(
+            memory.peak_prefetch_bytes,
+            (2 * COALESCE_BYTES + 300_000) as u64
+        );
+    }
+
+    /// A library-style fragment: a one-byte view pinning a whole read buffer.
+    struct Pinned(Arc<AtomicUsize>, Vec<u8>);
+    impl AsRef<[u8]> for Pinned {
+        fn as_ref(&self) -> &[u8] {
+            &self.1
+        }
+    }
+    impl Drop for Pinned {
+        fn drop(&mut self) {
+            self.0.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn prefetched_one_byte_views_retain_no_library_buffer() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let shared = Arc::new(Shared::new(UpstreamProfile::HtsgetBamRegional));
+        shared.credit.add_permits(PREFETCH_BYTES);
+        let live = Arc::new(AtomicUsize::new(0));
+        let total = 100_000usize;
+        runtime.block_on(async {
+            let mut buffer = Buffer::new(shared.clone());
+            for i in 0..total {
+                live.fetch_add(1, Ordering::SeqCst);
+                // Each one-byte fragment pins an 8 KiB allocation, like hyper's.
+                let mut view =
+                    Bytes::from_owner(Pinned(live.clone(), vec![i as u8; 8192])).slice(0..1);
+                let reservation = buffer.reserve().await.unwrap();
+                buffer.push(reservation, &mut view, Some((total - i) as u64));
+                assert!(view.is_empty());
+                drop(view);
+                assert_eq!(live.load(Ordering::SeqCst), 0, "fragment {i} retained");
+            }
+            // 100,000 bytes in two exact allocations: 64 KiB and the remainder.
+            assert_eq!(buffer.charged, total);
+            assert_eq!(shared.credit.available_permits(), PREFETCH_BYTES - total);
+            let mut out = Vec::new();
+            let mut storages = Vec::new();
+            while let Some((chunk, storage)) = buffer.pop() {
+                out.extend_from_slice(&chunk);
+                storages.push(storage);
+            }
+            assert_eq!(storages, [COALESCE_BYTES, total - COALESCE_BYTES]);
+            assert!(out.iter().enumerate().all(|(i, b)| *b == i as u8));
+        });
+        assert_eq!(shared.credit.available_permits(), PREFETCH_BYTES);
+        assert_eq!(
+            lock(&shared.report).memory.peak_prefetch_bytes,
+            total as u64
+        );
+    }
+
+    #[test]
+    fn a_retried_close_still_waits_for_an_unconfirmed_prefetch_task() {
+        let (_client, stream) = local();
+        let shared = stream.inner.shared.clone();
+        // A task that cannot observe abort while it blocks its worker. It is
+        // deliberately not tracked: only `unjoined` makes a retried close
+        // wait for it.
+        let started = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = started.clone();
+        let task = stream.inner.owner.runtime.spawn(async move {
+            flag.store(true, Ordering::SeqCst);
+            thread::sleep(Duration::from_millis(300));
+            Outcome::Failed(Error::new(Category::Cancelled))
+        });
+        while !started.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(1));
+        }
+        lock(&stream.inner.reader).slots.push_back(Slot {
+            index: 1,
+            promote: CancellationToken::new(),
+            task: AbortOnDrop(task),
+        });
+        assert_eq!(
+            stream.close().unwrap_err().category,
+            Category::CleanupTimeout
+        );
+        assert_eq!(lock(&stream.inner.unjoined).len(), 1);
+        // A retry before the task ends must not report completion.
+        assert_eq!(
+            stream.close().unwrap_err().category,
+            Category::CleanupTimeout
+        );
+        assert!(!stream.result().cleanup_complete);
+        assert!(shared.tasks.is_empty());
+        thread::sleep(Duration::from_millis(350));
+        stream.close().unwrap();
+        assert_eq!(stream.result().cleanup, Cleanup::Complete);
+        assert!(lock(&stream.inner.unjoined).is_empty());
+    }
+
+    #[test]
+    fn a_panic_in_a_task_without_a_slot_is_reported_by_close() {
+        let (_client, stream) = local();
+        let shared = stream.inner.shared.clone();
+        // Like a promoted task whose slot was dropped: tracked, no handle.
+        let ended = stream.inner.owner.runtime.spawn(tracked(&shared, async {
+            panic!("synthetic prefetch panic");
+        }));
+        let joined = stream.inner.owner.runtime.block_on(ended);
+        assert!(joined.unwrap_err().is_panic());
+        assert!(lock(&stream.inner.reader).slots.is_empty());
+        assert_eq!(
+            stream.close().unwrap_err().category,
+            Category::InternalFailure
+        );
+        assert!(shared.tasks.is_empty());
+    }
+
+    /// Ticket with four range blocks of ten bytes. Block 0 is answered when
+    /// `answer_first`; every other data request is held until EOF.
+    fn holding_server(answer_first: bool) -> (String, Arc<AtomicUsize>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let held = Arc::new(AtomicUsize::new(0));
+        let (base, seen) = (origin.clone(), held.clone());
+        thread::spawn(move || {
+            for socket in listener.incoming() {
+                let Ok(mut socket) = socket else { return };
+                let (base, seen) = (base.clone(), seen.clone());
+                thread::spawn(move || {
+                    loop {
+                        let mut request = Vec::new();
+                        let mut byte = [0];
+                        while !request.ends_with(b"\r\n\r\n") {
+                            if socket.read(&mut byte).unwrap_or(0) == 0 {
+                                return;
+                            }
+                            request.push(byte[0]);
+                        }
+                        if request.starts_with(b"GET /reads/") {
+                            let urls = (0..4)
+                            .map(|i| serde_json::json!({"url": format!("{base}/b{i}"), "headers": {"Range": "bytes=0-9"}}))
+                            .collect::<Vec<_>>();
+                            let body =
+                                serde_json::json!({"htsget": {"format": "BAM", "urls": urls}})
+                                    .to_string();
+                            let _ = socket.write_all(
+                            format!(
+                                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                                body.len()
+                            )
+                            .as_bytes(),
+                        );
+                            return;
+                        } else if answer_first && request.starts_with(b"GET /b0 ") {
+                            // Keep-alive: a later request may reuse this socket.
+                            let _ = socket.write_all(
+                            b"HTTP/1.1 206 Partial Content\r\nContent-Length: 10\r\nContent-Range: bytes 0-9/10\r\n\r\n0123456789",
+                        );
+                        } else {
+                            seen.fetch_add(1, Ordering::SeqCst);
+                            while socket.read(&mut byte).unwrap_or(0) > 0 {}
+                            seen.fetch_sub(1, Ordering::SeqCst);
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        (origin, held)
+    }
+
+    fn holding_client(origin: &str) -> Client {
+        let mut config = Configuration::new(
+            &format!("{origin}/reads/"),
+            vec![Destination::new(origin, vec!["127.0.0.1".parse().unwrap()]).unwrap()],
+        )
+        .unwrap();
+        config.loopback_http_for_tests = true;
+        Client::new(config).unwrap()
+    }
+
+    fn wait_for(what: &str, condition: impl Fn() -> bool) {
+        let end = Instant::now() + Duration::from_secs(5);
+        while !condition() {
+            assert!(Instant::now() < end, "timed out waiting for {what}");
+            thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    #[test]
+    fn closing_a_parallel_query_ends_every_task_and_connection() {
+        let (origin, held) = holding_server(false);
+        let client = holding_client(&origin);
+        let metrics = client.owner.runtime.metrics();
+        let stream = client.open(Query::new("s", "chr", 0, 1).unwrap()).unwrap();
+        let shared = stream.inner.shared.clone();
+        let reader = stream.clone();
+        let task = thread::spawn(move || reader.read_chunk(8));
+        wait_for("three held data requests", || {
+            held.load(Ordering::SeqCst) == 3
+        });
+        // Exactly the two prefetch tasks are tracked (block 0 is the reader's).
+        assert_eq!(shared.tasks.len(), 2);
+        stream.cancel();
+        assert_eq!(
+            task.join().unwrap().unwrap_err().category,
+            Category::Cancelled
+        );
+        stream.close().unwrap();
+        // Close returned only after every prefetch task ended.
+        assert!(shared.tasks.is_empty());
+        assert!(lock(&stream.inner.unjoined).is_empty());
+        assert!(lock(&stream.inner.reader).slots.is_empty());
+        assert_eq!(stream.result().memory.current_payload_bytes, 0);
+        client.close().unwrap();
+        // hyper's connection tasks end asynchronously once their sockets drop.
+        wait_for("no runtime task and no held request", || {
+            metrics.num_alive_tasks() == 0 && held.load(Ordering::SeqCst) == 0
+        });
+    }
+
+    #[test]
+    fn close_waits_for_a_task_whose_promotion_was_interrupted() {
+        let (origin, held) = holding_server(true);
+        let client = holding_client(&origin);
+        let stream = client.open(Query::new("s", "chr", 0, 1).unwrap()).unwrap();
+        let shared = stream.inner.shared.clone();
+        assert_eq!(stream.read_chunk(64).unwrap(), b"0123456789");
+        // The next read promotes block 1, whose response head is held.
+        let reader = stream.clone();
+        let task = thread::spawn(move || reader.read_chunk(64));
+        wait_for("blocks 1-3 requested", || held.load(Ordering::SeqCst) == 3);
+        wait_for("the reader awaiting promotion", || {
+            stream.inner.reader.try_lock().is_err() && shared.tasks.len() == 3
+        });
+        thread::sleep(Duration::from_millis(50));
+        // Cancelling drops the read future and with it the popped slot.
+        stream.cancel();
+        assert_eq!(
+            task.join().unwrap().unwrap_err().category,
+            Category::Cancelled
+        );
+        assert_eq!(lock(&stream.inner.reader).slots.len(), 2);
+        stream.close().unwrap();
+        assert_eq!(stream.result().cleanup, Cleanup::Complete);
+        // Including the promoted task, which no slot referenced any more.
+        assert!(shared.tasks.is_empty());
+        client.close().unwrap();
+        wait_for("held requests closed", || held.load(Ordering::SeqCst) == 0);
     }
 }

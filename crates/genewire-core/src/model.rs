@@ -3,6 +3,10 @@ use std::{net::IpAddr, time::Duration};
 use url::Url;
 
 pub const MAX_CHUNK: usize = 256 * 1024;
+/// Largest valid `Limits::max_queries`.
+pub(crate) const MAX_QUERIES: usize = 4;
+/// RFC 0008: largest valid `Limits::parallel_ranges`.
+pub(crate) const MAX_PARALLEL_RANGES: usize = 4;
 
 #[derive(Clone)]
 pub struct Limits {
@@ -14,8 +18,11 @@ pub struct Limits {
     pub connect_timeout: Duration,
     pub cleanup_timeout: Duration,
     pub max_queries: usize,
-    /// RFC 0004 phase 2: lifetime of the one idle socket per cached origin entry.
+    /// RFC 0004 phase 2: lifetime of an idle socket in a cached origin entry.
     pub pool_idle_timeout: Duration,
+    /// RFC 0008 (M14 C-2): data requests in flight per htsget query, the
+    /// current block included. 1 restores sequential fetching; valid 1..=4.
+    pub parallel_ranges: usize,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -29,6 +36,7 @@ impl Default for Limits {
             cleanup_timeout: Duration::from_secs(5),
             max_queries: 4,
             pool_idle_timeout: Duration::from_secs(4),
+            parallel_ranges: 3,
         }
     }
 }
@@ -38,7 +46,8 @@ impl Limits {
             || self.ticket_bytes > 1024 * 1024
             || self.result_bytes == 0
             || self.max_queries == 0
-            || self.max_queries > 4
+            || self.max_queries > MAX_QUERIES
+            || !(1..=MAX_PARALLEL_RANGES).contains(&self.parallel_ranges)
             || self.pool_idle_timeout.is_zero()
             || self.pool_idle_timeout > Duration::from_secs(60)
             || [

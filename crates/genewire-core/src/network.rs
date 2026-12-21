@@ -10,9 +10,11 @@ use std::{
 };
 use url::Url;
 
-/// RFC 0004 phase 2: bounded owner-local entries, one idle socket per entry.
+/// RFC 0004 phase 2: bounded owner-local entries. A control entry keeps one
+/// idle socket; a data entry keeps `Limits::parallel_ranges` (RFC 0008), which
+/// is one when parallel ranges are disabled.
 const MAX_CACHED_ORIGINS: usize = 4;
-const MAX_IDLE_PER_ENTRY: usize = 1;
+const MAX_IDLE_PER_CONTROL_ENTRY: usize = 1;
 /// The only headers a pooled data request may carry. Any other ticket-supplied
 /// header (Authorization, X-Api-Key, X-Amz-Security-Token, ...) may be a
 /// credential, so that request gets a fresh client with no idle socket.
@@ -102,7 +104,7 @@ pub(crate) struct Transport {
 /// grow with the host process's descriptor count (about 0.7 us each). Later
 /// responses reuse the cached descriptor after checking it with
 /// `getsockname` and `getpeername`: three system calls inline. The cache holds
-/// at most 16 connections, least recently used first out.
+/// at most 32 connections, least recently used first out.
 ///
 /// The descriptor is a plain integer to the kernel: if the owning connection
 /// closes it and the number is reused, the address check or the option fails,
@@ -121,9 +123,18 @@ mod ack {
         },
     };
 
-    /// Bound on the connection cache: above the RFC 0004 live-socket bound of
-    /// four idle plus four busy, with room for background connects.
-    pub(super) const MAX_SOCKETS: usize = 16;
+    /// Bound on the connection cache: the RFC 0008 bound on pooled sockets
+    /// that can serve a response, idle (4 entries × p) plus busy
+    /// (`max_queries` × p), at the largest valid limits (p = `parallel_ranges`
+    /// = 4, `max_queries` = 4). A pending background connect has served no
+    /// response, so it has no entry, and once pooled it is within the idle
+    /// limit. Entries of closed connections stay until evicted; with the
+    /// defaults (p = 3, bound 24) that leaves eight entries for them before a
+    /// live socket can be evicted. An evicted socket is only unflushed for its
+    /// next response and rescanned on the one after. An entry is two addresses
+    /// and a state.
+    pub(super) const MAX_SOCKETS: usize =
+        (super::MAX_CACHED_ORIGINS + crate::model::MAX_QUERIES) * crate::model::MAX_PARALLEL_RANGES;
     const FD_DIRECTORY: &str = if cfg!(target_os = "linux") {
         "/proc/self/fd"
     } else {
@@ -431,7 +442,7 @@ impl Transport {
                 }
                 cache.stats.uncached_requests += 1;
             }
-            return build_client(config, url, addresses, false);
+            return build_client(config, url, addresses, 0);
         }
         let mut sorted = addresses.to_vec();
         sorted.sort_unstable();
@@ -453,7 +464,12 @@ impl Transport {
         }
         // Construction does not hold the lock or block close. Recheck final
         // close and a concurrent same-key insertion before retention.
-        let client = build_client(config, url, addresses, true)?;
+        let idle = if control {
+            MAX_IDLE_PER_CONTROL_ENTRY
+        } else {
+            config.limits.parallel_ranges
+        };
+        let client = build_client(config, url, addresses, idle)?;
         #[cfg(test)]
         if let Some(hook) = self
             .before_retain
@@ -487,7 +503,7 @@ fn build_client(
     config: &Configuration,
     url: &Url,
     addresses: &[SocketAddr],
-    pooled: bool,
+    idle: usize,
 ) -> Result<reqwest::Client> {
     let host = url.host_str().ok_or(Error::new(Category::NetworkPolicy))?;
     let mut builder = reqwest::Client::builder()
@@ -500,7 +516,7 @@ fn build_client(
         .retry(reqwest::retry::never())
         .referer(false)
         .http1_only()
-        .pool_max_idle_per_host(if pooled { MAX_IDLE_PER_ENTRY } else { 0 })
+        .pool_max_idle_per_host(idle)
         .pool_idle_timeout(config.limits.pool_idle_timeout)
         .connect_timeout(config.limits.connect_timeout)
         .tls_version_min(reqwest::tls::Version::TLS_1_2)
@@ -572,12 +588,16 @@ pub(crate) fn admit(
 impl Transport {
     /// Every hop is admitted again, cache hits included, and every response's
     /// connected peer, including a reused socket's, must be an admitted address.
+    /// `head_timeout` bounds each hop's wait for a response head; None (an
+    /// RFC 0008 prefetch) leaves it to the caller, the query deadline and
+    /// cancellation. Connect timeouts apply either way.
     pub(crate) async fn get(
         &self,
         config: &Configuration,
         mut url: Url,
         mut headers: HeaderMap,
         control: bool,
+        head_timeout: Option<std::time::Duration>,
     ) -> Result<Response> {
         let original_origin = url.origin();
         for hop in 0..=3 {
@@ -597,12 +617,13 @@ impl Transport {
                         .map_err(|_| Error::new(Category::InvalidQuery))?,
                 );
             }
-            let response = tokio::time::timeout(
-                config.limits.idle_timeout,
-                client.get(url.clone()).headers(headers.clone()).send(),
-            )
-            .await
-            .map_err(|_| Error::new(Category::DeadlineExceeded))?
+            let send = client.get(url.clone()).headers(headers.clone()).send();
+            let response = match head_timeout {
+                Some(limit) => tokio::time::timeout(limit, send)
+                    .await
+                    .map_err(|_| Error::new(Category::DeadlineExceeded))?,
+                None => send.await,
+            }
             .map_err(|e| {
                 // Connection setup includes TLS validation. Fail closed rather than
                 // retry a certificate failure as an ordinary dropped body.
@@ -899,7 +920,7 @@ mod tests {
         let get = |transport: &Transport| {
             runtime.block_on(async {
                 let response = transport
-                    .get(&config, url.clone(), HeaderMap::new(), false)
+                    .get(&config, url.clone(), HeaderMap::new(), false, None)
                     .await?;
                 response.bytes().await.map_err(classify).map(|_| ())
             })
@@ -1033,6 +1054,34 @@ mod tests {
         assert_eq!(sockets.state(address(100), peer), Some(State::First));
     }
 
+    /// RFC 0008: every socket that can serve a response at the largest valid
+    /// limits stays cached, so none is evicted and found again by a scan.
+    #[cfg(unix)]
+    #[test]
+    fn ack_cache_holds_every_pooled_socket_of_the_parallel_range_bound() {
+        use crate::model::{MAX_PARALLEL_RANGES, MAX_QUERIES};
+        use ack::State;
+        let bound = |queries: usize, parallel: usize| (MAX_CACHED_ORIGINS + queries) * parallel;
+        let defaults = crate::Limits::default();
+        assert_eq!(bound(defaults.max_queries, defaults.parallel_ranges), 24);
+        assert_eq!(ack::MAX_SOCKETS, bound(MAX_QUERIES, MAX_PARALLEL_RANGES));
+        let sockets = ack::Sockets::default();
+        let peer = address(1);
+        // Two rounds over the largest bound: the second response of each
+        // socket is a hit (no runtime here, so its scan marks it missing).
+        for _ in 0..2 {
+            for port in 1..=ack::MAX_SOCKETS as u16 {
+                sockets.observe(address(port), peer, flush_ok);
+            }
+        }
+        assert_eq!(sockets.states(), vec![State::Missing; ack::MAX_SOCKETS]);
+        // One socket more evicts only the least recently used one.
+        sockets.observe(address(1000), peer, flush_ok);
+        assert_eq!(sockets.states().len(), ack::MAX_SOCKETS);
+        assert_eq!(sockets.state(address(1), peer), None);
+        assert_eq!(sockets.state(address(2), peer), Some(State::Missing));
+    }
+
     #[cfg(unix)]
     #[test]
     fn ack_scans_and_flushes_never_hold_the_cache_lock() {
@@ -1155,7 +1204,7 @@ mod tests {
             let began = std::time::Instant::now();
             let body = self.runtime.block_on(async {
                 let response = transport
-                    .get(&self.config, self.url.clone(), headers, false)
+                    .get(&self.config, self.url.clone(), headers, false, None)
                     .await
                     .unwrap();
                 response.bytes().await.unwrap()
@@ -1222,7 +1271,13 @@ mod tests {
         assert!(!ack::quickack(-1));
         let mut response = server
             .runtime
-            .block_on(transport.get(&server.config, server.url.clone(), HeaderMap::new(), false))
+            .block_on(transport.get(
+                &server.config,
+                server.url.clone(),
+                HeaderMap::new(),
+                false,
+                None,
+            ))
             .unwrap();
         assert_eq!(transport.stats().ack_flushes, 3);
         // An unpooled response, or one without connection information, is
