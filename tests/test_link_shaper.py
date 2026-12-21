@@ -21,7 +21,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
 import _link_shaper
 from _link_shaper import (Interruption, LinkProfile, ProbeClient, calibrate, probe_service,
-                          shaped, wait_until)
+                          precise_sleep, shaped, wait_until)
 from _competitive_support import Meter, gateway
 
 # Lower bounds are enforced by the shaper and are tight; upper bounds allow
@@ -174,10 +174,18 @@ class LinkShaperTests(unittest.TestCase):
         self.skipTest(f'inconclusive, the clamped probe was starved of CPU: {failures}')
 
     def test_wait_until_returns_promptly_when_the_pair_closes(self):
-        event = threading.Event(); threading.Timer(.05, event.set).start()
-        began = time.monotonic()
-        self.assertTrue(wait_until(began+5, event))
-        self.assertLess(time.monotonic()-began, .05+_link_shaper._SLICE_SECONDS+LATE/4)
+        # Measure from the instant the pair actually closes: a threading.Timer fires
+        # on a plain timed wait, which Darwin may coalesce by tens of milliseconds.
+        event = threading.Event(); closed = []
+
+        def close():
+            precise_sleep(.05); closed.append(time.monotonic()); event.set()
+
+        threading.Thread(target=close, daemon=True).start()
+        self.assertTrue(wait_until(time.monotonic()+5, event))
+        returned = time.monotonic()
+        self.assertEqual(len(closed), 1)
+        self.assertLess(returned-closed[0], _link_shaper._SLICE_SECONDS+LATE/4)
         self.assertFalse(wait_until(time.monotonic()-1, threading.Event()))
 
     def test_profile_rejects_out_of_range_conditions(self):
