@@ -15,8 +15,10 @@ import os
 from pathlib import Path
 import platform
 import random
+import re
 import shutil
 import statistics
+import subprocess
 import time
 from tempfile import TemporaryDirectory
 
@@ -24,7 +26,7 @@ import psutil
 import pysam
 
 from _competitive_support import fixture, immutable_origin, server, truth
-from _evidence import source_hashes
+from _evidence import source_hashes, tree_source_hashes
 from _link_shaper import Interruption, LinkProfile, calibrate
 from check_competitive import ClientRun, comparison, install_client, metric_summary, output_truth, trial
 from check_efficiency import standalone_command, verify_standalone_build
@@ -77,6 +79,7 @@ C2_METRICS = ('elapsed_ns', 'client_tree_cpu_seconds', 'sampled_client_tree_peak
               'gateway_response_body_bytes', 'requests', 'accepted_connections')
 C3_METRICS = ('t_ic_ns', 'b_ic_bytes', 'total_wall_ns', 'total_body_bytes', 'attempts')
 CI_JOB_TIMEOUT_MINUTES = 120
+ROOT = Path(__file__).resolve().parents[1]
 PILOT_LABEL = 'diagnostic pilot: calibration and durations only; not a reported cell, comparison, label or claim'
 
 
@@ -383,6 +386,38 @@ def estimate_matrix(timings, sizes, links, c2_clients, c3_clients, reset_links, 
                 exceeds_ci_job_timeout=total > CI_JOB_TIMEOUT_MINUTES*60 if complete else None)
 
 
+# ------------------------------------------------- previous accepted candidate
+
+def verify_previous_candidate(previous, candidate, commit, repository=ROOT):
+    """Bind the per-change sixth client to an exact earlier commit, qualified the same way.
+
+    `previous` and `candidate` are package qualification reports. The previous
+    report's implementation inputs must equal that commit's Git objects, the
+    commit must be a strict ancestor of the measured HEAD, and both artifacts
+    must come from the same successful build/qualification method and toolchain.
+    """
+    if not isinstance(commit, str) or not re.fullmatch(r'[0-9a-f]{40}', commit):
+        raise ValueError('previous candidate commit must be a full 40-hex SHA')
+    if not previous.get('successful') or not candidate.get('successful'):
+        raise ValueError('previous and candidate artifacts must both be qualified')
+    for key in ('method', 'rustc', 'python'):
+        if previous.get(key) != candidate.get(key):
+            raise ValueError(f'previous candidate was not qualified the same way ({key} differs)')
+    def vcs(*args):
+        return subprocess.run(['git', '-C', str(repository), *args], capture_output=True, text=True, timeout=60)
+    head = vcs('rev-parse', '--verify', 'HEAD^{commit}').stdout.strip()
+    if vcs('cat-file', '-e', commit+'^{commit}').returncode:
+        raise ValueError('previous candidate commit is not available in this repository')
+    if commit == head or vcs('merge-base', '--is-ancestor', commit, head).returncode:
+        raise ValueError('previous candidate commit must be a strict ancestor of the measured HEAD')
+    expected = tree_source_hashes(repository, commit)
+    if previous.get('implementation_file_sha256') != expected:
+        raise ValueError('previous candidate qualification inputs differ from the named commit')
+    return dict(commit=commit, measured_head=head, implementation_files=len(expected),
+                qualification_method=previous['method'], rustc=previous['rustc'].get('release'),
+                rule='qualification inputs equal the commit objects; strict ancestor of HEAD; same method, rustc and Python')
+
+
 # --------------------------------------------------------------- execution
 
 class Context:
@@ -548,9 +583,13 @@ def run_size(ctx, count, blocks, observations, sources):
 
 
 def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmups, repetitions,
-        pilot=False, previous=None, pilot_c3_warmups=2, pilot_rounds=1):
+        pilot=False, previous=None, pilot_c3_warmups=2, pilot_rounds=1, previous_commit=None):
     """Run the declared matrix (or the diagnostic pilot) and return the report."""
     wall = time.perf_counter_ns(); hashes = source_hashes(); protocols = protocol_hashes()
+    previous_binding = None
+    if previous is not None:
+        previous_binding = verify_previous_candidate(json.loads(previous[1].read_text()),
+                                                     json.loads(candidate[1].read_text()), previous_commit)
     build = verify_standalone_build(samtools, build_report, hashes)
     support = frozen_c3_support(frozen[1])
     c2_clients = C2_CLIENTS+((PREVIOUS,) if previous is not None else ())
@@ -595,7 +634,7 @@ def run(binary, samtools, build_report, frozen, candidate, sizes, phases, warmup
         unavailable_observations=sum(x['status'] == 'unavailable' for x in observations),
         unsupported_observations=sum(x['status'] == 'unsupported' for x in observations),
         protocol_sha256=protocols, measurement_file_sha256=hashes,
-        qualified_clients=clients, frozen_c3_support=support,
+        qualified_clients=clients, frozen_c3_support=support, previous_candidate=previous_binding,
         standalone_build=build, standalone_build_report_sha256=hashlib.sha256(build_report.read_bytes()).hexdigest(),
         server_binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
         server_source_revision='2a91e661e6a287e3adf30e65c26a8f47697f3548',
@@ -659,6 +698,8 @@ def check_report_schema(report):
         raise ValueError('a pilot report cannot carry comparisons, labels, claims or qualification')
     if not pilot and 'pilot' in report:
         raise ValueError('a full report cannot embed pilot estimates')
+    if (PREVIOUS in (report['matrix'] or {}).get('c2_clients', ())) != bool((report.get('previous_candidate') or {}).get('commit')):
+        raise ValueError('a previous candidate client needs an exact commit binding, and only then')
     for item in report['observations']:
         if item['status'] not in ('measured', 'warmup', 'unavailable', 'unsupported'):
             raise ValueError('unknown observation status')
@@ -695,14 +736,15 @@ if __name__ == '__main__':
                  'candidate-bundle', 'candidate-qualification', 'report'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--previous-bundle', type=Path); parser.add_argument('--previous-qualification', type=Path)
+    parser.add_argument('--previous-commit', help='exact 40-hex commit the previous bundle was built from')
     parser.add_argument('--records', type=int, nargs='+', default=list(SIZES))
     parser.add_argument('--phases', nargs='+', choices=PHASES, default=list(PHASES))
     parser.add_argument('--repetitions', type=int, default=10); parser.add_argument('--warmups', type=int, default=2)
     parser.add_argument('--pilot', action='store_true', help='calibration plus a few trials per cell type; diagnostic only')
     parser.add_argument('--pilot-c3-warmups', type=int, default=2)
     args = parser.parse_args()
-    if (args.previous_bundle is None) != (args.previous_qualification is None):
-        parser.error('previous bundle and qualification are required together')
+    if not (args.previous_bundle is None) == (args.previous_qualification is None) == (args.previous_commit is None):
+        parser.error('previous bundle, qualification and commit are required together')
     if (not 1 <= args.repetitions <= 30 or not 0 <= args.warmups <= 5 or not 1 <= args.pilot_c3_warmups <= 2
             or any(n not in SIZES for n in args.records) or len(set(args.records)) != len(args.records)
             or len(set(args.phases)) != len(args.phases)):
@@ -713,7 +755,7 @@ if __name__ == '__main__':
                  (args.candidate_bundle.resolve(), args.candidate_qualification.resolve()),
                  sizes, phases, args.warmups, args.repetitions, pilot=args.pilot,
                  previous=(args.previous_bundle.resolve(), args.previous_qualification.resolve()) if args.previous_bundle else None,
-                 pilot_c3_warmups=args.pilot_c3_warmups)
+                 pilot_c3_warmups=args.pilot_c3_warmups, previous_commit=args.previous_commit)
     args.report.write_text(json.dumps(report, indent=2)+'\n')
     if args.pilot:
         print_pilot(report)

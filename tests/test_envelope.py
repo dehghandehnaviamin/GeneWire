@@ -1,9 +1,11 @@
 """Harness logic of the M14 envelope study: matrix, offsets, validity, estimates and report schema."""
 from fractions import Fraction
+import hashlib
 import http.client
 import json
 from pathlib import Path
 import random
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -239,6 +241,91 @@ class FrozenSupportTests(unittest.TestCase):
             self.assertFalse(envelope.frozen_c3_support(path)['immutable_object_recover'])
             path.write_text(json.dumps(dict(observations=dict())))
             self.assertFalse(envelope.frozen_c3_support(path)['immutable_object_recover'])
+
+
+class PreviousCandidateTests(unittest.TestCase):
+    """The per-change sixth client must be an exact earlier commit, qualified the same way."""
+
+    def setUp(self):
+        self.directory = TemporaryDirectory(); self.repo = Path(self.directory.name)/'repo'
+        self.repo.mkdir()
+        self.vcs('init', '-q', '-b', 'main')
+        self.files = {'Cargo.toml': b'[workspace]\n', 'crates/core/src/lib.rs': b'pub fn a() {}\n',
+                      'tools/helper.py': b'X = 1\n', 'docs/notes.md': b'not an implementation input\n'}
+        self.previous_commit = self.commit('previous')
+        self.files['crates/core/src/lib.rs'] = b'pub fn a() {}\npub fn b() {}\n'
+        self.head = self.commit('candidate')
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def vcs(self, *args):
+        return subprocess.run(['git', '-C', str(self.repo), '-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+                               '-c', 'commit.gpgsign=false', *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, message):
+        for name, data in self.files.items():
+            (self.repo/name).parent.mkdir(parents=True, exist_ok=True); (self.repo/name).write_bytes(data)
+        self.vcs('add', '-A'); self.vcs('commit', '-q', '-m', message)
+        return self.vcs('rev-parse', 'HEAD')
+
+    def qualification(self, files=None, **change):
+        files = self.files if files is None else files
+        inputs = {name: hashlib.sha256(data).hexdigest() for name, data in files.items() if not name.startswith('docs/')}
+        return dict(dict(successful=True, method='same backend', rustc={'release': '1.93.0'}, python='3.14.0',
+                         implementation_file_sha256=inputs), **change)
+
+    def previous_files(self):
+        return dict(self.files, **{'crates/core/src/lib.rs': b'pub fn a() {}\n'})
+
+    def test_an_exact_ancestor_commit_qualified_the_same_way_is_bound(self):
+        binding = envelope.verify_previous_candidate(self.qualification(self.previous_files()), self.qualification(),
+                                                     self.previous_commit, self.repo)
+        self.assertEqual((binding['commit'], binding['measured_head'], binding['implementation_files']),
+                         (self.previous_commit, self.head, 3))
+
+    def test_mismatched_inputs_names_and_qualification_methods_are_rejected(self):
+        previous = self.qualification(self.previous_files())
+        cases = [(self.qualification(), self.previous_commit),  # inputs are the candidate's, not the commit's
+                 (self.qualification(dict(self.previous_files(), **{'tools/extra.py': b''})), self.previous_commit),
+                 (previous, self.previous_commit[:12]), (previous, 'main'), (previous, 'f'*40),
+                 (previous, self.head),
+                 (dict(previous, method='other backend'), self.previous_commit),
+                 (dict(previous, rustc={'release': '1.94.0'}), self.previous_commit),
+                 (dict(previous, successful=False), self.previous_commit)]
+        for qualification, commit in cases:
+            with self.subTest(commit=commit, method=qualification['method']):
+                with self.assertRaises(ValueError):
+                    envelope.verify_previous_candidate(qualification, self.qualification(), commit, self.repo)
+
+    def test_a_commit_that_is_not_an_ancestor_is_rejected(self):
+        self.vcs('checkout', '-q', '-b', 'side', self.previous_commit)
+        self.files['tools/helper.py'] = b'X = 2\n'
+        side = self.commit('side')
+        self.vcs('checkout', '-q', 'main')
+        side_files = dict(self.previous_files(), **{'tools/helper.py': b'X = 2\n'})
+        with self.assertRaisesRegex(ValueError, 'ancestor'):
+            envelope.verify_previous_candidate(self.qualification(side_files), self.qualification(), side, self.repo)
+
+    def test_the_cli_requires_bundle_qualification_and_commit_together(self):
+        base = [sys.executable, str(ROOT/'tools/check_envelope.py')]
+        for name in ('server', 'samtools', 'build-report', 'frozen-bundle', 'frozen-qualification',
+                     'candidate-bundle', 'candidate-qualification', 'report'):
+            base += ['--'+name, str(Path(self.directory.name)/'unused')]
+        for extra in (['--previous-bundle', 'b', '--previous-qualification', 'q'], ['--previous-commit', 'f'*40]):
+            with self.subTest(extra=extra):
+                result = subprocess.run(base+extra, capture_output=True, text=True, timeout=60, cwd=ROOT/'tools')
+                self.assertEqual(result.returncode, 2)
+                self.assertIn('previous bundle, qualification and commit are required together', result.stderr)
+
+    def test_the_report_schema_binds_a_previous_client_to_a_commit(self):
+        report = ReportTests.report(None, 'full')
+        report['matrix'] = dict(c2_clients=[*envelope.C2_CLIENTS, envelope.PREVIOUS])
+        with self.assertRaises(ValueError): envelope.check_report_schema(report)
+        report['previous_candidate'] = dict(commit=self.previous_commit)
+        envelope.check_report_schema(report)
+        report['matrix'] = dict(c2_clients=list(envelope.C2_CLIENTS))
+        with self.assertRaises(ValueError): envelope.check_report_schema(report)
 
 
 def c3_row(kind, repeat, t, b, ok=True, link='R20-100', label='I50'):

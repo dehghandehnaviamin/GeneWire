@@ -2,9 +2,23 @@ name: M14 envelope matrix
 
 # The full amendment-A1 envelope matrix (docs/benchmarks/bam-envelope.md).
 # Manual dispatch only. Runners are reported separately and never pooled.
+#
+# Per-change phase-C run: pass `previous_commit`, the full 40-hex SHA of the
+# previous accepted candidate. The job builds and qualifies that exact commit
+# with its own in-tree backend and package check, under the same toolchain, and
+# check_envelope.py adds it as the sixth C2 client (`previous_candidate`). The
+# harness refuses it unless its qualification inputs equal that commit's Git
+# objects, the commit is a strict ancestor of the measured HEAD and the method,
+# rustc and Python match the candidate's qualification.
 
 on:
   workflow_dispatch:
+    inputs:
+      previous_commit:
+        description: Full 40-hex SHA of the previous accepted candidate (per-change C2 run); empty for the A1 matrix
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -18,7 +32,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     # Local macOS pilot estimate: about 54 minutes for the A1 matrix plus about
     # 15 minutes of builds; hosted-runner durations are unmeasured, so the
-    # limit leaves roughly 2.5x margin.
+    # limit leaves roughly 2.5x margin. A per-change run adds about 5 minutes of
+    # C2 trials plus one more environment and package build (unmeasured).
     timeout-minutes: 180
     env:
       RUSTUP_TOOLCHAIN: '1.93.0'
@@ -26,6 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24
         with:
           persist-credentials: false
+          # Full history only for a per-change run: the previous commit must be an ancestor.
+          fetch-depth: ${{ inputs.previous_commit == '' && 1 || 0 }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0, node24
         with:
           python-version: '3.14'
@@ -48,6 +65,19 @@ jobs:
         run: |
           cargo fetch --locked
           .venv/bin/python tools/check_package.py --artifacts "$RUNNER_TEMP/alpha-dist" --report "$RUNNER_TEMP/package.json"
+      - name: Build and qualify the previous accepted candidate
+        if: inputs.previous_commit != ''
+        env:
+          PREVIOUS_COMMIT: ${{ inputs.previous_commit }}
+        run: |
+          [[ "$PREVIOUS_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "previous_commit must be a full 40-hex SHA" >&2; exit 1; }
+          test "$PREVIOUS_COMMIT" != "$(git rev-parse HEAD)"
+          git merge-base --is-ancestor "$PREVIOUS_COMMIT" HEAD
+          git worktree add --detach "$RUNNER_TEMP/previous-source" "$PREVIOUS_COMMIT"
+          cd "$RUNNER_TEMP/previous-source"
+          uv sync --locked --group test --group benchmark --extra analysis --reinstall-package genewire
+          cargo fetch --locked
+          .venv/bin/python tools/check_package.py --artifacts "$RUNNER_TEMP/previous-dist" --report "$RUNNER_TEMP/previous-package.json"
       - name: Build exact standalone efficiency reference
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then
@@ -67,13 +97,19 @@ jobs:
           fi
           .venv/bin/python tools/fetch_frozen_baseline.py --qualification-report "$qualification" --output "$RUNNER_TEMP/frozen-0.2" --report "$RUNNER_TEMP/frozen-baseline.json"
       - name: Amendment A1 envelope matrix
+        env:
+          PREVIOUS_COMMIT: ${{ inputs.previous_commit }}
         run: |
+          previous=()
+          if [[ -n "$PREVIOUS_COMMIT" ]]; then
+            previous=(--previous-bundle "$RUNNER_TEMP/previous-dist" --previous-qualification "$RUNNER_TEMP/previous-package.json" --previous-commit "$PREVIOUS_COMMIT")
+          fi
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/macos-package.json"
           else
             qualification="$GITHUB_WORKSPACE/docs/project/evidence/ci-46207567423/ubuntu-package.json"
           fi
-          .venv/bin/python tools/check_envelope.py --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --frozen-bundle "$RUNNER_TEMP/frozen-0.2" --frozen-qualification "$qualification" --candidate-bundle "$RUNNER_TEMP/alpha-dist" --candidate-qualification "$RUNNER_TEMP/package.json" --report "$RUNNER_TEMP/envelope.json"
+          .venv/bin/python tools/check_envelope.py --server "$RUNNER_TEMP/htsget-build/debug/htsget-axum" --samtools "$RUNNER_TEMP/samtools-reference/samtools-1.25/samtools" --build-report "$RUNNER_TEMP/reference-build.json" --frozen-bundle "$RUNNER_TEMP/frozen-0.2" --frozen-qualification "$qualification" --candidate-bundle "$RUNNER_TEMP/alpha-dist" --candidate-qualification "$RUNNER_TEMP/package.json" "${previous[@]}" --report "$RUNNER_TEMP/envelope.json"
       - name: Retain envelope reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, node24
@@ -84,6 +120,7 @@ jobs:
             ${{ runner.temp }}/package.json
             ${{ runner.temp }}/reference-build.json
             ${{ runner.temp }}/frozen-baseline.json
+            ${{ runner.temp }}/previous-package.json
           if-no-files-found: ignore
           archive: true
           retention-days: 30
