@@ -1065,29 +1065,37 @@ Decisions record rationale and limits, not implementation claims.
     benefit label against same-thread samtools 1.25. One-thread medians on
     ubuntu: one-percent 0.187 s vs 0.600 s, full 0.214 s vs 1.897 s; peak RSS
     2.5–2.9 MiB vs 10.3 MiB. Output is ~11% larger (retained loss). Copied
-    blocks equal the eligible counts.
+    blocks equal the eligible counts. [Results](../benchmarks/bam-native-filter-v3-results.md).
   - **C1, end to end (candidate efficiency matrix, loopback):** Against samtools
     indexed remote, million-record fast cells are 0.31 (ubuntu) and 0.59
     (macOS) in elapsed time, a benefit label; paced cells are 1.16 and 1.09 (no
-    label). CPU is 0.38–0.43. Sampled client-tree RSS is 2.3–3.4× higher (cost
-    label), and every 100,000-record cell carries an elapsed cost label
-    (start-up: 123 ms vs 20 ms on ubuntu fast). So C1 holds for time at a
-    million records and does not hold for memory or small queries.
-  - **Envelope (A1), ubuntu:** All four links calibrated within 1 ms. C2 does
+    label). Million-record CPU is 0.38–0.43 against indexed remote and
+    0.28–0.32 against htsget. Sampled client-tree RSS carries a cost label in
+    all 16 cells against both samtools paths (2.26–2.35× on ubuntu, 3.31–4.52×
+    on macOS). Every 100,000-record cell against indexed remote carries an
+    elapsed cost label (start-up: 123 ms vs 20 ms on ubuntu fast); against
+    htsget the 100,000-record paced cells have no label (1.21, 0.90). So C1
+    holds for time at a million records and does not hold for memory or small
+    queries. [Results](../benchmarks/bam-efficiency-candidate-results.md).
+  - **Envelope (A1), ubuntu:** All four links passed the declared calibration
+    bounds (reused exchanges within 0.78 ms; fresh R80-25 1.04 ms over). C2 does
     not hold: at a million records the candidate is level with samtools
     htsget (0.996–0.999) and slower than samtools indexed remote (1.05 at
     R20-100, 1.14 at R80-25, 1.41 at R200-100); at 100,000 records it is slower
     than both. CPU stays lower at a million records. C3 holds against a
     full-copy rerun at I25/I50/I75 (T_ic 0.54/0.43/0.26, B_ic 0.79/0.57/0.25),
     against a samtools htsget rerun only at I75 (T_ic 0.30, B_ic 0.44), and not
-    against a samtools indexed rerun (T_ic 1.63–1.77; I25 cells invalid,
-    `prefix_not_drained`).
+    against a samtools indexed rerun (T_ic 1.63–1.77; its I25 cells are invalid,
+    `prefix_not_drained` and `client_visible_instant_missing`, because the client
+    completed inside the interrupted attempt). [Results](../benchmarks/bam-envelope-results.md).
   - **Envelope, macOS:** All three shaped links failed calibration on the
     hosted runner (20 ms RTT measured ~110 ms), so every shaped macOS cell is
-    invalid by rule and only L0 comparisons exist. C2 itself was valid on both
-    runners only where calibrated.
+    invalid by rule and only unlabeled L0 comparisons exist; C2 labels exist
+    only on ubuntu. The 240 failed macOS observations are all C3 and stall
+    observations on the failed link.
   - **Next:** The remote gap matches per-request connection cost: the
-    candidate opens a new connection for each of 8–9 htsget requests, paying
-    the handshake RTT each time. C-1 (one idle connection per origin) goes
+    candidate, like samtools htsget, opens a new connection for each of its 8–9
+    htsget requests, while samtools indexed remote uses 4–5 requests on 3–4
+    connections. C-1 (one idle connection per origin) goes
     first, then C-2; client start-up and RSS remain open for B6. The macOS
     shaper precision is investigated separately.
