@@ -170,6 +170,11 @@ fn inside(job: &config::Job, token: &token::Cancellation, signals: &signals::Sig
     );
     drop(stream);
     let close_error = client.close().err().map(|e| category(&e));
+    if report.internal {
+        // As an unexpected Python exception after `finally` cleanup: a bare
+        // InternalFailure envelope, exit 1.
+        return Inside::Category("InternalFailure".into());
+    }
     let ok = report.error.is_none() && close_error.is_none();
     let mut result = Out::object([
         ("operation", Out::text(OPERATION)),
@@ -230,7 +235,7 @@ fn execute(arguments: &[OsString]) -> Outcome {
 /// The whole process. Returns the exit status (J13).
 pub fn run() -> i32 {
     // First action, before any other thread exists (J8, P4).
-    let _ = sys::block_job_signals();
+    let original_mask = sys::block_job_signals().ok();
     sys::close_inherited_descriptors_on_exec();
     // Nothing on stderr, ever (J12); a panic is InternalFailure.
     std::panic::set_hook(Box::new(|_| {}));
@@ -248,6 +253,12 @@ pub fn run() -> i32 {
         Outcome::Text(text) => (text, 0),
         Outcome::Envelope(result, code) => (envelope::dumps(&result), code),
     };
+    // The signal machinery has stopped and the previous dispositions are
+    // back: as in Python, a signal during the final write takes its normal
+    // effect instead of staying blocked.
+    if let Some(mask) = &original_mask {
+        sys::restore_signal_mask(mask);
+    }
     let mut stdout = std::io::stdout().lock();
     // A failed stdout write is exit 120, silently: CPython's status when the
     // buffered envelope cannot be flushed at exit (RFC 0009 phase 2

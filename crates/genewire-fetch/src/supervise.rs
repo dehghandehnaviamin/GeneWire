@@ -53,6 +53,9 @@ pub struct AnalysisReport {
     pub output_bytes: u64,
     pub output_committed: bool,
     pub cleanup_complete: bool,
+    /// Supervision panicked; J10 cleanup ran, and the job is reported as
+    /// `InternalFailure` like an unexpected Python exception.
+    pub internal: bool,
 }
 
 fn category(error: &genewire_core::Error) -> String {
@@ -150,6 +153,8 @@ impl AnalysisReport {
 enum Fail {
     Category(String),
     Os,
+    /// A panic in supervision or in the input pump.
+    Internal,
 }
 
 impl Fail {
@@ -161,6 +166,7 @@ impl Fail {
         match self {
             Fail::Category(name) => name,
             Fail::Os => "ConsumerFailed".to_string(),
+            Fail::Internal => "InternalFailure".to_string(),
         }
     }
 }
@@ -206,6 +212,8 @@ struct Pump {
     slot: Mutex<Option<Message>>,
     changed: Condvar,
     stopped: AtomicBool,
+    /// The pump thread panicked; it will send nothing more.
+    panicked: AtomicBool,
     done: Mutex<bool>,
     finished: Condvar,
 }
@@ -257,6 +265,21 @@ impl Pump {
     }
 
     fn run(&self, stream: &Stream) {
+        let pumped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.pump(stream)));
+        if pumped.is_err() {
+            self.panicked.store(true, Ordering::SeqCst);
+            let _slot = self.lock();
+            self.changed.notify_all();
+        }
+        *self.done.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.finished.notify_all();
+    }
+
+    fn pump(&self, stream: &Stream) {
+        #[cfg(feature = "fault-injection")]
+        if crate::fault::panic_in("pump") {
+            panic!("synthetic pump panic");
+        }
         while !self.stopped.load(Ordering::SeqCst) {
             match stream.read_chunk(CHUNK) {
                 Ok(data) if data.is_empty() => {
@@ -275,8 +298,6 @@ impl Pump {
                 }
             }
         }
-        *self.done.lock().unwrap_or_else(|e| e.into_inner()) = true;
-        self.finished.notify_all();
     }
 
     fn join_within(&self, bound: Duration) -> bool {
@@ -471,6 +492,10 @@ impl Supervisor<'_> {
                 .name("genewire-analysis-input".into())
                 .spawn(move || pump.run(&stream))?,
         );
+        #[cfg(feature = "fault-injection")]
+        if crate::fault::panic_in("supervise") {
+            panic!("synthetic supervision panic");
+        }
         self.relay()
     }
 
@@ -510,6 +535,10 @@ impl Supervisor<'_> {
                 break;
             }
             self.check()?;
+            // A panicked pump sends nothing more: end now, not at the deadline.
+            if !input_closed && self.pump.panicked.load(Ordering::SeqCst) {
+                return Err(Fail::Internal);
+            }
             let remaining = self.remaining()?;
             let child = self.process.as_mut().ok_or(Fail::Os)?;
             if child.try_wait()?.is_some() && !input_closed {
@@ -676,7 +705,14 @@ pub fn filter_bam(
         output: None,
         written: 0,
     };
-    let mut error = supervisor.body().err().map(Fail::into_category);
+    // A panic in supervision still runs the whole J10 cleanup below, as
+    // Python's `finally` does for any exception, and never publishes.
+    let body = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| supervisor.body()));
+    let internal = matches!(body, Err(_) | Ok(Err(Fail::Internal)));
+    let mut error = match body {
+        Ok(result) => result.err().map(Fail::into_category),
+        Err(_) => Some("InternalFailure".to_string()),
+    };
     let mut cleanup_ok = true;
     let mut committed = false;
     // J10, in this order, always.
@@ -761,6 +797,7 @@ pub fn filter_bam(
         output_bytes: supervisor.written,
         output_committed: committed,
         cleanup_complete: cleanup_ok,
+        internal,
     }
 }
 

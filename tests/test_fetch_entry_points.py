@@ -43,7 +43,10 @@ PROBE_SOURCE = Path(__file__).parent / "fetch_contract" / "probe_decoder.c"
 NATIVE_FAULTS = {"signal_after_link": "GENEWIRE_FETCH_FAULT_SIGNAL_AFTER_LINK",
                  "deny_killpg": "GENEWIRE_FETCH_FAULT_DENY_KILLPG",
                  "output": "GENEWIRE_FETCH_FAULT_OUTPUT",
-                 "signal_stall": "GENEWIRE_FETCH_FAULT_SIGNAL_STALL"}
+                 "signal_stall": "GENEWIRE_FETCH_FAULT_SIGNAL_STALL",
+                 # Native only: a panic inside supervision or the input pump.
+                 "panic_supervise": ("GENEWIRE_FETCH_FAULT_PANIC", "supervise"),
+                 "panic_pump": ("GENEWIRE_FETCH_FAULT_PANIC", "pump")}
 # The Python counterparts of the native seams, applied in-process.
 PYTHON_FAULTS = r'''
 import os, signal, sys, threading
@@ -169,7 +172,9 @@ class Invocation:
         else:
             self.argv = prefix + ["--config", str(config)]
         if entry == "native" and fault:
-            self.environment[NATIVE_FAULTS[fault]] = "1"
+            variable = NATIVE_FAULTS[fault]
+            name, value = variable if isinstance(variable, tuple) else (variable, "1")
+            self.environment[name] = value
 
 
 def leftovers(root):
@@ -448,6 +453,37 @@ class FetchEntryPointTests(unittest.TestCase):
                 self.assertIsNone(result["report"]["error"])
                 observed[entry] = (code, result)
         self.compare(observed, "ok", "signal_cleanup_complete", "report.output_committed")
+
+    # A panic inside supervision (native only) still runs the J10 cleanup,
+    # as Python's `finally` does for an unexpected exception: decoder group
+    # signalled and reaped, staging removed, nothing published, then a bare
+    # InternalFailure envelope. A panicked input pump ends the relay at once
+    # instead of at the deadline.
+    @unittest.skipUnless(FAULT_UNDER_TEST, "native fault-injection build not under test")
+    def test_native_panic_in_supervision_still_cleans_up(self):
+        script = "echo $$ > decoder.pid\nexec cat >/dev/null\n"
+        for fault in ("panic_supervise", "panic_pump"):
+            with self.subTest(fault=fault), TemporaryDirectory() as directory, TemporaryDirectory() as scratch:
+                root = Path(directory).resolve()
+                try:
+                    with service(self.bam) as (origin, _, _):
+                        config = write_config(root, origin, timeout_s=30)
+                        invocation = Invocation("native", config, scratch, package={"script": script}, fault=fault)
+                        began = time.monotonic()
+                        process = subprocess.run(invocation.argv, cwd=root, env=invocation.environment,
+                                                 capture_output=True, timeout=60)
+                    self.assertLess(time.monotonic() - began, 10, "ended at the deadline, not at once")
+                    self.assertEqual(process.stderr, b"")
+                    self.assertEqual(process.returncode, 1)
+                    self.assertEqual(process.stdout,
+                                     b'{"error": "InternalFailure", "ok": false, "operation": "fetch"}\n')
+                    self.assertEqual(leftovers(root), [])
+                    self.assertFalse((root / "output.bam").exists())
+                    marker = root / "decoder.pid"
+                    if marker.exists() and marker.read_text().strip():
+                        self.assertFalse(alive(int(marker.read_text())), "decoder left running")
+                finally:
+                    kill_recorded(root)
 
     # F09, F11: the decoder's environment, signal state, session and descriptors.
     def test_decoder_inherits_only_its_pipes_a_clean_environment_and_default_signals(self):

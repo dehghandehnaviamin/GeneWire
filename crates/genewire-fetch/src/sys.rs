@@ -16,33 +16,51 @@ use libc::c_int;
 /// The two signals that request cooperative cancellation (J8).
 pub const JOB_SIGNALS: [c_int; 2] = [libc::SIGINT, libc::SIGTERM];
 
-fn job_signal_mask(how: c_int) -> io::Result<()> {
-    // SAFETY: `set` is a local `sigset_t`; sigemptyset initializes it before
-    // sigaddset and pthread_sigmask read it. pthread_sigmask only changes the
-    // calling thread's mask and writes nothing because `oldset` is null.
-    let status = unsafe {
+/// A thread signal mask saved by `block_job_signals`.
+pub struct SignalMask(libc::sigset_t);
+
+fn job_signal_mask(how: c_int) -> io::Result<SignalMask> {
+    // SAFETY: `set` and `old` are local `sigset_t`s; sigemptyset initializes
+    // both before sigaddset and pthread_sigmask read or write them.
+    // pthread_sigmask only changes the calling thread's mask and stores the
+    // previous one in `old`.
+    let (status, old) = unsafe {
         let mut set: libc::sigset_t = std::mem::zeroed();
+        let mut old: libc::sigset_t = std::mem::zeroed();
         libc::sigemptyset(&mut set);
+        libc::sigemptyset(&mut old);
         for number in JOB_SIGNALS {
             libc::sigaddset(&mut set, number);
         }
-        libc::pthread_sigmask(how, &set, std::ptr::null_mut())
+        (libc::pthread_sigmask(how, &set, &mut old), old)
     };
     match status {
-        0 => Ok(()),
+        0 => Ok(SignalMask(old)),
         code => Err(io::Error::from_raw_os_error(code)),
     }
 }
 
-/// Block SIGINT and SIGTERM in the calling thread. Called as the process's
-/// first action, so every later thread (signal, pump, runtime) inherits it.
-pub fn block_job_signals() -> io::Result<()> {
+/// Block SIGINT and SIGTERM in the calling thread and return the previous
+/// mask. Called as the process's first action, so every later thread
+/// (signal, pump, runtime) inherits the block.
+pub fn block_job_signals() -> io::Result<SignalMask> {
     job_signal_mask(libc::SIG_BLOCK)
 }
 
 /// Unblock SIGINT and SIGTERM in the calling (signal) thread only.
 pub fn unblock_job_signals() -> io::Result<()> {
-    job_signal_mask(libc::SIG_UNBLOCK)
+    job_signal_mask(libc::SIG_UNBLOCK).map(|_| ())
+}
+
+/// Put back the calling thread's mask from before `block_job_signals`, so
+/// the final stdout write is interruptible as in Python, while a signal the
+/// caller itself blocked stays blocked.
+pub fn restore_signal_mask(mask: &SignalMask) {
+    // SAFETY: `mask.0` was filled by pthread_sigmask; with SIG_SETMASK it is
+    // only read, and `oldset` is null.
+    unsafe {
+        libc::pthread_sigmask(libc::SIG_SETMASK, &mask.0, std::ptr::null_mut());
+    }
 }
 
 /// The write end of the signal wake-up pipe, read by the handler.
@@ -83,43 +101,67 @@ extern "C" fn on_signal(number: c_int) {
     }
 }
 
-/// Route SIGINT and SIGTERM to `on_signal`, which writes the number to `fd`.
-/// The signals stay blocked everywhere except the dedicated signal thread.
-pub fn install_signal_handlers(fd: RawFd) -> io::Result<()> {
+/// The dispositions of SIGINT and SIGTERM before `install_signal_handlers`.
+pub struct SavedActions(Vec<(c_int, libc::sigaction)>);
+
+/// Route SIGINT and SIGTERM to `on_signal`, which writes the number to `fd`,
+/// and return the previous dispositions. The signals stay blocked everywhere
+/// except the dedicated signal thread.
+pub fn install_signal_handlers(fd: RawFd) -> io::Result<SavedActions> {
     WAKE_FD.store(fd, Ordering::Relaxed);
+    let mut saved = SavedActions(Vec::new());
     for number in JOB_SIGNALS {
         // SAFETY: `action` is a zeroed local `sigaction` whose handler, mask
         // (initialized by sigemptyset before sigaddset) and flags are set
-        // before sigaction reads it; `oldact` is null. `on_signal` is an
-        // `extern "C" fn(c_int)` that only performs async-signal-safe
-        // operations. Both job signals are masked while either handler runs,
-        // so a second signal cannot overtake the first one's write (F29).
-        let status = unsafe {
+        // before sigaction reads it; `old` is a zeroed local that sigaction
+        // fills. `on_signal` is an `extern "C" fn(c_int)` that only performs
+        // async-signal-safe operations. Both job signals are masked while
+        // either handler runs, so a second signal cannot overtake the first
+        // one's write (F29).
+        let (status, old) = unsafe {
             let mut action: libc::sigaction = std::mem::zeroed();
+            let mut old: libc::sigaction = std::mem::zeroed();
             action.sa_sigaction = on_signal as extern "C" fn(c_int) as libc::sighandler_t;
             libc::sigemptyset(&mut action.sa_mask);
             for masked in JOB_SIGNALS {
                 libc::sigaddset(&mut action.sa_mask, masked);
             }
             action.sa_flags = 0;
-            libc::sigaction(number, &action, std::ptr::null_mut())
+            (libc::sigaction(number, &action, &mut old), old)
         };
         if status != 0 {
-            return Err(io::Error::last_os_error());
+            let error = io::Error::last_os_error();
+            restore_signal_handlers(&saved);
+            return Err(error);
         }
+        saved.0.push((number, old));
     }
-    Ok(())
+    Ok(saved)
 }
 
-/// Consume the job signals still pending for the calling thread and return
-/// them in signal-number order.
+/// Put back the dispositions saved by `install_signal_handlers`, as
+/// Python's signal context restores the previous handlers on exit.
+pub fn restore_signal_handlers(saved: &SavedActions) {
+    for (number, action) in &saved.0 {
+        // SAFETY: `action` was filled by sigaction for this signal; it is
+        // only read, and `oldact` is null.
+        unsafe {
+            libc::sigaction(*number, action, std::ptr::null_mut());
+        }
+    }
+}
+
+/// Consume the job signals still pending for the calling (main) thread,
+/// without ever blocking, and return them.
 ///
 /// On macOS a process-directed signal that arrived while every thread blocked
 /// it (before exec, or before the signal thread unblocked) stays pending on
 /// the main thread instead of moving to the thread that later unblocks it.
 /// The main thread therefore takes those signals itself once the signal
-/// thread is ready (P4). On Linux the signal thread has already taken them
-/// and this returns nothing.
+/// thread is ready (P4). macOS `sigpending` reports only the calling thread's
+/// pending set, which no other thread can take, so the `sigwait` that follows
+/// returns at once.
+#[cfg(target_vendor = "apple")]
 pub fn take_pending_job_signals() -> Vec<c_int> {
     let mut taken = Vec::new();
     // SAFETY: `pending` is a local `sigset_t` that sigemptyset initializes
@@ -152,6 +194,47 @@ pub fn take_pending_job_signals() -> Vec<c_int> {
             received
         };
         taken.push(received);
+    }
+    taken
+}
+
+/// Linux variant of the macOS function above. Linux `sigpending` also
+/// reports process-wide pending signals, which the signal thread may take
+/// at any moment, so a blocking `sigwait` could wait forever. A
+/// process-directed signal pending at start-up is delivered to the signal
+/// thread when it unblocks; only a signal directed at the main thread (for
+/// example `raise` before exec) stays here. It is taken with a zero-timeout
+/// `sigtimedwait`, where `EAGAIN` means nothing is pending.
+#[cfg(not(target_vendor = "apple"))]
+pub fn take_pending_job_signals() -> Vec<c_int> {
+    let mut taken = Vec::new();
+    // Bounded: at most one signal per job signal, and a few EINTR retries.
+    for _ in 0..8 {
+        if taken.len() == JOB_SIGNALS.len() {
+            break;
+        }
+        // SAFETY: `set` is a local `sigset_t` initialized by sigemptyset
+        // before sigaddset and sigtimedwait read it; `info` is null (allowed)
+        // and `zero` is a live local timespec of zero, so the call never
+        // blocks. It removes at most one pending signal without running the
+        // handler.
+        let received = unsafe {
+            let mut set: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut set);
+            for number in JOB_SIGNALS {
+                libc::sigaddset(&mut set, number);
+            }
+            let zero = libc::timespec {
+                tv_sec: 0,
+                tv_nsec: 0,
+            };
+            libc::sigtimedwait(&set, std::ptr::null_mut(), &zero)
+        };
+        if received > 0 {
+            taken.push(received);
+        } else if io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+            break;
+        }
     }
     taken
 }
@@ -259,16 +342,18 @@ pub fn effective_uid() -> u32 {
 pub fn new_session(command: &mut Command) {
     // SAFETY: the closure runs in the forked child before exec. It uses only
     // a local `sigset_t` (initialized by sigemptyset before sigprocmask reads
-    // it) and the async-signal-safe calls sigemptyset, sigprocmask and
-    // setsid; it touches no parent memory.
+    // it) and the async-signal-safe calls setsid, sigemptyset and
+    // sigprocmask; it touches no parent memory. setsid runs first, so a
+    // signal sent to the caller's process group can no longer reach the
+    // child once its mask is opened.
     unsafe {
         command.pre_exec(|| {
+            if libc::setsid() < 0 {
+                return Err(io::Error::last_os_error());
+            }
             let mut empty: libc::sigset_t = std::mem::zeroed();
             libc::sigemptyset(&mut empty);
             if libc::sigprocmask(libc::SIG_SETMASK, &empty, std::ptr::null_mut()) != 0 {
-                return Err(io::Error::last_os_error());
-            }
-            if libc::setsid() < 0 {
                 return Err(io::Error::last_os_error());
             }
             Ok(())

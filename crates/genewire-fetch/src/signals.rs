@@ -46,6 +46,10 @@ pub struct Signals {
     thread: Option<JoinHandle<()>>,
     /// Kept open until the thread is joined; leaked if it is not.
     writer: Option<std::io::PipeWriter>,
+    /// The dispositions in force before the handlers were installed.
+    saved: Option<sys::SavedActions>,
+    /// The outcome of the first stop, so a later drop does nothing.
+    stopped: Option<bool>,
 }
 
 fn drain(reader: &mut std::io::PipeReader, state: &State, token: &Cancellation) {
@@ -80,7 +84,7 @@ impl Signals {
         let (mut reader, writer) = std::io::pipe()?;
         sys::set_nonblocking(&reader)?;
         sys::set_nonblocking(&writer)?;
-        sys::install_signal_handlers(writer.as_raw_fd())?;
+        let saved = sys::install_signal_handlers(writer.as_raw_fd())?;
         let state = Arc::new(State::default());
         let shared = state.clone();
         let main_token = token.clone();
@@ -109,7 +113,15 @@ impl Signals {
                     std::thread::sleep(STOP_BOUND * 2);
                 }
                 shared.set(false, true);
-            })?;
+            });
+        let thread = match thread {
+            Ok(thread) => thread,
+            Err(error) => {
+                sys::restore_signal_handlers(&saved);
+                sys::detach_signal_pipe();
+                return Err(error);
+            }
+        };
         // Wait until pending signals were handled, so a signal sent before
         // the client exists deterministically cancels before admission.
         {
@@ -133,6 +145,8 @@ impl Signals {
             state,
             thread: Some(thread),
             writer: Some(writer),
+            saved: Some(saved),
+            stopped: None,
         })
     }
 
@@ -144,9 +158,16 @@ impl Signals {
         }
     }
 
-    /// Stop the machinery; true when it stopped within the bound
-    /// (`signal_cleanup_complete`).
+    /// Stop the machinery and restore the previous dispositions; true when
+    /// it stopped within the bound (`signal_cleanup_complete`).
     pub fn stop(mut self) -> bool {
+        self.halt()
+    }
+
+    fn halt(&mut self) -> bool {
+        if let Some(done) = self.stopped {
+            return done;
+        }
         self.state.stop.store(true, Ordering::SeqCst);
         let done = {
             let flags = self.state.flags.lock().unwrap_or_else(|e| e.into_inner());
@@ -164,9 +185,22 @@ impl Signals {
             sys::detach_signal_pipe();
             drop(self.writer.take());
         } else {
-            // The handler may still write: keep the pipe open.
+            // A handler already running may still write: keep the pipe open.
             std::mem::forget(self.writer.take());
         }
+        // Python's signal context puts the previous handlers back on exit.
+        if let Some(saved) = self.saved.take() {
+            sys::restore_signal_handlers(&saved);
+        }
+        self.stopped = Some(done);
         done
+    }
+}
+
+impl Drop for Signals {
+    /// An unwinding panic still stops the thread, closes or keeps the pipe
+    /// consistently with `WAKE_FD`, and restores the dispositions.
+    fn drop(&mut self) {
+        self.halt();
     }
 }

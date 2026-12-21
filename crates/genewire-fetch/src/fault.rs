@@ -10,6 +10,8 @@
 //!   right after the no-overwrite link, inside the publication lock.
 //! - `GENEWIRE_FETCH_FAULT_SIGNAL_STALL`: the signal thread does not stop
 //!   within its 1 s bound.
+//! - `GENEWIRE_FETCH_FAULT_PANIC`: `supervise` panics once the decoder and
+//!   the input pump run; `pump` panics in the input pump instead.
 
 pub const MARKER: &str = "genewire-fetch-fault-injection-build";
 
@@ -31,6 +33,11 @@ pub fn signal_after_link() -> bool {
 
 pub fn signal_stall() -> bool {
     enabled("SIGNAL_STALL")
+}
+
+/// The panic seam's location, if enabled.
+pub fn panic_in(location: &str) -> bool {
+    std::env::var_os("GENEWIRE_FETCH_FAULT_PANIC").is_some_and(|v| v == location)
 }
 
 /// Keep `MARKER` in the binary's data.
