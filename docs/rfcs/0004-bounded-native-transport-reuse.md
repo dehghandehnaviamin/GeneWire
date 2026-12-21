@@ -5,7 +5,10 @@ has passed; no transport implementation changed at this adoption snapshot.
 [The efficiency cycle](../project/EFFICIENCY-CYCLE.md) governs acceptance.
 Phase A closed as a no-go; D030 M14 evaluates phase 2 independently of it.
 Phase 2 is specified below for M14 C-1 (2026-12-21) before its implementation;
-it is accepted or rejected only by the D031 per-change envelope gate.
+it is accepted or rejected only by the D031 per-change envelope gate. Amended
+2026-12-21 after the first C-1 envelope run: a delayed-ACK stall on reused
+sockets, a Linux client fix and a harness ACK correction (see "Delayed-ACK stall
+on reused sockets").
 Numbering note: this RFC shares 0004 with the batch RFC; both keep their paths
 so existing links and archived evidence stay valid.
 
@@ -241,8 +244,8 @@ and closes all of its sockets. The return value of close is not socket-lifetime
 evidence.
 
 `Client::transport_stats()` reports cached entries (at most four), hits,
-misses, evictions and uncached data requests (a header outside the allowlist). It does not count
-sockets. Tests observe sockets outside the client: accepted TCP connections and
+misses, evictions, uncached data requests (a header outside the allowlist) and
+ACK flushes (Linux; see below). It does not count sockets. Tests observe sockets outside the client: accepted TCP connections and
 requests at the server, live server-side connections, and the client's EOF
 after close, idle timeout or eviction.
 
@@ -270,6 +273,105 @@ after close, idle timeout or eviction.
   (through a test-only override of the admitted set); range, `If-Match` and
   Content-Range strictness is unchanged on a reused socket; the recovery fault
   harness passes.
+
+### Delayed-ACK stall on reused sockets
+
+**Finding.** The first C-1 envelope run (ubuntu-latest, C-1 against the
+previous candidate d5a9605, ten paired rounds) was slower on the unshaped L0
+link: 339 against 169 ms at 100,000 records (ratio 1.98) and 460 against 331 ms
+at 1,000,000 (1.35), with 2 instead of 9 connections. The extra time came in
+multiples of about 40 ms and varied between rounds. The shaped links gained
+(R80-25 and R200-100), R20-100 gained less than seven saved handshakes predict,
+and the same run on macOS-latest showed no loss (L0 ratios 0.81 and 0.90).
+
+**Mechanism.** A server that writes the response head and the body in separate
+sends without `TCP_NODELAY` holds a body shorter than one MSS (about 64 KiB on
+loopback, about 1.4 KB on a typical path) under Nagle's algorithm until the head
+is acknowledged. A Linux socket that sends a request soon after receiving data
+enters delayed-ACK ("pingpong") mode, so on a reused socket that ACK waits for
+the delayed-ACK timer, about 40 ms. A fresh socket starts in quick-ACK mode and
+does not wait, which is why the previous candidate never paid it. On a Linux 7.0
+kernel (local container, `tools/diagnose_ack_stall.py`) each small response on
+a reused socket took about 42 ms; with a fresh socket, a client that sets
+`TCP_QUICKACK` after the head, or a server with `TCP_NODELAY` (mechanism check
+only), it took 0.1 to 0.4 ms. macOS showed no such wait in any variant.
+
+**Which hop.** In the envelope every link, L0 included, runs through
+`tools/_link_shaper.py`. The client's socket ends at the shaper; the shaper's
+upstream socket, reused one to one with the client's connection, receives from
+the metering gateway in `tools/_competitive_support.py`. The gateway
+(`BaseHTTPRequestHandler`, Nagle on) sends the head with `end_headers()` and
+the body in 64 KiB writes; its own upstream to htsget-axum is a fresh
+connection per request. The delayed ACK in the CI run was therefore the
+shaper's, not the client's: through the unmodified shaper a client that sets
+`TCP_QUICKACK` still waited about 43 ms per small response. The cost is still a
+product cost. The pinned htsget-axum data server (`axum::serve`, no
+`TCP_NODELAY`; `ServeDir` reads the file asynchronously) sent the head in a
+segment of its own in every probe, for 28-byte to 250,000-byte ranges, so a
+Linux client reusing a socket to it directly meets the same wait. Real servers
+are not required to set `TCP_NODELAY`; the client does not depend on it.
+
+**Product fix (Linux).** After the head of every admitted response arrives and
+the peer check passes, the transport sets `TCP_QUICKACK` on that response's
+socket. That sends the scheduled ACK at once, and the server releases the held
+body. The option is not sticky (the next request re-enters pingpong mode), so it
+is set per response. reqwest 0.13 exposes neither the socket nor a connector
+stream hook: `connector_layer` must return reqwest's opaque `Conn`. The socket
+is therefore found by the connection's local and peer addresses (hyper-util
+`HttpInfo`) among this process's descriptors (`/proc/self/fd`), validated with
+`getsockname` and `getpeername` before every use, and cached per owner (at most
+16 entries, oldest evicted). Each response costs three system calls; a new
+connection adds one descriptor scan. The descriptor is used only as an
+integer: if its connection closes and the number is reused, validation or the
+option fails, or at worst another TCP socket sends an ACK early. Nothing is
+read, written or closed, and a response without connection information or an
+undiscoverable socket is served unchanged. Validation, peer checks, the
+credential separation and every bound above are unchanged. macOS has no
+`TCP_QUICKACK` and showed no wait, so other platforms do nothing.
+`TransportStats::ack_flushes` counts flushed responses. Replacing reqwest's
+connector with an owned hyper-util connector would allow a stream wrapper
+instead; that is a larger transport change and is not part of this fix.
+
+**Harness correction (Linux shaper ACK relay).** Because the shaper terminates
+TCP, the server's Nagle hold ended when the shaper's kernel ACKed: at once on a
+fresh connection, after about 40 ms on a reused one, whatever the client did.
+Where `TCP_QUICKACK` exists, the shaper now puts its upstream socket in
+delayed-ACK mode after every forwarded client write and, once the
+server-to-client queue has drained and the client has acknowledged every
+forwarded byte (`SIOCOUTQ` zero), flushes its pending ACK to the server. The
+server therefore waits on each client's own ACK timing, for every client and
+connection alike; reports record it as `ack_relay` in the link profile and
+`relayed_acks` in the link snapshot. In the container the relay reproduced the
+direct-path behaviour on L0: about 41 ms per small response for a client with
+default ACKs, 0.8 ms for a client that sets `TCP_QUICKACK`, 1.2 ms for fresh
+connections. It also changes shaped links for fresh connections: a small split
+response now waits for the client's ACK of its head after the forwarding half
+RTT (R20-100: about 45 to 56 ms per 28-byte request). A real path charges a full
+RTT for that wait, so the harness still undercharges it. Limits: the client's
+ACK reaches the server without the return half RTT; the shaper's kernel still
+ACKs on its own timer, so a client that delays longer is not charged the rest;
+bulk data (more than one MSS) is ACKed by the kernel. macOS keeps kernel ACK
+timing. The gateway's write pattern and the servers' Nagle setting are not
+changed: adding `TCP_NODELAY` to a test server would hide a real cost.
+
+**Evidence status.** The Linux mechanism, the relay and the client option were
+reproduced with Python sockets on a local Linux 7.0 container. The native
+client's flush was compiled and exercised on macOS only through a stand-in
+option; its Linux behaviour is confirmed only by Linux CI: the regular checks
+(`every_response_on_a_reused_socket_flushes_its_delayed_ack`, the
+`ack_flushes` assertions in `tests/transport_reuse.rs`) and the manual
+`.github/workflows/ack-diagnostic.yml`, which runs the paired native diagnostic
+(`diagnostic_reused_socket_delayed_ack_stall`) and the socket-level variants
+including the pinned server. Neither change is accepted until a new per-change
+envelope run, under a protocol that declares the relay, is evaluated.
+
+Additional tests: the descriptor lookup finds exactly one connection's socket
+and rejects closed or unrelated descriptors; every response on a reused socket
+is flushed (Linux); a stale cached descriptor is replaced, the cache stays
+within its bound, and a response without connection information is served
+unchanged; the relay flushes only after the client has acknowledged, never with
+server bytes queued, stops on close, error or its one-second bound, and a
+failed ACK hold never aborts a connection.
 
 ### Acceptance
 
