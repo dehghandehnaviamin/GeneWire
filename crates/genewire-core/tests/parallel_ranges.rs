@@ -474,7 +474,7 @@ fn prefetched_bytes_stay_within_the_credit_while_the_current_block_stalls() {
     });
     thread::sleep(Duration::from_millis(200));
     let memory = stream.result().memory;
-    assert!(memory.peak_prefetch_bytes <= PREFETCH_CREDIT, "{memory:?}");
+    assert_eq!(memory.peak_prefetch_bytes, PREFETCH_CREDIT, "{memory:?}");
     assert!(memory.current_payload_bytes <= PAYLOAD_WINDOW, "{memory:?}");
     // Block 3 is outside the window of three requests.
     assert!(!server.block_requests().contains_key(&3));
@@ -482,7 +482,10 @@ fn prefetched_bytes_stay_within_the_credit_while_the_current_block_stalls() {
     out.extend(drain(&stream));
     assert_eq!(out, expected(&sizes));
     let memory = stream.result().memory;
-    assert!(memory.peak_prefetch_bytes <= PREFETCH_CREDIT, "{memory:?}");
+    // The credit was full before release and is never exceeded: promotion
+    // returns a chunk's charge before its credit, so block 3's allocation
+    // cannot overlap it (debug builds also assert this at every change).
+    assert_eq!(memory.peak_prefetch_bytes, PREFETCH_CREDIT, "{memory:?}");
     assert!(memory.peak_payload_bytes <= PAYLOAD_WINDOW, "{memory:?}");
     stream.close().unwrap();
     assert_eq!(stream.result().memory.current_payload_bytes, 0);

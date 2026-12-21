@@ -117,11 +117,17 @@ struct Shared {
     /// output copy) and by prefetch buffers. Both change only under `report`.
     reader_bytes: AtomicUsize,
     prefetched: AtomicUsize,
+    /// RFC 0008: the credit granted at ticket acceptance (zero while off);
+    /// `prefetched` never exceeds it.
+    granted: AtomicUsize,
     /// RFC 0008: every prefetch task, including one whose slot was dropped
     /// during promotion; close waits until it is empty.
     tasks: TaskTracker,
     /// RFC 0008: a tracked task panicked, whether or not a handle is joined.
     task_panicked: AtomicBool,
+    /// Test-only: runs once right after released credit is back in `credit`.
+    #[cfg(test)]
+    after_release: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 impl Shared {
     fn new(profile: UpstreamProfile) -> Self {
@@ -144,8 +150,11 @@ impl Shared {
             credit: Semaphore::new(0),
             reader_bytes: AtomicUsize::new(0),
             prefetched: AtomicUsize::new(0),
+            granted: AtomicUsize::new(0),
             tasks: TaskTracker::new(),
             task_panicked: AtomicBool::new(false),
+            #[cfg(test)]
+            after_release: Mutex::new(None),
         }
     }
     /// Record the reader's share; the caller holds the report lock.
@@ -153,15 +162,18 @@ impl Shared {
         self.reader_bytes.store(reader_bytes, Ordering::Relaxed);
         r.memory.current_payload_bytes =
             (reader_bytes + self.prefetched.load(Ordering::Relaxed)) as u64;
+        debug_assert!(r.memory.current_payload_bytes <= PAYLOAD_WINDOW as u64);
     }
     /// Prefetch allocations changed by `added` and `removed` bytes; `fragment`
     /// is the library fragment that was copied, if any.
     fn prefetch(&self, added: usize, removed: usize, fragment: usize) {
         let mut r = lock(&self.report);
         let prefetched = self.prefetched.load(Ordering::Relaxed) + added - removed;
+        debug_assert!(prefetched <= self.granted.load(Ordering::Relaxed));
         self.prefetched.store(prefetched, Ordering::Relaxed);
         r.memory.current_payload_bytes =
             (self.reader_bytes.load(Ordering::Relaxed) + prefetched) as u64;
+        debug_assert!(r.memory.current_payload_bytes <= PAYLOAD_WINDOW as u64);
         r.memory.peak_payload_bytes = r
             .memory
             .peak_payload_bytes
@@ -169,6 +181,26 @@ impl Shared {
         r.memory.peak_prefetch_bytes = r.memory.peak_prefetch_bytes.max(prefetched as u64);
         r.memory.largest_http_fragment_bytes =
             r.memory.largest_http_fragment_bytes.max(fragment as u64);
+    }
+    /// RFC 0008: grant the query's prefetch credit, once per query.
+    fn grant(&self, credit: usize) {
+        self.granted.store(credit, Ordering::Relaxed);
+        self.credit.add_permits(credit);
+    }
+    /// RFC 0008: return `charged` bytes of prefetch credit. The charge leaves
+    /// the counter before the permits return, so a charge made with those
+    /// permits never overlaps it and the counted charge never exceeds the
+    /// credit.
+    fn release(&self, charged: usize) {
+        self.prefetch(0, charged, 0);
+        self.credit.add_permits(charged);
+        #[cfg(test)]
+        {
+            let hook = lock(&self.after_release).take();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
     }
     fn payload(&self, retained: usize, output_copy: usize, fragment: usize) {
         let mut r = lock(&self.report);
@@ -826,8 +858,7 @@ impl Buffer {
         let (bytes, charged) = self.chunks.pop_front()?;
         if charged > 0 {
             self.charged -= charged;
-            self.shared.credit.add_permits(charged);
-            self.shared.prefetch(0, charged, 0);
+            self.shared.release(charged);
         }
         let storage = charged.max(bytes.len());
         Some((bytes, storage))
@@ -836,8 +867,7 @@ impl Buffer {
 impl Drop for Buffer {
     fn drop(&mut self) {
         if self.charged > 0 {
-            self.shared.credit.add_permits(self.charged);
-            self.shared.prefetch(0, self.charged, 0);
+            self.shared.release(self.charged);
         }
     }
 }
@@ -1084,7 +1114,7 @@ impl Reader {
             .min(PREFETCH_BYTES);
         if config.limits.parallel_ranges > 1 && http > 1 && credit >= MIN_PREFETCH_BYTES {
             self.credit = credit;
-            shared.credit.add_permits(credit);
+            shared.grant(credit);
         }
     }
     /// Request the HTTP blocks among the first `parallel_ranges` HTTP blocks
@@ -1739,7 +1769,7 @@ mod tests {
             .build()
             .unwrap();
         let shared = Arc::new(Shared::new(UpstreamProfile::HtsgetBamRegional));
-        shared.credit.add_permits(PREFETCH_BYTES);
+        shared.grant(PREFETCH_BYTES);
         runtime.block_on(async {
             let mut a = Buffer::new(shared.clone());
             let mut b = Buffer::new(shared.clone());
@@ -1802,6 +1832,80 @@ mod tests {
         );
     }
 
+    /// Fill the whole credit with owned allocations and arrange that, right
+    /// after the next credit release, another task takes the returned credit
+    /// and charges a 10,000-byte allocation (a short declared remainder, like
+    /// the last block of a ticket). Returns the full buffer and the charge the
+    /// other task observed.
+    fn full_credit_with_a_racing_charge(shared: &Arc<Shared>) -> (Buffer, Arc<AtomicUsize>) {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let full = runtime.block_on(async {
+            let mut full = Buffer::new(shared.clone());
+            for i in 0..PREFETCH_BYTES / COALESCE_BYTES {
+                let reservation = full.reserve().await.unwrap();
+                let mut view = Bytes::from(vec![i as u8; COALESCE_BYTES]);
+                full.push(reservation, &mut view, None);
+                assert!(view.is_empty());
+            }
+            full
+        });
+        assert_eq!(shared.prefetched.load(Ordering::SeqCst), PREFETCH_BYTES);
+        assert_eq!(shared.credit.available_permits(), 0);
+        let observed = Arc::new(AtomicUsize::new(usize::MAX));
+        let (seen, other) = (observed.clone(), shared.clone());
+        *lock(&shared.after_release) = Some(Box::new(move || {
+            other
+                .credit
+                .try_acquire_many(COALESCE_BYTES as u32)
+                .expect("released credit is available")
+                .forget();
+            let mut later = Buffer::new(other.clone());
+            let mut view = Bytes::from(vec![9; 10_000]);
+            let reservation = Reservation {
+                shared: other.clone(),
+                bytes: COALESCE_BYTES,
+            };
+            later.push(reservation, &mut view, Some(10_000));
+            seen.store(other.prefetched.load(Ordering::SeqCst), Ordering::SeqCst);
+        }));
+        (full, observed)
+    }
+
+    #[test]
+    fn a_charge_made_with_released_credit_never_overlaps_the_released_charge() {
+        // Promotion hands a chunk to the reader (pop) while a later block's
+        // task waits for credit; the CI failure counted 524,288 + 10,000.
+        let shared = Arc::new(Shared::new(UpstreamProfile::HtsgetBamRegional));
+        shared.grant(PREFETCH_BYTES);
+        let (mut full, observed) = full_credit_with_a_racing_charge(&shared);
+        let (chunk, storage) = full.pop().unwrap();
+        assert_eq!((chunk.len(), storage), (COALESCE_BYTES, COALESCE_BYTES));
+        assert_eq!(
+            observed.load(Ordering::SeqCst),
+            PREFETCH_BYTES - COALESCE_BYTES + 10_000
+        );
+        drop(full);
+        let memory = lock(&shared.report).memory.clone();
+        assert_eq!(memory.peak_prefetch_bytes, PREFETCH_BYTES as u64);
+        assert!(memory.peak_payload_bytes <= PREFETCH_BYTES as u64);
+        assert_eq!(shared.prefetched.load(Ordering::SeqCst), 0);
+        assert_eq!(shared.credit.available_permits(), PREFETCH_BYTES);
+
+        // The same order holds when a buffer is dropped (a failed or cancelled
+        // block) with its whole charge.
+        let shared = Arc::new(Shared::new(UpstreamProfile::HtsgetBamRegional));
+        shared.grant(PREFETCH_BYTES);
+        let (full, observed) = full_credit_with_a_racing_charge(&shared);
+        drop(full);
+        assert_eq!(observed.load(Ordering::SeqCst), 10_000);
+        let memory = lock(&shared.report).memory.clone();
+        assert_eq!(memory.peak_prefetch_bytes, PREFETCH_BYTES as u64);
+        assert_eq!(shared.prefetched.load(Ordering::SeqCst), 0);
+        assert_eq!(shared.credit.available_permits(), PREFETCH_BYTES);
+    }
+
     /// A library-style fragment: a one-byte view pinning a whole read buffer.
     struct Pinned(Arc<AtomicUsize>, Vec<u8>);
     impl AsRef<[u8]> for Pinned {
@@ -1822,7 +1926,7 @@ mod tests {
             .build()
             .unwrap();
         let shared = Arc::new(Shared::new(UpstreamProfile::HtsgetBamRegional));
-        shared.credit.add_permits(PREFETCH_BYTES);
+        shared.grant(PREFETCH_BYTES);
         let live = Arc::new(AtomicUsize::new(0));
         let total = 100_000usize;
         runtime.block_on(async {
