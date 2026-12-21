@@ -883,7 +883,12 @@ fn one_byte_segments_are_coalesced_into_owned_allocations_within_the_credit() {
     release.store(true, Ordering::SeqCst);
     out.extend(drain(&stream));
     assert_eq!(out, expected(&sizes));
-    assert_eq!(stream.result().memory.peak_prefetch_bytes, 50_000);
+    // After release, block 3 (1000 bytes) enters the window when block 1 is
+    // promoted, and its exact-size allocation may be charged before the
+    // reader takes block 1's chunk: then all three are held at once. Any
+    // other peak would mean an allocation not sized to its declared length.
+    let peak = stream.result().memory.peak_prefetch_bytes;
+    assert!(peak == 50_000 || peak == 51_000, "{peak}");
     stream.close().unwrap();
     assert_eq!(stream.result().memory.current_payload_bytes, 0);
     client.close().unwrap();
