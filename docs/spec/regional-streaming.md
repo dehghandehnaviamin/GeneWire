@@ -125,8 +125,8 @@ before work; there is no unlimited mode in the initial profile.
 | Inline block | 256 KiB decoded; still subject to ticket/body limits |
 | Ticket-supplied request headers per block | 64 entries / 32 KiB aggregate; deny unsafe names |
 | Individual emitted chunk / caller read | At most 256 KiB; positive requested read size |
-| Rust payload window per query | 2 MiB total across in-flight, pending-delivery and queued owned payload |
-| Active block requests per query | One; no speculative block prefetch in P0 |
+| Rust payload window per query | 2 MiB total across in-flight, pending-delivery and queued owned payload, including any RFC 0008 prefetch credit (at most 1 MiB) |
+| Active block requests per query | One in P0. The [RFC 0008](../rfcs/0008-bounded-parallel-ranges.md) candidate allows up to `parallel_ranges` (default 3, valid 1–4) with ordered delivery; 1 restores P0 |
 | Active queries per client | Four; proposed two runtime worker threads |
 | Result bytes per query | 1 GiB, encoded output counted once before exposure |
 | Connect / ticket / idle-read budgets | 10 s / 30 s / 30 s |

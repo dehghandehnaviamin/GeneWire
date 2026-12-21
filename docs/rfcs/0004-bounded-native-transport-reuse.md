@@ -6,6 +6,8 @@ has passed; no transport implementation changed at this adoption snapshot.
 Phase A closed as a no-go; D030 M14 evaluates phase 2 independently of it.
 Phase 2 is specified below for M14 C-1 (2026-12-21) before its implementation;
 it is accepted or rejected only by the D031 per-change envelope gate.
+[RFC 0008](0008-bounded-parallel-ranges.md) (M14 C-2) restates the phase 2
+socket bound for several data requests in flight per query.
 Numbering note: this RFC shares 0004 with the batch RFC; both keep their paths
 so existing links and archived evidence stay valid.
 
@@ -144,6 +146,11 @@ Two contexts are never cached:
   per query; it is accepted for credential separation.
 
 ### Pool bounds and lifetime
+
+The bounds below describe C-1 alone, which is `Limits::parallel_ranges = 1`.
+With more than one data request in flight per query, a data entry keeps up to
+`parallel_ranges` idle sockets and the bound is restated in
+[RFC 0008](0008-bounded-parallel-ranges.md#socket-bound-restates-rfc-0004-phase-2).
 
 - Each cached client reaches one origin only: redirects are followed manually
   and only within the original origin. With `pool_max_idle_per_host(1)` an entry
