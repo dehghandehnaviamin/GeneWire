@@ -99,6 +99,18 @@ from it:
   while it still holds an uncopied fragment, so the server is held back by TCP
   flow control. The idle clock does not run during this wait; the query
   deadline does.
+- **Release order.** When the reader takes an owned chunk, or a buffer is
+  dropped, its charge leaves the prefetch count before its credit returns. A
+  task waiting for credit therefore charges a new allocation only after the
+  old charge is gone, and the prefetch count never exceeds the credit, not even
+  for an instant. The chunk itself now belongs to the reader and is counted in
+  the reader's share once accepted, like any library fragment: between the
+  two it is counted in neither, an undercount of at most 64 KiB. Owned
+  prefetch allocations never exceed the credit: a chunk leaves its buffer
+  before its credit returns. (Until the 2026-12-21 fix the credit returned
+  first, so the count, and `peak_prefetch_bytes`, could briefly include both
+  the handed-over chunk and the new charge; Linux CI observed 524,288 +
+  10,000. Real allocations were not affected.)
 - **Uncopied rest.** At promotion the task stops at once. A partly copied
   library fragment is handed to the reader after the owned chunks, uncharged
   to the credit, and passes the current-block fragment check like any other
@@ -109,7 +121,9 @@ from it:
   separate limit on prefetched fragment size.
 
 So the reader's pending fragment, inline blocks, the read copy and all owned
-prefetch allocations stay within 2 MiB. `MemoryReport` counts the credit
+prefetch allocations stay within 2 MiB: the reader's share stays within the
+window minus the credit, and the prefetch count within the credit. Debug
+builds, and therefore every test, assert both counts at every change. `MemoryReport` counts the credit
 charge in `current_payload_bytes`/`peak_payload_bytes` and reports it as
 `peak_prefetch_bytes`. That field exists in the Rust API only; the Python
 binding does not expose it.
@@ -257,12 +271,17 @@ Rust (`crates/genewire-core/tests/parallel_ranges.rs` and `stream.rs` unit tests
   outside the window is not requested, and the bytes are correct after
   release.
 - Real retention: one-byte segments are coalesced into allocations sized to
-  the declared lengths (20,000 + 30,000 bytes charged in total). A unit test
+  the declared lengths (20,000 + 30,000 bytes charged while block 0 stalls;
+  51,000 if block 3's 1,000-byte allocation is charged after release before
+  block 1's chunk is taken). A unit test
   shows that 100,000 one-byte fragments, each pinning an 8 KiB owner, leave no
   owner alive once copied: the task's single held view (and hyper's body slot,
   outside this test) is the only library storage left, as on the sequential
   path. A credit unit test covers back-pressure, the charge of whole
-  allocations and the return of every byte.
+  allocations and the return of every byte. A unit test forces the release
+  interleaving with a test hook: right after a full credit's chunk is taken
+  (and again after a full buffer is dropped), another task takes the returned
+  credit and charges 10,000 bytes; the count stays within the credit.
 - A later block fails validation (wrong `Content-Range`), or its body is
   truncated, while the current block is still streaming. The read is
   interrupted, only the delivered prefix counts, the failing block is not
