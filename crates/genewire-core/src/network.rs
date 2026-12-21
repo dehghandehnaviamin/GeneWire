@@ -36,8 +36,9 @@ pub struct TransportStats {
     /// Data requests with a header outside the pooling allowlist, served by a
     /// fresh client with no idle socket.
     pub uncached_requests: u64,
-    /// Admitted responses whose socket's pending delayed ACK was flushed with
-    /// `TCP_QUICKACK` once the head arrived. Always zero outside Linux.
+    /// Responses on reused pooled sockets whose pending delayed ACK was
+    /// flushed with `TCP_QUICKACK` after the head arrived. Always zero outside
+    /// Linux.
     pub ack_flushes: u64,
 }
 
@@ -68,9 +69,9 @@ pub(crate) struct Transport {
     /// Test-only: replace the admitted set used by the connected-peer check.
     #[cfg(test)]
     peer_check_override: Mutex<Option<Vec<SocketAddr>>>,
-    /// Descriptors of recently seen sockets, keyed by (local, peer) address.
+    /// Recently seen pooled connections and their descriptors (see `ack`).
     #[cfg(target_os = "linux")]
-    ack_sockets: Mutex<Vec<(SocketAddr, SocketAddr, std::os::fd::RawFd)>>,
+    ack_sockets: ack::Sockets,
     /// Test-only: skip the ACK flush (the C-1 behaviour) for a paired diagnostic.
     #[cfg(all(test, target_os = "linux"))]
     ack_flush_disabled: std::sync::atomic::AtomicBool,
@@ -88,19 +89,40 @@ pub(crate) struct Transport {
 /// the scheduled ACK at once. The option is not sticky: the next request puts
 /// the socket back into pingpong mode, so it is set again for every response.
 ///
+/// Only responses on reused pooled sockets are flushed. The first response on
+/// a connection is recorded and never looked up: that socket is fresh. A data
+/// request with a header outside the pooling allowlist gets a fresh unpooled
+/// client and is skipped entirely.
+///
 /// reqwest does not expose its socket, so the descriptor is found by the
-/// connection's local and peer addresses (`HttpInfo`). The descriptor is a
-/// plain integer to the kernel: if the owning connection closes it and the
-/// number is reused, the address check or the option fails, or at worst an
-/// unrelated TCP socket sends an ACK early. Nothing is read, written or
-/// closed, and request bytes, validation and peer checks do not depend on it.
+/// connection's local and peer addresses (`HttpInfo`). On the second response
+/// of a connection a blocking-pool task scans this process's descriptors
+/// (`/proc/self/fd`) once, without holding any lock, and flushes that response
+/// when it finds the socket; the request does not wait for it. The scan costs
+/// grow with the host process's descriptor count (about 0.7 us each). Later
+/// responses reuse the cached descriptor after checking it with
+/// `getsockname` and `getpeername`: three system calls inline. The cache holds
+/// at most 16 connections, least recently used first out.
+///
+/// The descriptor is a plain integer to the kernel: if the owning connection
+/// closes it and the number is reused, the address check or the option fails,
+/// or at worst an unrelated TCP socket sends an ACK early. Nothing is read,
+/// written or closed, and request bytes, validation and peer checks do not
+/// depend on it.
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod ack {
-    use std::{net::SocketAddr, os::fd::RawFd};
+    use std::{
+        collections::VecDeque,
+        net::SocketAddr,
+        os::fd::RawFd,
+        sync::{
+            Arc, Mutex, MutexGuard,
+            atomic::{AtomicU64, Ordering},
+        },
+    };
 
-    /// Bound on the descriptor cache: above the RFC 0004 live-socket bound of
+    /// Bound on the connection cache: above the RFC 0004 live-socket bound of
     /// four idle plus four busy, with room for background connects.
-    #[cfg(target_os = "linux")]
     pub(super) const MAX_SOCKETS: usize = 16;
     const FD_DIRECTORY: &str = if cfg!(target_os = "linux") {
         "/proc/self/fd"
@@ -160,6 +182,175 @@ mod ack {
             ) == 0
         }
     }
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(super) enum State {
+        /// One response seen: a fresh socket, never looked up.
+        First,
+        /// A background scan for the descriptor is running.
+        Scanning,
+        Found(RawFd),
+        /// The scan did not find the socket; it is not scanned again.
+        Missing,
+    }
+
+    struct Entry {
+        local: SocketAddr,
+        peer: SocketAddr,
+        state: State,
+    }
+
+    #[derive(Default)]
+    struct Shared {
+        entries: Mutex<VecDeque<Entry>>,
+        flushes: AtomicU64,
+    }
+
+    impl Shared {
+        fn entries(&self) -> MutexGuard<'_, VecDeque<Entry>> {
+            self.entries
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+        }
+
+        /// Move `from` to `to` if the entry is still cached and still in `from`.
+        fn transition(&self, local: SocketAddr, peer: SocketAddr, from: State, to: State) -> bool {
+            let mut entries = self.entries();
+            match entries
+                .iter_mut()
+                .find(|e| e.local == local && e.peer == peer && e.state == from)
+            {
+                Some(entry) => {
+                    entry.state = to;
+                    true
+                }
+                None => false,
+            }
+        }
+    }
+
+    /// Owner-local record of pooled connections, least recently used first.
+    #[derive(Default)]
+    pub(super) struct Sockets {
+        shared: Arc<Shared>,
+    }
+
+    impl Sockets {
+        pub(super) fn flushes(&self) -> u64 {
+            self.shared.flushes.load(Ordering::Relaxed)
+        }
+
+        /// A response arrived on the pooled connection (local, peer); flush
+        /// its delayed ACK with `flush` unless the connection is fresh. Never
+        /// blocks on a scan: that runs on the runtime's blocking pool.
+        pub(super) fn observe(
+            &self,
+            local: SocketAddr,
+            peer: SocketAddr,
+            flush: fn(RawFd) -> bool,
+        ) {
+            let previous = {
+                let mut entries = self.shared.entries();
+                let index = entries
+                    .iter()
+                    .position(|e| e.local == local && e.peer == peer);
+                let mut entry = match index.and_then(|i| entries.remove(i)) {
+                    Some(entry) => entry,
+                    None => {
+                        if entries.len() == MAX_SOCKETS {
+                            entries.pop_front();
+                        }
+                        entries.push_back(Entry {
+                            local,
+                            peer,
+                            state: State::First,
+                        });
+                        return;
+                    }
+                };
+                let previous = entry.state;
+                if previous == State::First {
+                    entry.state = State::Scanning;
+                }
+                entries.push_back(entry);
+                previous
+            };
+            match previous {
+                State::First => self.scan(local, peer, flush),
+                State::Found(fd) => {
+                    if matches(fd, local, peer) {
+                        if flush(fd) {
+                            self.shared.flushes.fetch_add(1, Ordering::Relaxed);
+                        }
+                    } else if self
+                        .shared
+                        .transition(local, peer, State::Found(fd), State::Scanning)
+                    {
+                        // The descriptor no longer names this connection.
+                        self.scan(local, peer, flush);
+                    }
+                }
+                State::Scanning | State::Missing => {}
+            }
+        }
+
+        fn scan(&self, local: SocketAddr, peer: SocketAddr, flush: fn(RawFd) -> bool) {
+            let shared = self.shared.clone();
+            let task = move || {
+                let found = find(local, peer);
+                if found.is_some_and(flush) {
+                    shared.flushes.fetch_add(1, Ordering::Relaxed);
+                }
+                let to = found.map_or(State::Missing, State::Found);
+                shared.transition(local, peer, State::Scanning, to);
+            };
+            match tokio::runtime::Handle::try_current() {
+                Ok(runtime) => drop(runtime.spawn_blocking(task)),
+                Err(_) => {
+                    self.shared
+                        .transition(local, peer, State::Scanning, State::Missing);
+                }
+            }
+        }
+
+        #[cfg(test)]
+        pub(super) fn state(&self, local: SocketAddr, peer: SocketAddr) -> Option<State> {
+            self.shared
+                .entries()
+                .iter()
+                .find(|e| e.local == local && e.peer == peer)
+                .map(|e| e.state)
+        }
+
+        /// States, least recently used first.
+        #[cfg(test)]
+        pub(super) fn states(&self) -> Vec<State> {
+            self.shared.entries().iter().map(|e| e.state).collect()
+        }
+
+        #[cfg(test)]
+        pub(super) fn set_all(&self, state: State) {
+            for entry in self.shared.entries().iter_mut() {
+                entry.state = state;
+            }
+        }
+
+        /// Whether any thread holds the cache lock.
+        #[cfg(test)]
+        pub(super) fn locked(&self) -> bool {
+            self.shared.entries.try_lock().is_err()
+        }
+
+        /// Wait until no background scan is running.
+        #[cfg(test)]
+        pub(super) fn settle(&self) {
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            while self.states().contains(&State::Scanning) {
+                assert!(std::time::Instant::now() < end, "scan did not finish");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+    }
 }
 
 impl Transport {
@@ -181,11 +372,11 @@ impl Transport {
         drop(entries);
     }
 
-    /// Flush the delayed ACK of this response's head (see `ack`). Best effort:
-    /// a response without connection info, or whose socket is not found, is
-    /// served unchanged.
+    /// Flush the delayed ACK of this response's head if it arrived on a reused
+    /// pooled socket (see `ack`). Best effort: a response without connection
+    /// information, or whose socket is not found, is served unchanged.
     #[cfg(target_os = "linux")]
-    fn flush_ack(&self, response: &Response) {
+    fn flush_ack(&self, response: &Response, pooled: bool) {
         #[cfg(test)]
         if self
             .ack_flush_disabled
@@ -193,42 +384,15 @@ impl Transport {
         {
             return;
         }
-        let Some(info) = response
+        if !pooled {
+            return;
+        }
+        if let Some(info) = response
             .extensions()
             .get::<hyper_util::client::legacy::connect::HttpInfo>()
-        else {
-            return;
-        };
-        let (local, peer) = (info.local_addr(), info.remote_addr());
-        let fd = {
-            let mut sockets = self
-                .ack_sockets
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner());
-            let cached = sockets
-                .iter()
-                .position(|&(l, p, _)| l == local && p == peer);
-            match cached {
-                Some(index) if ack::matches(sockets[index].2, local, peer) => {
-                    Some(sockets[index].2)
-                }
-                _ => {
-                    if let Some(index) = cached {
-                        sockets.remove(index);
-                    }
-                    let found = ack::find(local, peer);
-                    if let Some(fd) = found {
-                        if sockets.len() == ack::MAX_SOCKETS {
-                            sockets.remove(0);
-                        }
-                        sockets.push((local, peer, fd));
-                    }
-                    found
-                }
-            }
-        };
-        if fd.is_some_and(ack::quickack) {
-            self.cache().stats.ack_flushes += 1;
+        {
+            self.ack_sockets
+                .observe(info.local_addr(), info.remote_addr(), ack::quickack);
         }
     }
 
@@ -236,6 +400,8 @@ impl Transport {
         let cache = self.cache();
         TransportStats {
             cached_entries: cache.entries.len(),
+            #[cfg(target_os = "linux")]
+            ack_flushes: self.ack_sockets.flushes(),
             ..cache.stats
         }
     }
@@ -464,7 +630,7 @@ impl Transport {
                 return err(Category::NetworkPolicy);
             }
             #[cfg(target_os = "linux")]
-            self.flush_ack(&response);
+            self.flush_ack(&response, poolable);
             if response.status().is_redirection() {
                 if hop == 3 {
                     return err(Category::NetworkPolicy);
@@ -780,6 +946,133 @@ mod tests {
         assert_eq!(ack::find(local, peer), None);
     }
 
+    #[cfg(unix)]
+    fn flush_ok(_: std::os::fd::RawFd) -> bool {
+        true
+    }
+
+    #[cfg(unix)]
+    fn flush_fails(_: std::os::fd::RawFd) -> bool {
+        false
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ack_lookup_skips_fresh_sockets_and_scans_once_off_the_request_path() {
+        use ack::State;
+        use std::os::fd::AsRawFd;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (local, peer) = (client.local_addr().unwrap(), client.peer_addr().unwrap());
+        let fd = client.as_raw_fd();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let context = runtime.enter();
+        let sockets = ack::Sockets::default();
+        // The first response is on a fresh socket: recorded, never looked up.
+        sockets.observe(local, peer, flush_ok);
+        assert_eq!(sockets.states(), vec![State::First]);
+        assert_eq!(sockets.flushes(), 0);
+        // The second starts one background scan, which flushes on success.
+        sockets.observe(local, peer, flush_ok);
+        sockets.settle();
+        assert_eq!(sockets.state(local, peer), Some(State::Found(fd)));
+        assert_eq!(sockets.flushes(), 1);
+        // Later responses check the cached descriptor inline.
+        sockets.observe(local, peer, flush_ok);
+        assert_eq!(sockets.flushes(), 2);
+        // A failed option is not counted.
+        sockets.observe(local, peer, flush_fails);
+        assert_eq!(sockets.flushes(), 2);
+        // A cached descriptor that no longer names the connection is rescanned.
+        sockets.set_all(State::Found(-1));
+        sockets.observe(local, peer, flush_ok);
+        sockets.settle();
+        assert_eq!(sockets.state(local, peer), Some(State::Found(fd)));
+        assert_eq!(sockets.flushes(), 3);
+        // A connection whose socket is not found stays missing and unflushed.
+        let unrelated = SocketAddr::from(([127, 0, 0, 1], 1));
+        for _ in 0..3 {
+            sockets.observe(local, unrelated, flush_ok);
+            sockets.settle();
+        }
+        assert_eq!(sockets.state(local, unrelated), Some(State::Missing));
+        // After the socket closes its descriptor no longer matches, and the
+        // rescan finds nothing.
+        drop(client);
+        sockets.observe(local, peer, flush_ok);
+        sockets.settle();
+        assert_eq!(sockets.state(local, peer), Some(State::Missing));
+        assert_eq!(sockets.flushes(), 3);
+        drop(context);
+        // Without a runtime there is no scan; the connection is marked missing.
+        let other = ack::Sockets::default();
+        other.observe(local, peer, flush_ok);
+        other.observe(local, peer, flush_ok);
+        assert_eq!(other.states(), vec![State::Missing]);
+        assert_eq!(other.flushes(), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ack_cache_is_bounded_and_evicts_the_least_recently_used_connection() {
+        use ack::State;
+        let sockets = ack::Sockets::default();
+        let peer = address(1);
+        for port in 1..=ack::MAX_SOCKETS as u16 {
+            sockets.observe(address(port), peer, flush_ok);
+        }
+        // A hit refreshes the oldest entry (no runtime here: no scan).
+        sockets.observe(address(1), peer, flush_ok);
+        sockets.observe(address(100), peer, flush_ok);
+        assert_eq!(sockets.states().len(), ack::MAX_SOCKETS);
+        assert_eq!(sockets.state(address(1), peer), Some(State::Missing));
+        assert_eq!(sockets.state(address(2), peer), None);
+        assert_eq!(sockets.state(address(3), peer), Some(State::First));
+        assert_eq!(sockets.state(address(100), peer), Some(State::First));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ack_scans_and_flushes_never_hold_the_cache_lock() {
+        use std::{
+            os::fd::RawFd,
+            sync::{
+                OnceLock,
+                atomic::{AtomicUsize, Ordering},
+            },
+        };
+        static SOCKETS: OnceLock<ack::Sockets> = OnceLock::new();
+        static UNLOCKED: AtomicUsize = AtomicUsize::new(0);
+        fn flush(_: RawFd) -> bool {
+            if !SOCKETS.get().unwrap().locked() {
+                UNLOCKED.fetch_add(1, Ordering::Relaxed);
+            }
+            true
+        }
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (local, peer) = (client.local_addr().unwrap(), client.peer_addr().unwrap());
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let _context = runtime.enter();
+        let sockets = SOCKETS.get_or_init(ack::Sockets::default);
+        sockets.observe(local, peer, flush);
+        sockets.observe(local, peer, flush);
+        // Wait on the counter, not the lock, while the scan runs.
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while sockets.flushes() < 1 {
+            assert!(std::time::Instant::now() < end, "scan did not flush");
+            thread::sleep(std::time::Duration::from_millis(1));
+        }
+        sockets.settle();
+        sockets.observe(local, peer, flush);
+        assert_eq!(sockets.flushes(), 2);
+        assert_eq!(UNLOCKED.load(Ordering::Relaxed), 2);
+    }
+
     /// Keep-alive server that writes each head and body in separate sends and
     /// leaves Nagle enabled, like the pinned htsget-axum data server and the
     /// Python benchmark gateway. Records each request's connection index.
@@ -855,10 +1148,14 @@ mod tests {
 
         /// One data request; returns its elapsed time after checking the bytes.
         fn get(&self, transport: &Transport) -> std::time::Duration {
+            self.get_with(transport, HeaderMap::new())
+        }
+
+        fn get_with(&self, transport: &Transport, headers: HeaderMap) -> std::time::Duration {
             let began = std::time::Instant::now();
             let body = self.runtime.block_on(async {
                 let response = transport
-                    .get(&self.config, self.url.clone(), HeaderMap::new(), false)
+                    .get(&self.config, self.url.clone(), headers, false)
                     .await
                     .unwrap();
                 response.bytes().await.unwrap()
@@ -870,54 +1167,90 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn every_response_on_a_reused_socket_flushes_its_delayed_ack() {
+    fn only_responses_on_reused_pooled_sockets_flush_their_delayed_ack() {
+        use ack::State;
         let server = SplitWrite::new();
         let transport = Transport::default();
-        for _ in 0..6 {
+        // The first response is on a fresh socket and is never looked up.
+        server.get(&transport);
+        assert_eq!(transport.ack_sockets.states(), vec![State::First]);
+        assert_eq!(transport.stats().ack_flushes, 0);
+        // The second finds the socket in the background and flushes it.
+        server.get(&transport);
+        transport.ack_sockets.settle();
+        assert!(matches!(
+            transport.ack_sockets.states()[..],
+            [State::Found(_)]
+        ));
+        assert_eq!(transport.stats().ack_flushes, 1);
+        // Later responses use the cached descriptor.
+        for _ in 0..4 {
             server.get(&transport);
         }
-        assert_eq!(*server.seen.lock().unwrap(), vec![0; 6]);
-        assert_eq!(transport.stats().ack_flushes, 6);
-        // One cached descriptor: the reused socket.
-        assert_eq!(transport.ack_sockets.lock().unwrap().len(), 1);
+        assert_eq!(transport.stats().ack_flushes, 5);
+        // A data request with a header outside the pooling allowlist uses a
+        // fresh unpooled client and is never looked up.
+        let mut headers = HeaderMap::new();
+        headers.insert("x-api-key", "synthetic".parse().unwrap());
+        for _ in 0..3 {
+            server.get_with(&transport, headers.clone());
+        }
+        assert_eq!(transport.stats().ack_flushes, 5);
+        assert_eq!(transport.stats().uncached_requests, 3);
+        assert_eq!(transport.ack_sockets.states().len(), 1);
+        assert_eq!(*server.seen.lock().unwrap(), [0, 0, 0, 0, 0, 0, 1, 2, 3]);
     }
 
     #[cfg(target_os = "linux")]
     #[test]
     fn a_stale_or_missing_ack_descriptor_never_affects_the_response() {
+        use ack::State;
         use hyper_util::client::legacy::connect::HttpInfo;
         let server = SplitWrite::new();
         let transport = Transport::default();
         server.get(&transport);
-        let real = transport.ack_sockets.lock().unwrap()[0].2;
-        // A cached descriptor that no longer names the connection is replaced.
-        transport.ack_sockets.lock().unwrap()[0].2 = -1;
         server.get(&transport);
-        assert_eq!(transport.ack_sockets.lock().unwrap()[0].2, real);
+        transport.ack_sockets.settle();
+        let real = transport.ack_sockets.states();
+        assert!(matches!(real[..], [State::Found(_)]));
+        // A cached descriptor that no longer names the connection is rescanned.
+        transport.ack_sockets.set_all(State::Found(-1));
+        server.get(&transport);
+        transport.ack_sockets.settle();
+        assert_eq!(transport.ack_sockets.states(), real);
         assert_eq!(transport.stats().ack_flushes, 2);
         assert!(!ack::quickack(-1));
-        // A response without connection information is served unchanged.
         let mut response = server
             .runtime
             .block_on(transport.get(&server.config, server.url.clone(), HeaderMap::new(), false))
             .unwrap();
+        assert_eq!(transport.stats().ack_flushes, 3);
+        // An unpooled response, or one without connection information, is
+        // served unchanged.
+        transport.flush_ack(&response, false);
         response.extensions_mut().remove::<HttpInfo>();
-        transport.flush_ack(&response);
+        transport.flush_ack(&response, true);
         assert_eq!(transport.stats().ack_flushes, 3);
         let body = server.runtime.block_on(response.bytes()).unwrap();
         assert_eq!(&body[..], SPLIT_BODY);
-        // Entries that match no connection fill the bound; the oldest one is
-        // evicted for the real socket.
-        *transport.ack_sockets.lock().unwrap() = (1..=ack::MAX_SOCKETS as u16)
-            .map(|port| (address(port), address(1), -1))
-            .collect();
-        server.get(&transport);
-        assert_eq!(transport.stats().ack_flushes, 4);
-        let sockets = transport.ack_sockets.lock().unwrap();
-        assert_eq!(sockets.len(), ack::MAX_SOCKETS);
-        assert_eq!(sockets[0].0, address(2));
-        assert_eq!(sockets.last().unwrap().2, real);
         assert_eq!(*server.seen.lock().unwrap(), vec![0; 4]);
+    }
+
+    /// Regular check: without the flush each of these responses waits for the
+    /// delayed-ACK timer (about 40 ms; see the ignored paired diagnostic).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reused_split_responses_do_not_wait_for_the_delayed_ack_timer() {
+        let server = SplitWrite::new();
+        let transport = Transport::default();
+        server.get(&transport);
+        server.get(&transport);
+        transport.ack_sockets.settle();
+        let mut times: Vec<_> = (0..11).map(|_| server.get(&transport)).collect();
+        times.sort();
+        assert!(times[5] < std::time::Duration::from_millis(20), "{times:?}");
+        assert_eq!(transport.stats().ack_flushes, 12);
+        assert_eq!(server.seen.lock().unwrap().iter().max(), Some(&0));
     }
 
     /// Diagnostic, run explicitly (`--ignored --nocapture`, see
@@ -934,6 +1267,8 @@ mod tests {
                 .ack_flush_disabled
                 .store(!flush, std::sync::atomic::Ordering::Relaxed);
             server.get(&transport);
+            server.get(&transport);
+            transport.ack_sockets.settle();
             let mut times: Vec<_> = (0..20).map(|_| server.get(&transport)).collect();
             assert_eq!(server.seen.lock().unwrap().iter().max(), Some(&0));
             times.sort();

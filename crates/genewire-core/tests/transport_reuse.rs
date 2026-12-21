@@ -343,9 +343,17 @@ fn sequential_same_origin_ranges_share_one_socket_until_close() {
         ),
         (1, 1, 3, 0)
     );
-    // Linux flushes every response head's delayed ACK (RFC 0004 phase 2).
-    let flushes = if cfg!(target_os = "linux") { 4 } else { 0 };
-    assert_eq!(stats.ack_flushes, flushes);
+    // Linux flushes the delayed ACK of responses on the reused socket (RFC
+    // 0004 phase 2): never the first, then a background lookup flushes the
+    // second, and each later response once the descriptor is cached.
+    if cfg!(target_os = "linux") {
+        wait_until("the ACK flush", Duration::from_secs(5), || {
+            client.transport_stats().ack_flushes >= 1
+        });
+        assert!(client.transport_stats().ack_flushes <= 3);
+    } else {
+        assert_eq!(stats.ack_flushes, 0);
+    }
     // The idle socket stays open while the client lives, and close releases it.
     assert_eq!(server.open(), 1);
     client.close().unwrap();
@@ -435,9 +443,16 @@ fn htsget_queries_use_one_control_and_one_data_socket() {
     }
     let stats = client.transport_stats();
     assert_eq!((stats.cached_entries, stats.misses, stats.hits), (2, 2, 6));
-    // Control and data responses alike (RFC 0004 phase 2; Linux only).
-    let flushes = if cfg!(target_os = "linux") { 8 } else { 0 };
-    assert_eq!(stats.ack_flushes, flushes);
+    // Reused control and data sockets alike (RFC 0004 phase 2; Linux only):
+    // at least the background lookup of each, at most every reused response.
+    if cfg!(target_os = "linux") {
+        wait_until("both ACK flushes", Duration::from_secs(5), || {
+            client.transport_stats().ack_flushes >= 2
+        });
+        assert!(client.transport_stats().ack_flushes <= 6);
+    } else {
+        assert_eq!(stats.ack_flushes, 0);
+    }
     client.close().unwrap();
     wait_until("both sockets closed", Duration::from_secs(2), || {
         server.open() == 0
@@ -820,6 +835,8 @@ fn any_ticket_header_outside_the_allowlist_disables_pooling() {
     assert_eq!((server.requests().len(), server.accepted()), (3, 3));
     let stats = client.transport_stats();
     assert_eq!((stats.uncached_requests, stats.cached_entries), (2, 1));
+    // Neither a connection's first response nor an unpooled one is flushed.
+    assert_eq!(stats.ack_flushes, 0);
     client.close().unwrap();
 }
 
