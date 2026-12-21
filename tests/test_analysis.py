@@ -494,11 +494,13 @@ class StagingFileTests(unittest.TestCase):
             def colliding():
                 attempts.append(1)
                 return "aaaaaaaa"
-            with patch.object(analysis, "_stage_name", side_effect=colliding), \
-                    patch.object(analysis.os, "TMP_MAX", 3, create=True):
+            with patch.object(analysis, "_stage_name", side_effect=colliding):
                 with self.assertRaises(FileExistsError):
                     analysis._mkstemp(".genewire-", ".partial", root)
-            self.assertEqual(len(attempts), 3)
+            # Bounded like CPython 3.14's tempfile.mkstemp, never by os.TMP_MAX.
+            import tempfile
+            self.assertEqual(len(attempts), tempfile.TMP_MAX)
+            self.assertEqual(len(attempts), 20)
             self.assertEqual(sorted(p.name for p in root.iterdir()),
                              [".genewire-aaaaaaaa.partial", ".genewire-bbbbbbbb.partial",
                               ".genewire-cccccccc.partial"])

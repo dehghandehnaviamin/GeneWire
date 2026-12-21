@@ -44,18 +44,22 @@ def _stage_name() -> str:
     return "".join(name)
 
 
+# CPython 3.14's tempfile.TMP_MAX (not os.TMP_MAX, which is far larger).
+_STAGE_ATTEMPTS = 20
+
+
 def _mkstemp(prefix: str, suffix: str, directory: str | os.PathLike[str]) -> tuple[int, str]:
     """``tempfile.mkstemp(suffix, prefix, directory)`` for str names, without tempfile.
 
     Same open flags (O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW; the descriptor is not
     inheritable), mode 0o600, eight-character name alphabet, absolute result,
-    audit event and TMP_MAX attempts on name collisions. Only the random source
+    audit event and 20 attempts on name collisions (tempfile.TMP_MAX). Only the random source
     differs (os.urandom). Importing tempfile also imports shutil and its
     compression modules, which the fetch path never uses.
     """
     directory = os.path.abspath(directory)
     flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    for _ in range(getattr(os, "TMP_MAX", 10000)):
+    for _ in range(_STAGE_ATTEMPTS):
         file = os.path.join(directory, prefix + _stage_name() + suffix)
         sys.audit("tempfile.mkstemp", file)
         try:
